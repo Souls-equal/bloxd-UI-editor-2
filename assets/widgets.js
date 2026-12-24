@@ -1,0 +1,442 @@
+/* Bloxd UI Editor — Widget registry.
+ * Single source of truth describing every widget the ImGuiTree library supports.
+ * Each widget declares its editable properties so the editor can render an
+ * inspector and the code generator can emit valid Bloxd game script.
+ *
+ * Property "kind" tells the code generator how to serialize the value:
+ *   str     -> "string"
+ *   num     -> number
+ *   bool    -> true/false
+ *   code    -> raw JS snippet (no quotes) — used for handlers
+ *   arr     -> [a, b, c]
+ *   enum    -> "value" (pick from options)
+ *   color3  -> [r, g, b]      (0-255)
+ *   color4  -> [r, g, b, a]   (0-255, a 0-1)
+ *   vec2/3/4-> [x, y, ...]
+ */
+
+const CATEGORIES = [
+  { id: "containers", label: "Conteneurs", icon: "🗂️" },
+  { id: "text",       label: "Texte",       icon: "🅣" },
+  { id: "buttons",    label: "Boutons",     icon: "🔘" },
+  { id: "values",     label: "Valeurs & saisie", icon: "🎚️" },
+  { id: "layout",     label: "Espacement",  icon: "↔️" },
+];
+
+// Common shared property snippets --------------------------------
+const P_LABEL   = { key: "label",  label: "Libellé",   kind: "str", placeholder: "Texte affiché" };
+const P_TOOLTIP = { key: "tooltip", label: "Infobulle", kind: "str" };
+const P_ID      = { key: "widgetId", label: "ID widget", kind: "str", hint: "Identifiant unique (sinon auto)" };
+const P_STATE   = { key: "state", label: "Variable d'état", kind: "str",
+  placeholder: "ex: vitesse", hint: "Nom dans l'état data[]. Vide = valeur fixe." };
+
+const WIDGETS = {
+  /* ---------------- Containers ---------------- */
+  Window: {
+    category: "containers", label: "Fenêtre", icon: "🪟", container: true,
+    defaultProps: { title: "Mon interface", options: { size: [2.4, 2.5], draggable: true, collapsible: true, resizable: true } },
+    props: [
+      { key: "title", label: "Titre", kind: "str" },
+      { key: "options.size", label: "Taille [w, h]", kind: "vec2", hint: "En unités monde (ex: 2.4 x 2.5)" },
+      { key: "options.draggable", label: "Déplaçable", kind: "bool" },
+      { key: "options.collapsible", label: "Repliable", kind: "bool" },
+      { key: "options.resizable", label: "Redimensionnable", kind: "bool" },
+      { key: "show", label: "Visible", kind: "bool", default: true },
+      P_ID,
+    ],
+  },
+  Child: {
+    category: "containers", label: "Panneau enfant", icon: "▫️", container: true, alias: "Panel",
+    defaultProps: { size: [0, 0.6] },
+    props: [
+      { key: "size", label: "Taille [w, h]", kind: "vec2" },
+      { key: "bg", label: "Fond [r,g,b,a]", kind: "color4", hint: "Optionnel" },
+      { key: "options.noBorder", label: "Sans bordure", kind: "bool" },
+      P_ID,
+    ],
+  },
+  Group: {
+    category: "containers", label: "Groupe", icon: "📦", container: true,
+    defaultProps: {}, props: [P_ID],
+  },
+  Row: {
+    category: "containers", label: "Ligne (SameLine)", icon: "➡️", container: true, alias: "SameLine",
+    defaultProps: { gap: 0.1 }, props: [
+      { key: "gap", label: "Espacement", kind: "num", hint: "Espace entre éléments" },
+    ],
+  },
+  Indent: {
+    category: "containers", label: "Retrait", icon: "⏩", container: true,
+    defaultProps: { width: 0.2 }, props: [
+      { key: "width", label: "Largeur retrait", kind: "num" },
+    ],
+  },
+  Disabled: {
+    category: "containers", label: "Désactivé", icon: "🚫", container: true,
+    defaultProps: { disabled: true }, props: [
+      { key: "disabled", label: "Grisé", kind: "bool", default: true },
+    ],
+  },
+  ItemWidth: {
+    category: "containers", label: "Largeur items", icon: "↔️", container: true,
+    defaultProps: { width: 1.0 }, props: [
+      { key: "width", label: "Largeur", kind: "num" },
+    ],
+  },
+  StyleColor: {
+    category: "containers", label: "Couleur de style", icon: "🎨", container: true,
+    defaultProps: { name: "Text", value: [255, 255, 255] },
+    props: [
+      { key: "name", label: "Cible", kind: "enum", options: [
+        { value: "Text" }, { value: "TextDisabled" }, { value: "WindowBg" },
+        { value: "Border" }, { value: "Button" }, { value: "ButtonHovered" },
+        { value: "ButtonActive" }, { value: "FrameBg" }, { value: "SliderGrab" },
+        { value: "Header" }, { value: "CheckMark" },
+      ] },
+      { key: "value", label: "Couleur", kind: "color3" },
+    ],
+  },
+  StyleVar: {
+    category: "containers", label: "Variable de style", icon: "📐", container: true,
+    defaultProps: { name: "FrameRounding", value: 0.02 },
+    props: [
+      { key: "name", label: "Variable", kind: "enum", options: [
+        { value: "Alpha" }, { value: "FrameRounding" }, { value: "GrabRounding" },
+        { value: "WindowRounding" }, { value: "FramePadding" }, { value: "ItemSpacing" },
+      ] },
+      { key: "value", label: "Valeur", kind: "num" },
+    ],
+  },
+  Tree: {
+    category: "containers", label: "Arbre", icon: "🌳", container: true,
+    defaultProps: { label: "Dossier", defaultOpen: false }, props: [P_LABEL,
+      { key: "defaultOpen", label: "Ouvert par défaut", kind: "bool" } ],
+  },
+  Section: {
+    category: "containers", label: "Section repliable", icon: "📂", container: true, alias: "CollapsingHeader",
+    defaultProps: { label: "Section", open: true }, props: [P_LABEL,
+      { key: "open", label: "Ouverte", kind: "bool", default: true } ],
+  },
+  TabBar: {
+    category: "containers", label: "Barre d'onglets", icon: "🗃️", container: true,
+    defaultProps: {}, props: [P_ID],
+  },
+  Tab: {
+    category: "containers", label: "Onglet", icon: "🏷️", container: true,
+    defaultProps: { label: "Onglet" }, props: [P_LABEL],
+  },
+  MenuBar: {
+    category: "containers", label: "Barre de menu", icon: "🍱", container: false,
+    defaultProps: { menus: [] }, props: [
+      { key: "menus", label: "Menus", kind: "arr", hint: "Ex: ['Fichier','Edition']" },
+    ],
+  },
+
+  /* ---------------- Text ---------------- */
+  Text: {
+    category: "text", label: "Texte", icon: "📝", container: false,
+    defaultProps: { text: "Bonjour Bloxd !" }, props: [
+      { key: "text", label: "Texte", kind: "str" },
+      P_ID,
+    ],
+  },
+  TextColored: {
+    category: "text", label: "Texte coloré", icon: "🌈", container: false,
+    defaultProps: { text: "Attention", color: [255, 200, 80] }, props: [
+      { key: "text", label: "Texte", kind: "str" },
+      { key: "color", label: "Couleur", kind: "color3" },
+      P_ID,
+    ],
+  },
+  TextDisabled: {
+    category: "text", label: "Texte grisé", icon: "🔘", container: false,
+    defaultProps: { text: "Information secondaire" }, props: [
+      { key: "text", label: "Texte", kind: "str" }, P_ID,
+    ],
+  },
+  TextWrapped: {
+    category: "text", label: "Texte wrappé", icon: "📜", container: false,
+    defaultProps: { text: "Un long texte qui revient à la ligne automatiquement." }, props: [
+      { key: "text", label: "Texte", kind: "str" }, P_ID,
+    ],
+  },
+  BulletText: {
+    category: "text", label: "Texte à puce", icon: "•", container: false,
+    defaultProps: { text: "Élément de liste" }, props: [
+      { key: "text", label: "Texte", kind: "str" }, P_ID,
+    ],
+  },
+  Bullet: {
+    category: "text", label: "Puce", icon: "⚫", container: false,
+    defaultProps: {}, props: [],
+  },
+  Tooltip: {
+    category: "text", label: "Infobulle", icon: "💬", container: false,
+    defaultProps: { text: "Astuce affichée au survol" }, props: [
+      { key: "text", label: "Texte", kind: "str" },
+    ],
+  },
+
+  /* ---------------- Buttons ---------------- */
+  Button: {
+    category: "buttons", label: "Bouton", icon: "🔲", container: false,
+    defaultProps: { label: "Cliquer", onClick: "" }, stateful: false,
+    props: [P_LABEL, { key: "onClick", label: "Action (code)", kind: "code",
+      placeholder: "data.counter++", hint: "JS exécuté au clic. 'data' = état du joueur." }, P_TOOLTIP, P_ID],
+  },
+  SmallButton: {
+    category: "buttons", label: "Petit bouton", icon: "▪️", container: false,
+    defaultProps: { label: "Ok", onClick: "" },
+    props: [P_LABEL, { key: "onClick", label: "Action (code)", kind: "code" }, P_ID],
+  },
+  ArrowButton: {
+    category: "buttons", label: "Bouton flèche", icon: "➤", container: false,
+    defaultProps: { direction: "right", onClick: "" },
+    props: [
+      { key: "direction", label: "Direction", kind: "enum", options: [
+        { value: "up" }, { value: "down" }, { value: "left" }, { value: "right" } ] },
+      { key: "onClick", label: "Action (code)", kind: "code" }, P_ID,
+    ],
+  },
+  InvisibleButton: {
+    category: "buttons", label: "Bouton invisible", icon: "◻️", container: false,
+    defaultProps: { size: [0.5, 0.2], onClick: "" },
+    props: [ { key: "size", label: "Taille [w, h]", kind: "vec2" },
+      { key: "onClick", label: "Action (code)", kind: "code" }, P_ID ],
+  },
+  ImageButton: {
+    category: "buttons", label: "Bouton image", icon: "🖼️", container: false,
+    defaultProps: { icon: "e", onClick: "" },
+    props: [ { key: "icon", label: "Icône (texte)", kind: "str" },
+      { key: "onClick", label: "Action (code)", kind: "code" }, P_ID ],
+  },
+  ColorButton: {
+    category: "buttons", label: "Bouton couleur", icon: "🟥", container: false,
+    defaultProps: { color: [255, 80, 80], onClick: "" },
+    props: [ { key: "color", label: "Couleur", kind: "color3" },
+      { key: "onClick", label: "Action (code)", kind: "code" }, P_ID ],
+  },
+
+  /* ---------------- Values & inputs ---------------- */
+  Checkbox: {
+    category: "values", label: "Case à cocher", icon: "☑️", container: false,
+    defaultProps: { label: "Activé", checked: false }, valueKey: "checked", stateful: true,
+    props: [P_LABEL, { key: "checked", label: "Coché", kind: "bool", default: false },
+      P_STATE, P_ID],
+  },
+  RadioButton: {
+    category: "values", label: "Bouton radio", icon: "🔘", container: false,
+    defaultProps: { label: "Option", option: "opt", selected: false }, valueKey: "selected",
+    props: [P_LABEL, { key: "option", label: "Valeur option", kind: "str" },
+      { key: "selected", label: "Sélectionné", kind: "bool", default: false }, P_ID],
+  },
+  ProgressBar: {
+    category: "values", label: "Barre de progression", icon: "📊", container: false,
+    defaultProps: { value: 0.4 }, valueKey: "value",
+    props: [ { key: "value", label: "Fraction (0-1)", kind: "num", default: 0.4 }, P_ID ],
+  },
+  SliderFloat: {
+    category: "values", label: "Slider (float)", icon: "🎚️", container: false,
+    defaultProps: { label: "Valeur", value: 0.5, min: 0, max: 1, step: 0.01 }, valueKey: "value",
+    props: [P_LABEL, { key: "value", label: "Valeur", kind: "num", default: 0.5 },
+      { key: "min", label: "Min", kind: "num", default: 0 },
+      { key: "max", label: "Max", kind: "num", default: 1 },
+      { key: "step", label: "Pas", kind: "num", default: 0.01 },
+      P_STATE, P_ID],
+  },
+  SliderInt: {
+    category: "values", label: "Slider (int)", icon: "🎚️", container: false,
+    defaultProps: { label: "Quantité", value: 25, min: 0, max: 100, step: 1 }, valueKey: "value",
+    props: [P_LABEL, { key: "value", label: "Valeur", kind: "num", default: 25 },
+      { key: "min", label: "Min", kind: "num", default: 0 },
+      { key: "max", label: "Max", kind: "num", default: 100 },
+      { key: "step", label: "Pas", kind: "num", default: 1 },
+      P_STATE, P_ID],
+  },
+  DragFloat: {
+    category: "values", label: "Drag (float)", icon: "✋", container: false,
+    defaultProps: { label: "Vitesse", value: 0.25, min: 0, max: 10, speed: 0.01 }, valueKey: "value",
+    props: [P_LABEL, { key: "value", label: "Valeur", kind: "num", default: 0.25 },
+      { key: "min", label: "Min", kind: "num", default: 0 },
+      { key: "max", label: "Max", kind: "num", default: 10 },
+      { key: "speed", label: "Vitesse", kind: "num", default: 0.01 },
+      P_STATE, P_ID],
+  },
+  DragInt: {
+    category: "values", label: "Drag (int)", icon: "✋", container: false,
+    defaultProps: { label: "Niveau", value: 10, min: 0, max: 100 }, valueKey: "value",
+    props: [P_LABEL, { key: "value", label: "Valeur", kind: "num", default: 10 },
+      { key: "min", label: "Min", kind: "num", default: 0 },
+      { key: "max", label: "Max", kind: "num", default: 100 },
+      P_STATE, P_ID],
+  },
+  InputText: {
+    category: "values", label: "Saisie texte", icon: "⌨️", container: false,
+    defaultProps: { label: "Nom", value: "Joueur", hint: "Entrez du texte" }, valueKey: "value",
+    props: [P_LABEL, { key: "value", label: "Texte", kind: "str", default: "" },
+      { key: "hint", label: "Indice", kind: "str" },
+      P_STATE, P_ID],
+  },
+  InputInt: {
+    category: "values", label: "Saisie (int)", icon: "🔢", container: false,
+    defaultProps: { label: "Nombre", value: 42 }, valueKey: "value",
+    props: [P_LABEL, { key: "value", label: "Valeur", kind: "num", default: 0 },
+      P_STATE, P_ID],
+  },
+  InputFloat: {
+    category: "values", label: "Saisie (float)", icon: "🔢", container: false,
+    defaultProps: { label: "Prix", value: 3.14, step: 0.1 }, valueKey: "value",
+    props: [P_LABEL, { key: "value", label: "Valeur", kind: "num", default: 0 },
+      { key: "step", label: "Pas", kind: "num", default: 0.1 },
+      P_STATE, P_ID],
+  },
+  ColorEdit3: {
+    category: "values", label: "Couleur RGB", icon: "🟥", container: false,
+    defaultProps: { label: "Couleur", value: [255, 100, 80] }, valueKey: "value",
+    props: [P_LABEL, { key: "value", label: "RGB", kind: "color3", default: [255,100,80] },
+      P_STATE, P_ID],
+  },
+  ColorEdit4: {
+    category: "values", label: "Couleur RGBA", icon: "🟪", container: false,
+    defaultProps: { label: "Couleur", value: [80, 160, 255, 1] }, valueKey: "value",
+    props: [P_LABEL, { key: "value", label: "RGBA", kind: "color4", default: [80,160,255,1] },
+      P_STATE, P_ID],
+  },
+  ColorPicker4: {
+    category: "values", label: "Pipette couleur", icon: "🎨", container: false,
+    defaultProps: { value: [100, 200, 120, 1] }, valueKey: "value",
+    props: [ { key: "value", label: "RGBA", kind: "color4", default: [100,200,120,1] },
+      P_STATE, P_ID],
+  },
+  Combo: {
+    category: "values", label: "Liste déroulante", icon: "🔽", container: false, alias: "Select",
+    defaultProps: { label: "Choix", items: ["Pomme", "Banane", "Cerise"], value: 0 }, valueKey: "value",
+    props: [P_LABEL, { key: "items", label: "Options", kind: "arr", default: ["A","B","C"] },
+      { key: "value", label: "Index sélection", kind: "num", default: 0 },
+      P_STATE, P_ID],
+  },
+  ListBox: {
+    category: "values", label: "Boîte de liste", icon: "📋", container: false,
+    defaultProps: { items: ["Un", "Deux", "Trois"], value: 0 }, valueKey: "value",
+    props: [ { key: "items", label: "Options", kind: "arr", default: ["Un","Deux","Trois"] },
+      { key: "value", label: "Index sélection", kind: "num", default: 0 },
+      P_STATE, P_ID],
+  },
+  Selectable: {
+    category: "values", label: "Sélectionnable", icon: "👆", container: false,
+    defaultProps: { label: "Élément", selected: false }, valueKey: "selected",
+    props: [P_LABEL, { key: "selected", label: "Sélectionné", kind: "bool", default: false }, P_ID],
+  },
+  PlotLines: {
+    category: "values", label: "Courbe", icon: "📈", container: false,
+    defaultProps: { label: "Signal", values: [0.2, 0.6, 0.3, 0.9, 0.4, 0.7] }, valueKey: "values",
+    props: [P_LABEL, { key: "values", label: "Valeurs", kind: "arr", default: [0.2,0.6,0.3] }, P_ID],
+  },
+  PlotHistogram: {
+    category: "values", label: "Histogramme", icon: "📊", container: false,
+    defaultProps: { label: "Stats", values: [3, 7, 2, 5, 9, 1] }, valueKey: "values",
+    props: [P_LABEL, { key: "values", label: "Valeurs", kind: "arr", default: [3,7,2] }, P_ID],
+  },
+
+  /* ---------------- Spacing ---------------- */
+  Separator: {
+    category: "layout", label: "Séparateur", icon: "―", container: false,
+    defaultProps: {}, props: [],
+  },
+  SeparatorText: {
+    category: "layout", label: "Séparateur texte", icon: "―", container: false,
+    defaultProps: { label: "Titre" }, props: [P_LABEL],
+  },
+  Spacing: {
+    category: "layout", label: "Espacement", icon: "↕️", container: false,
+    defaultProps: { amount: 0.035 }, props: [
+      { key: "amount", label: "Hauteur", kind: "num", default: 0.035 },
+    ],
+  },
+  NewLine: {
+    category: "layout", label: "Retour ligne", icon: "⏎", container: false,
+    defaultProps: {}, props: [],
+  },
+  Dummy: {
+    category: "layout", label: "Espaceur", icon: "⬜", container: false,
+    defaultProps: { size: [0.2, 0.2] }, props: [
+      { key: "size", label: "Taille [w, h]", kind: "vec2", default: [0.2, 0.2] },
+    ],
+  },
+};
+
+// Shared "bind to state" property is declared above as P_STATE.
+function widgetMeta(type) {
+  return WIDGETS[type];
+}
+
+function deepClone(o) {
+  return o === undefined ? undefined : JSON.parse(JSON.stringify(o));
+}
+
+// Create a fresh node instance for a given widget type.
+let _idCounter = 0;
+function uid(prefix) {
+  _idCounter += 1;
+  return (prefix || "n") + "_" + Date.now().toString(36) + "_" + _idCounter.toString(36);
+}
+
+function createNode(type) {
+  const meta = WIDGETS[type];
+  if (!meta) throw new Error("Unknown widget type: " + type);
+  const props = {};
+  for (const p of meta.props) {
+    if (p.key in meta.defaultProps) {
+      props[p.key] = deepClone(meta.defaultProps[p.key]);
+    } else if (p.default !== undefined) {
+      props[p.key] = deepClone(p.default);
+    } else {
+      props[p.key] = defaultForKind(p.kind);
+    }
+  }
+  // also include state if declared
+  if (meta.props.some(p => p.key === "state")) {
+    props.state = "";
+  }
+  return {
+    id: uid(type.toLowerCase()),
+    type,
+    props,
+    children: meta.container ? [] : undefined,
+  };
+}
+
+function defaultForKind(kind) {
+  switch (kind) {
+    case "str": return "";
+    case "num": return 0;
+    case "bool": return false;
+    case "arr": return [];
+    case "color3": return [255, 255, 255];
+    case "color4": return [255, 255, 255, 1];
+    case "vec2": return [0, 0];
+    case "vec3": return [0, 0, 0];
+    case "vec4": return [0, 0, 0, 0];
+    case "code": return "";
+    case "enum": return undefined;
+    default: return "";
+  }
+}
+
+// Resolve a possibly-nested prop key ("options.size") on a props object.
+function getProp(props, key) {
+  if (key.indexOf(".") === -1) return props[key];
+  return key.split(".").reduce((o, k) => (o == null ? o : o[k]), props);
+}
+function setProp(props, key, value) {
+  if (key.indexOf(".") === -1) { props[key] = value; return; }
+  const parts = key.split(".");
+  let o = props;
+  for (let i = 0; i < parts.length - 1; i++) {
+    if (typeof o[parts[i]] !== "object" || o[parts[i]] === null) o[parts[i]] = {};
+    o = o[parts[i]];
+  }
+  o[parts[parts.length - 1]] = value;
+}
+
+window.BUI_WIDGETS = { CATEGORIES, WIDGETS, widgetMeta, createNode, getProp, setProp, uid };
