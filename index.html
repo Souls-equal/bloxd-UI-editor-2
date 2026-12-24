@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bloxd UI Editor — Créez des interfaces pour Bloxd.io</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🧩</div>
+      <div>
+        Bloxd UI Editor
+        <br /><small>Éditeur visuel pour la librairie ImGui de Bloxd.io</small>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn ghost" id="btnNew">🗑 Nouveau</button>
+    <button class="btn ghost" id="btnOpen">📂 Ouvrir</button>
+    <button class="btn ghost" id="btnSave">💾 Sauver</button>
+    <button class="btn" id="btnExport">⬇ Exporter .js</button>
+    <button class="btn primary" id="btnCopy">📋 Copier le code</button>
+    <input type="file" id="fileInput" accept=".json,application/json" style="display:none" />
+  </header>
+
+  <!-- Workspace -->
+  <div class="workspace">
+    <!-- Left: palette -->
+    <aside class="col left">
+      <div class="col-head">Palette de widgets</div>
+      <div class="scroll" id="palette"></div>
+    </aside>
+
+    <!-- Center: tabs -->
+    <main class="col">
+      <div class="tabs" id="tabs">
+        <div class="tab active" data-tab="editor">🧱 Structure</div>
+        <div class="tab" data-tab="preview">👁 Aperçu</div>
+        <div class="tab" data-tab="code">💻 Code</div>
+      </div>
+
+      <section class="tab-body active" data-tab="editor">
+        <div class="scroll" id="outline"></div>
+      </section>
+
+      <section class="tab-body" data-tab="preview">
+        <div class="preview-wrap">
+          <div class="preview-stage" id="preview"></div>
+        </div>
+      </section>
+
+      <section class="tab-body" data-tab="code">
+        <div class="code-wrap">
+          <div class="code-bar">
+            <span class="title">Script Bloxd généré (collez-le dans un Game Script, puis tapez <b>/ui</b> en jeu)</span>
+            <div class="spacer" style="flex:1"></div>
+            <button class="btn sm" id="btnCopy2">📋 Copier</button>
+            <button class="btn sm primary" id="btnExport2">⬇ .js</button>
+          </div>
+          <div class="code-scroll"><pre id="codeOut"></pre></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right: inspector -->
+    <aside class="col right">
+      <div class="insp-head" id="inspHead">
+        <span class="ic">🎯</span>
+        <div>
+          <div class="t" id="inspTitle">Aucune sélection</div>
+          <div class="id" id="inspId">Cliquez sur un élément</div>
+        </div>
+      </div>
+      <div class="scroll" id="inspector"></div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="assets/widgets.js"></script>
+  <script src="assets/codegen.js"></script>
+  <script src="assets/preview.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
