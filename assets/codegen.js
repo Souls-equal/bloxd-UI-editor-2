@@ -135,8 +135,9 @@
       : "{}";
 
     let call = `h(${JSON.stringify(node.type)}, ${propsText}`;
-    if (meta.container && node.children && node.children.length) {
-      const childLines = node.children
+    const visibleKids = (node.children || []).filter((c) => !c.hidden);
+    if (meta.container && visibleKids.length) {
+      const childLines = visibleKids
         .map((c) => emitNode(c, pad + IND))
         .join(",\n");
       call += `,\n${pad}${IND}${childLines}\n${pad}`;
@@ -146,7 +147,7 @@
   }
 
   function emitBuildTree(root, pad) {
-    const kids = root.children || [];
+    const kids = (root.children || []).filter((c) => !c.hidden);
     if (kids.length === 0) return `${pad}return h(Fragment, null);`;
     if (kids.length === 1) return `${pad}return ${emitNode(kids[0], pad + IND)};`;
     const childLines = kids.map((c) => emitNode(c, pad + IND)).join(",\n");

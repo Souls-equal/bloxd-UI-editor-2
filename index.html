@@ -17,19 +17,33 @@
       </div>
     </div>
     <div class="spacer"></div>
+    <div class="seg-group" role="group" aria-label="Mode">
+      <button class="seg on" id="modeDesign" title="Modifier la mise en page">✏ Conception</button>
+      <button class="seg" id="modeSim" title="Tester les interactions sans modifier la mise en page">▶ Simulation</button>
+    </div>
+    <button class="btn ghost sm" id="btnUndo" title="Annuler (Ctrl+Z)" disabled>↶</button>
+    <button class="btn ghost sm" id="btnRedo" title="Rétablir (Ctrl+Maj+Z)" disabled>↷</button>
+    <span class="sep"></span>
     <button class="btn ghost" id="btnNew">🗑 Nouveau</button>
     <button class="btn ghost" id="btnOpen">📂 Ouvrir</button>
-    <button class="btn ghost" id="btnSave">💾 Sauver</button>
+    <select class="top-sel" id="recentSel" title="Projets récents"><option value="">Récents…</option></select>
+    <button class="btn ghost" id="btnSave" title="Télécharger une sauvegarde JSON (Ctrl+S)">💾 Sauver</button>
     <button class="btn" id="btnExport">⬇ Exporter .js</button>
     <button class="btn primary" id="btnCopy">📋 Copier le code</button>
+    <span class="save-status" id="saveStatus"></span>
     <input type="file" id="fileInput" accept=".json,application/json" style="display:none" />
   </header>
+
+  <div class="sim-banner" id="simBanner" hidden>
+    Mode simulation : la mise en page est verrouillée. Testez les boutons, cases et curseurs dans l'aperçu.
+  </div>
 
   <!-- Workspace -->
   <div class="workspace">
     <!-- Left: palette -->
     <aside class="col left">
-      <div class="col-head">Palette de widgets</div>
+      <div class="col-head">Palette</div>
+      <div class="pal-search"><input type="search" id="palSearch" placeholder="Rechercher un widget…" /></div>
       <div class="scroll" id="palette"></div>
     </aside>
 
@@ -37,6 +51,7 @@
     <main class="col">
       <div class="tabs" id="tabs">
         <div class="tab active" data-tab="editor">🧱 Structure</div>
+        <div class="tab" data-tab="canvas">▦ Canvas</div>
         <div class="tab" data-tab="preview">👁 Aperçu</div>
         <div class="tab" data-tab="code">💻 Code</div>
       </div>
@@ -45,7 +60,16 @@
         <div class="scroll" id="outline"></div>
       </section>
 
+      <section class="tab-body" data-tab="canvas">
+        <div id="canvasMount" class="canvas-host"></div>
+      </section>
+
       <section class="tab-body" data-tab="preview">
+        <div class="preview-bar">
+          <span>Interactions actives : cliquez sur les boutons, curseurs et cases.</span>
+          <div class="spacer" style="flex:1"></div>
+          <button class="btn sm" id="btnResetPreview">↺ Réinitialiser l'état</button>
+        </div>
         <div class="preview-wrap">
           <div class="preview-stage" id="preview"></div>
         </div>
@@ -81,7 +105,9 @@
 
   <script src="assets/widgets.js"></script>
   <script src="assets/codegen.js"></script>
+  <script src="assets/project.js"></script>
   <script src="assets/preview.js"></script>
+  <script src="assets/canvas.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

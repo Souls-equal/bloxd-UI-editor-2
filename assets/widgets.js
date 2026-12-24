@@ -34,10 +34,11 @@ const WIDGETS = {
   /* ---------------- Containers ---------------- */
   Window: {
     category: "containers", label: "Fenêtre", icon: "🪟", container: true,
-    defaultProps: { title: "Mon interface", options: { size: [2.4, 2.5], draggable: true, collapsible: true, resizable: true } },
+    defaultProps: { title: "Mon interface", options: { size: [2.42, 1.8], pos: [0, 0], draggable: true, collapsible: true, resizable: true } },
     props: [
       { key: "title", label: "Titre", kind: "str" },
-      { key: "options.size", label: "Taille [w, h]", kind: "vec2", hint: "En unités monde (ex: 2.4 x 2.5)" },
+      { key: "options.pos", label: "Position [x, y]", kind: "vec2", hint: "Centre de la fenêtre, origine au centre de l'écran (y vers le haut)" },
+      { key: "options.size", label: "Taille [w, h]", kind: "vec2", hint: "En unités monde (ex: 2.42 x 1.8)" },
       { key: "options.draggable", label: "Déplaçable", kind: "bool" },
       { key: "options.collapsible", label: "Repliable", kind: "bool" },
       { key: "options.resizable", label: "Redimensionnable", kind: "bool" },
@@ -385,14 +386,14 @@ function createNode(type) {
   const meta = WIDGETS[type];
   if (!meta) throw new Error("Unknown widget type: " + type);
   const props = {};
+  // Nested keys ("options.size") must be stored nested, so getProp/setProp agree.
   for (const p of meta.props) {
-    if (p.key in meta.defaultProps) {
-      props[p.key] = deepClone(meta.defaultProps[p.key]);
-    } else if (p.default !== undefined) {
-      props[p.key] = deepClone(p.default);
-    } else {
-      props[p.key] = defaultForKind(p.kind);
-    }
+    const d = getProp(meta.defaultProps, p.key);
+    let v;
+    if (d !== undefined) v = deepClone(d);
+    else if (p.default !== undefined) v = deepClone(p.default);
+    else v = defaultForKind(p.kind);
+    setProp(props, p.key, v);
   }
   // also include state if declared
   if (meta.props.some(p => p.key === "state")) {
@@ -439,4 +440,26 @@ function setProp(props, key, value) {
   o[parts[parts.length - 1]] = value;
 }
 
-window.BUI_WIDGETS = { CATEGORIES, WIDGETS, widgetMeta, createNode, getProp, setProp, uid };
+// Short French descriptions shown in the palette (tooltip + search).
+const DESCRIPTIONS = {
+  Window: "Fenêtre principale déplaçable et redimensionnable", Child: "Zone à fond optionnel, taille fixe",
+  Group: "Regroupe des éléments sans mise en forme", Row: "Place les enfants sur une même ligne",
+  Indent: "Décale les enfants vers la droite", Disabled: "Grise et désactive les enfants",
+  ItemWidth: "Fixe la largeur des champs suivants", StyleColor: "Change une couleur de l'interface",
+  StyleVar: "Change une variable de style (arrondis, marges)", Tree: "Nœud repliable avec enfants",
+  Section: "Section repliable (CollapsingHeader)", TabBar: "Conteneur d'onglets", Tab: "Un onglet d'une barre d'onglets",
+  MenuBar: "Barre de menus en haut de la fenêtre", Text: "Texte simple", TextColored: "Texte de couleur personnalisée",
+  TextDisabled: "Texte grisé", TextWrapped: "Texte qui revient à la ligne", BulletText: "Texte précédé d'une puce",
+  Bullet: "Simple puce", Tooltip: "Infobulle au survol", Button: "Bouton cliquable",
+  SmallButton: "Petit bouton compact", ArrowButton: "Bouton flèche", InvisibleButton: "Zone cliquable invisible",
+  ImageButton: "Bouton avec icône", ColorButton: "Pastille de couleur cliquable", Checkbox: "Case à cocher liée à une variable",
+  RadioButton: "Bouton radio", ProgressBar: "Barre de progression", SliderFloat: "Curseur à valeurs décimales",
+  SliderInt: "Curseur à valeurs entières", DragFloat: "Champ à glisser (décimal)", DragInt: "Champ à glisser (entier)",
+  InputText: "Champ de saisie texte", InputInt: "Champ de saisie entier", InputFloat: "Champ de saisie décimal",
+  ColorEdit3: "Sélecteur de couleur RGB", ColorEdit4: "Sélecteur de couleur RGBA", ColorPicker4: "Pipette de couleur",
+  Combo: "Liste déroulante", ListBox: "Liste de choix visible", Selectable: "Élément sélectionnable de liste",
+  PlotLines: "Graphique en courbe", PlotHistogram: "Graphique en barres", Separator: "Ligne de séparation",
+  SeparatorText: "Séparateur avec titre", Spacing: "Espace vertical", NewLine: "Saut de ligne", Dummy: "Espace de taille fixe",
+};
+
+window.BUI_WIDGETS = { CATEGORIES, WIDGETS, DESCRIPTIONS, widgetMeta, createNode, getProp, setProp, uid };

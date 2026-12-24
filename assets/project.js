@@ -1,0 +1,309 @@
+/* Bloxd UI Editor — Project model (pure logic, no DOM).
+ * Tree utilities, backward-compatible migration, validation and undo/redo.
+ * Exposes window.BUI_PROJECT (and module.exports when loaded by Node tests).
+ */
+(function (root) {
+  "use strict";
+
+  const SCHEMA_VERSION = 2;
+  const W = root.BUI_WIDGETS;
+  const WIDGETS = W.WIDGETS;
+  const getProp = W.getProp;
+  const uid = W.uid;
+
+  // ---- defaults & migration -------------------------------------
+  function defaultGui() {
+    return {
+      style: { fontMode: "sans", textScale: 1.2, borderSize: 1 },
+      showCursor: true, canvasDist: 3.4, fov: 80, hideHud: true,
+      maxBoxes: 160, cursorOriginMode: "camera",
+    };
+  }
+
+  function isContainer(node) {
+    return !!(node && WIDGETS[node.type] && WIDGETS[node.type].container);
+  }
+
+  // Accepts any project produced by earlier versions (v1 had no version,
+  // hidden/locked flags, or a complete gui block) and returns a v2 project.
+  function normalize(input) {
+    if (!input || typeof input !== "object" || !input.root || !Array.isArray(input.root.children)) {
+      throw new Error("Fichier projet invalide");
+    }
+    const gui = Object.assign(defaultGui(), input.gui || {});
+    gui.style = Object.assign(defaultGui().style, (input.gui && input.gui.style) || {});
+    const project = {
+      version: SCHEMA_VERSION,
+      name: typeof input.name === "string" && input.name ? input.name : "Mon interface Bloxd",
+      gui,
+      root: { type: "Root", children: [] },
+    };
+    const fix = (n) => {
+      const meta = WIDGETS[n.type];
+      const out = {
+        id: n.id || uid((n.type || "n").toLowerCase()),
+        type: n.type,
+        props: {},
+      };
+      // v1 files stored "options.size" as a flat key; store it nested now.
+      Object.keys((n.props && typeof n.props === "object") ? n.props : {}).forEach((k) => {
+        W.setProp(out.props, k, n.props[k]);
+      });
+      if (n.name) out.name = String(n.name);
+      if (n.hidden) out.hidden = true;
+      if (n.locked) out.locked = true;
+      if (meta && meta.container) {
+        out.children = Array.isArray(n.children) ? n.children.map(fix) : [];
+      }
+      return out;
+    };
+    project.root.children = input.root.children.map(fix);
+    return project;
+  }
+
+  // ---- tree utilities --------------------------------------------
+  function walk(node, fn, parent, index) {
+    fn(node, parent, index);
+    (node.children || []).forEach((c, i) => walk(c, fn, node, i));
+  }
+
+  function findNode(rootNode, id) {
+    let found = null;
+    if (id == null) return null;
+    walk(rootNode, (n) => { if (!found && n.id === id) found = n; });
+    return found;
+  }
+
+  function findParent(rootNode, id) {
+    let res = null;
+    walk(rootNode, (n, parent, index) => {
+      if (!res && parent && n.id === id) res = { parent, index };
+    });
+    return res;
+  }
+
+  function isDescendant(rootNode, ancestorId, id) {
+    const a = findNode(rootNode, ancestorId);
+    if (!a) return false;
+    return !!findNode(a, id) && id !== ancestorId;
+  }
+
+  function cloneWithNewIds(node) {
+    const copy = JSON.parse(JSON.stringify(node));
+    (function re(n) {
+      n.id = uid((n.type || "n").toLowerCase());
+      (n.children || []).forEach(re);
+    })(copy);
+    return copy;
+  }
+
+  // where: "before" | "after" | "inside"
+  // Returns true on success. Refuses cycles and invalid inside-drops.
+  function moveNode(rootNode, id, targetId, where) {
+    if (id === targetId) return false;
+    const loc = findParent(rootNode, id);
+    if (!loc) return false;
+    if (isDescendant(rootNode, id, targetId)) return false;
+    const target = findNode(rootNode, targetId);
+    if (!target) return false;
+    if (where === "inside" && !isContainer(target)) return false;
+
+    const [moving] = loc.parent.children.splice(loc.index, 1);
+    if (where === "inside") {
+      target.children = target.children || [];
+      target.children.push(moving);
+    } else {
+      const t = findParent(rootNode, targetId);
+      const idx = t.index + (where === "after" ? 1 : 0);
+      t.parent.children.splice(idx, 0, moving);
+    }
+    return true;
+  }
+
+  function removeNode(rootNode, id) {
+    const loc = findParent(rootNode, id);
+    if (!loc) return null;
+    return loc.parent.children.splice(loc.index, 1)[0];
+  }
+
+  // Wraps a node in a new container of the given type (grouping).
+  function wrapInContainer(rootNode, id, containerNode) {
+    const loc = findParent(rootNode, id);
+    if (!loc) return false;
+    const [node] = loc.parent.children.splice(loc.index, 1);
+    containerNode.children = [node];
+    loc.parent.children.splice(loc.index, 0, containerNode);
+    return true;
+  }
+
+  // ---- naming helpers --------------------------------------------
+  function sanitizeName(raw) {
+    if (!raw) return "";
+    let s = String(raw).trim().replace(/[^A-Za-z0-9_]/g, "_");
+    if (!s) return "";
+    if (/^[0-9]/.test(s)) s = "_" + s;
+    return s;
+  }
+
+  // ---- property grouping (inspector categories) ------------------
+  const GROUPS = [
+    { id: "general",    label: "Général" },
+    { id: "position",   label: "Position" },
+    { id: "appearance", label: "Apparence" },
+    { id: "text",       label: "Texte" },
+    { id: "behavior",   label: "Comportement" },
+    { id: "advanced",   label: "Avancé" },
+  ];
+
+  const BEHAVIOR_KEYS = new Set(["state", "open", "defaultOpen", "checked", "show", "disabled",
+    "min", "max", "step", "speed", "value", "selected", "option", "direction", "icon",
+    "options.draggable", "options.collapsible", "options.resizable", "hint"]);
+  const TEXT_KEYS = new Set(["label", "text", "title", "tooltip", "placeholder", "menus", "items", "values", "name"]);
+
+  function groupOfProp(meta, p) {
+    const sub = p.key.indexOf("options.") === 0 ? p.key.slice(8) : p.key;
+    if (p.key === "widgetId") return "general";
+    if (p.kind === "color3" || p.kind === "color4" || sub === "bg" || sub === "noBorder" || p.key === "options.noBorder") return "appearance";
+    if (p.kind === "code" || /^on[A-Z]/.test(sub)) return "behavior";
+    if (/^(size|pos|width|height|gap|dimensions|indent|amount)$/i.test(sub)) return "position";
+    if (p.key === "options.size" || p.key === "options.pos") return "position";
+    if (p.key === "value" && meta && meta.valueKey === "value") return "behavior";
+    if (TEXT_KEYS.has(sub) && p.key !== "name") return "text";
+    if (p.key === "name") return "text";
+    if (BEHAVIOR_KEYS.has(p.key) || BEHAVIOR_KEYS.has(sub)) return "behavior";
+    return "advanced";
+  }
+
+  // ---- validation -------------------------------------------------
+  // Returns [{ level: "error"|"warn", key, msg }]
+  function validateNode(node) {
+    const issues = [];
+    const meta = WIDGETS[node.type];
+    if (!meta) return [{ level: "error", key: null, msg: "Type de widget inconnu : " + node.type }];
+    const err = (key, msg) => issues.push({ level: "error", key, msg });
+    const warn = (key, msg) => issues.push({ level: "warn", key, msg });
+    const isNum = (v) => typeof v === "number" && isFinite(v);
+
+    for (const p of meta.props) {
+      const v = getProp(node.props, p.key);
+      if (v === undefined || v === null) continue;
+      switch (p.kind) {
+        case "num":
+          if (!isNum(v)) err(p.key, p.label + " : nombre attendu");
+          break;
+        case "vec2": case "vec3": case "vec4": case "color3": case "color4": {
+          const len = { vec2: 2, vec3: 3, vec4: 4, color3: 3, color4: 4 }[p.kind];
+          if (!Array.isArray(v) || v.length !== len || !v.every(isNum)) {
+            err(p.key, p.label + " : " + len + " nombres attendus");
+          } else if (p.kind.indexOf("color") === 0 && v.slice(0, 3).some((c) => c < 0 || c > 255)) {
+            warn(p.key, p.label + " : valeurs RGB entre 0 et 255");
+          } else if (p.key === "options.size" && (v[0] <= 0 || v[1] <= 0)) {
+            err(p.key, "Taille : largeur et hauteur doivent être > 0");
+          }
+          break;
+        }
+        case "code":
+          if (typeof v === "string" && v.trim()) {
+            try { new Function("data", v); } catch (e) { err(p.key, "Code JavaScript invalide : " + e.message); }
+          }
+          break;
+        case "enum":
+          if (p.options && p.options.length && !p.options.some((o) => o.value === v)) {
+            err(p.key, p.label + " : valeur « " + v + " » inconnue");
+          }
+          break;
+        case "str":
+          if (p.key === "state" && v && sanitizeName(v) !== String(v).trim()) {
+            warn(p.key, "Nom de variable corrigé en « " + sanitizeName(v) + " » dans le code");
+          }
+          break;
+      }
+    }
+    const pr = node.props;
+    if (isNum(pr.min) && isNum(pr.max) && pr.min > pr.max) {
+      err("max", "Max doit être ≥ Min");
+    }
+    if (node.type === "Window" && !node.props.options) {
+      warn("options.size", "Options de fenêtre manquantes");
+    }
+    return issues;
+  }
+
+  // Map of nodeId -> issues, plus duplicate widgetId detection.
+  function validateProject(project) {
+    const map = {};
+    const ids = {};
+    walk(project.root, (n) => {
+      if (n === project.root) return;
+      const issues = validateNode(n);
+      const wid = n.props && n.props.widgetId;
+      if (wid) (ids[wid] = ids[wid] || []).push(n.id);
+      if (issues.length) map[n.id] = issues;
+    });
+    Object.keys(ids).forEach((wid) => {
+      if (ids[wid].length > 1) {
+        ids[wid].forEach((nid) => {
+          (map[nid] = map[nid] || []).push({ level: "warn", key: "widgetId", msg: "ID « " + wid + " » dupliqué" });
+        });
+      }
+    });
+    return map;
+  }
+
+  function countIssues(map) {
+    let e = 0, w = 0;
+    Object.keys(map).forEach((k) => map[k].forEach((i) => (i.level === "error" ? e++ : w++)));
+    return { errors: e, warnings: w };
+  }
+
+  // ---- undo / redo ------------------------------------------------
+  // Snapshots are JSON strings of the whole project (small enough for 100 steps).
+  // Consecutive changes with the same coalesce key (e.g. typing) merge into one step.
+  class History {
+    constructor(limit, coalesceMs) {
+      this.limit = limit || 100;
+      this.coalesceMs = coalesceMs == null ? 600 : coalesceMs;
+      this.past = [];
+      this.future = [];
+      this._lastKey = null;
+      this._lastTime = 0;
+    }
+    record(beforeSnapshot, key, now) {
+      const t = now == null ? Date.now() : now;
+      if (key && key === this._lastKey && t - this._lastTime < this.coalesceMs && this.past.length) {
+        this._lastTime = t;
+        return false;
+      }
+      this.past.push(beforeSnapshot);
+      if (this.past.length > this.limit) this.past.shift();
+      this.future = [];
+      this._lastKey = key || null;
+      this._lastTime = t;
+      return true;
+    }
+    undo(currentSnapshot) {
+      if (!this.past.length) return null;
+      this.future.push(currentSnapshot);
+      this._lastKey = null;
+      return this.past.pop();
+    }
+    redo(currentSnapshot) {
+      if (!this.future.length) return null;
+      this.past.push(currentSnapshot);
+      this._lastKey = null;
+      return this.future.pop();
+    }
+    clear() { this.past = []; this.future = []; this._lastKey = null; }
+    get canUndo() { return this.past.length > 0; }
+    get canRedo() { return this.future.length > 0; }
+  }
+
+  const api = {
+    SCHEMA_VERSION, GROUPS, defaultGui, normalize, walk, findNode, findParent,
+    isDescendant, cloneWithNewIds, moveNode, removeNode, wrapInContainer,
+    isContainer, sanitizeName, groupOfProp, validateNode, validateProject,
+    countIssues, History,
+  };
+  root.BUI_PROJECT = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);

@@ -9,6 +9,7 @@
 
   let data = {};
   let live = {}; // per-node id live values for non-state widgets
+  let current = null; // { mount, root, opts } of the last render, used by rerender()
 
   function reset(root) {
     data = {};
@@ -72,7 +73,16 @@
   // ---- per-widget renderers ---------------------------------------
   function renderNode(node, mount, parentId) {
     const meta = WIDGETS[node.type];
-    if (!meta) return;
+    if (!meta || node.hidden) return;
+    const before = mount.childElementCount;
+    renderNodeInner(node, mount, parentId);
+    // tag the first element produced by this node so clicks can select it
+    const first = mount.children[before];
+    if (first && mount.childElementCount > before) first.setAttribute("data-node-id", node.id);
+  }
+
+  function renderNodeInner(node, mount, parentId) {
+    const meta = WIDGETS[node.type];
 
     switch (node.type) {
       case "Window": return renderWindow(node, mount);
@@ -314,7 +324,7 @@
       b = el("button", "bui-btn", labelOf(node) || "Bouton");
     }
     if (node.type === "InvisibleButton") b.classList.add("bui-invisible");
-    b.addEventListener("click", () => runCode(getProp(node.props, "onClick")));
+    b.addEventListener("click", () => { runCode(getProp(node.props, "onClick")); rerender(); });
     mount.appendChild(b);
   }
 
@@ -516,17 +526,38 @@
   }
 
   // ---- entry point ------------------------------------------------
-  function render(mount, root, doReset) {
+  // Re-draws the last tree with the current live state (after an interaction).
+  function rerender() {
+    if (current) render(current.mount, current.root, false, current.opts);
+  }
+
+  // opts: { selectedId, onSelect } — onSelect(nodeId) is called on click in Design mode.
+  function render(mount, root, doReset, opts) {
     if (!mount) return;
+    opts = opts || {};
+    current = { mount, root, opts };
     if (doReset) { data = {}; live = {}; }
     seedMissing(root);
     mount.innerHTML = "";
-    const kids = (root.children || []);
+    const kids = (root.children || []).filter((c) => !c.hidden);
     if (!kids.length) {
       mount.appendChild(el("div", "bui-empty", "Ajoutez une Fenêtre depuis la palette pour commencer."));
       return;
     }
     kids.forEach((c) => renderNode(c, mount, null));
+    if (opts.onSelect) {
+      mount.classList.add("bui-selectable");
+      mount.onclick = (e) => {
+        const t = e.target.closest && e.target.closest("[data-node-id]");
+        if (t) opts.onSelect(t.getAttribute("data-node-id"));
+      };
+    } else {
+      mount.onclick = null;
+    }
+    if (opts.selectedId) {
+      const sel = mount.querySelector('[data-node-id="' + opts.selectedId + '"]');
+      if (sel) sel.classList.add("bui-selected");
+    }
   }
 
   window.BUI_PREVIEW = { render };
