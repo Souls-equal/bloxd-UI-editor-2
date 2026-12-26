@@ -16,7 +16,7 @@
         <button id="modeEdit" class="on" title="Mode édition">Édition</button>
         <button id="modePrev" title="Lancer l'aperçu (ou clic droit → Preview)">Aperçu</button>
       </div>
-      <select id="pageSel" title="Menu affiché"></select>
+      <div id="pageBar" class="pages" title="Menus"></div>
       <button id="undo" class="ico" title="Annuler (Ctrl+Z)">↶</button>
       <button id="redo" class="ico" title="Rétablir (Ctrl+Y)">↷</button>
       <span class="sep"></span>
@@ -25,6 +25,22 @@
       <button id="btnSave" title="Sauver le projet JSON (Ctrl+S)">Sauver</button>
       <button id="btnCode" title="Voir et exporter le script Bloxd">Code</button>
     </div>
+
+    <!-- Gizmo around the selected Window / Child: drag the title to move, edges to resize. -->
+    <div id="gizmo" class="hidden">
+      <div class="gz-box"></div>
+      <div class="gz-move" data-h="move" title="Déplacer"></div>
+      <div class="gz-h" data-h="n" title="Hauteur"></div>
+      <div class="gz-h" data-h="s" title="Hauteur"></div>
+      <div class="gz-h" data-h="e" title="Largeur"></div>
+      <div class="gz-h" data-h="w" title="Largeur"></div>
+      <div class="gz-h" data-h="ne"></div>
+      <div class="gz-h" data-h="nw"></div>
+      <div class="gz-h" data-h="se"></div>
+      <div class="gz-h" data-h="sw"></div>
+    </div>
+
+    <div id="dragGhost" class="hidden"></div>
 
     <div id="previewPill" class="hidden">Aperçu · clic droit + clic gauche pour quitter</div>
     <div id="hint">Clic droit : menu · Clic gauche : propriétés · Ctrl+Z : annuler</div>

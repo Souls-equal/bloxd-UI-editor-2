@@ -182,9 +182,14 @@
       w.style.left = "calc(50% + " + pos[0] * u + "px)";
       w.style.top = "calc(50% - " + pos[1] * u + "px)";
       w.style.transform = "translate(-50%, -50%)";
+      // Fixed height like ImGui windows: the body scrolls instead of growing.
+      w.style.height = size[1] * u + "px";
+      w.style.display = "flex";
+      w.style.flexDirection = "column";
     }
     w.appendChild(el("div", "bui-win-title", String(getProp(node.props, "title") ?? labelOf(node) ?? "Fenêtre")));
     const body = el("div", "bui-win-body");
+    if (u) { body.style.flex = "1 1 auto"; body.style.minHeight = "0"; body.style.overflow = "auto"; }
     (node.children || []).forEach((c) => renderNode(c, body, node.id));
     w.appendChild(body);
     mount.appendChild(w);
@@ -192,6 +197,13 @@
 
   function renderChild(node, mount) {
     const c = el("div", "bui-panel");
+    const u = (currentOpts && currentOpts.unit) || 0;
+    const size = getProp(node.props, "size");
+    if (u && Array.isArray(size)) {
+      if (size[0] > 0) c.style.width = size[0] * u + "px";
+      c.style.height = size[1] * u + "px";
+      c.style.overflow = "auto";
+    }
     const bg = getProp(node.props, "bg");
     if (bg) c.style.background = rgba(bg);
     (node.children || []).forEach((ch) => renderNode(ch, c, node.id));
