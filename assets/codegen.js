@@ -72,6 +72,11 @@
       if (stateName && p.key === meta.valueKey) continue;
       if (v === undefined) continue;
       if (v === "") continue; // omit empty strings (empty labels/ids/tooltips)
+      if (p.kind === "page") {
+        pushTop("onClick", `() => {\n${pad}${IND}  data.page = ${JSON.stringify(v)};\n${pad}${IND}}`);
+        continue;
+      }
+      if (p.kind === "code" && getProp(props, "goto")) continue;
 
       const target = p.key.indexOf("options.") === 0 ? pushOpt : pushTop;
       const subKey = p.key.indexOf("options.") === 0 ? p.key.slice(8) : p.key;
@@ -154,6 +159,13 @@
     return `${pad}return h(Fragment, null,\n${childLines}\n${pad});`;
   }
 
+  // Several top-level windows become pages; data.page selects the one shown.
+  function emitPages(pages, pad) {
+    const entries = pages
+      .map((c) => `${pad}${IND}${JSON.stringify(c.id)}: () => ${emitNode(c, pad + IND + IND)},`)
+      .join("\n");
+    return `${pad}const pages = {\n${entries}\n${pad}};\n${pad}return (pages[data.page] || pages[${JSON.stringify(pages[0].id)}])();`;
+  }
   // ---- top-level generation ----------------------------------------
   function generate(project) {
     const root = project.root;
@@ -161,11 +173,13 @@
     const gui = project.gui || defaultGui();
     const state = collectState(root);
 
-    const stateLines = [...state.entries()]
-      .map(([k, v]) => `      ${k}: ${lit(v)},`)
-      .join("\n");
+    const pages = (root.children || []).filter((c) => !c.hidden);
+    const multi = pages.length > 1;
+    const build = multi ? emitPages(pages, "    ") : emitBuildTree(root, "    ");
 
-    const build = emitBuildTree(root, "    ");
+    const stateEntries = [...state.entries()].map(([k, v]) => `      ${k}: ${lit(v)},`);
+    if (multi) stateEntries.unshift(`      page: ${JSON.stringify(pages[0].id)},`);
+    const stateLines = stateEntries.join("\n");
 
     const guiOpts = lit(gui, "    ");
 
@@ -245,5 +259,5 @@ onPlayerChat = (playerId, message) => {
     };
   }
 
-  window.BUI_CODEGEN = { generate, collectState, sanitizeName, lit };
+  window.BUI_CODEGEN = { generate, collectState, sanitizeName, lit, emitPages };
 })();

@@ -85,7 +85,7 @@
     const meta = WIDGETS[node.type];
 
     switch (node.type) {
-      case "Window": return renderWindow(node, mount);
+      case "Window": return renderWindow(node, mount, currentOpts);
       case "Child": case "Panel": return renderChild(node, mount);
       case "Group": return renderGroup(node, mount);
       case "Row": case "SameLine": return renderRow(node, mount);
@@ -170,8 +170,19 @@
   function labelOf(node) { return String(getProp(node.props, "label") ?? ""); }
 
   // ---- containers --------------------------------------------------
-  function renderWindow(node, mount) {
+  function renderWindow(node, mount, opts) {
     const w = el("div", "bui-window");
+    const size = getProp(node.props, "options.size") || [2.42, 1.8];
+    const pos = getProp(node.props, "options.pos") || [0, 0];
+    const u = (opts && opts.unit) || 0;
+    if (u) {
+      // Bloxd positions windows around the screen centre, y pointing up.
+      w.style.position = "absolute";
+      w.style.width = size[0] * u + "px";
+      w.style.left = "calc(50% + " + pos[0] * u + "px)";
+      w.style.top = "calc(50% - " + pos[1] * u + "px)";
+      w.style.transform = "translate(-50%, -50%)";
+    }
     w.appendChild(el("div", "bui-win-title", String(getProp(node.props, "title") ?? labelOf(node) ?? "Fenêtre")));
     const body = el("div", "bui-win-body");
     (node.children || []).forEach((c) => renderNode(c, body, node.id));
@@ -308,6 +319,12 @@
   }
 
   // ---- buttons -----------------------------------------------------
+  // Clicking a Button runs its action (or opens its page), then refreshes.
+  function afterAction() {
+    if (current && current.opts.onAction) current.opts.onAction(data);
+    else rerender();
+  }
+
   function renderButton(node, mount) {
     let b;
     if (node.type === "ArrowButton") {
@@ -324,7 +341,12 @@
       b = el("button", "bui-btn", labelOf(node) || "Bouton");
     }
     if (node.type === "InvisibleButton") b.classList.add("bui-invisible");
-    b.addEventListener("click", () => { runCode(getProp(node.props, "onClick")); rerender(); });
+    b.addEventListener("click", () => {
+      const goto = getProp(node.props, "goto");
+      if (goto) data.page = goto;
+      else runCode(getProp(node.props, "onClick"));
+      afterAction();
+    });
     mount.appendChild(b);
   }
 
@@ -531,34 +553,51 @@
     if (current) render(current.mount, current.root, false, current.opts);
   }
 
+  let currentOpts = {};
+  let selHandler = null;
+  // Design mode: pointer events never reach the widgets; a click selects the node.
+  function setSelection(mount, onSelect) {
+    if (selHandler) {
+      mount.removeEventListener("click", selHandler, true);
+      ["mousedown", "pointerdown", "touchstart"].forEach((t) => mount.removeEventListener(t, blockEvent, true));
+      selHandler = null;
+    }
+    mount.classList.toggle("bui-selectable", !!onSelect);
+    if (!onSelect) return;
+    selHandler = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.type !== "click") return;
+      const t = e.target.closest && e.target.closest("[data-node-id]");
+      onSelect(t && mount.contains(t) ? t.getAttribute("data-node-id") : null);
+    };
+    mount.addEventListener("click", selHandler, true);
+    ["mousedown", "pointerdown", "touchstart"].forEach((t) => mount.addEventListener(t, blockEvent, true));
+  }
+  function blockEvent(e) { e.preventDefault(); e.stopPropagation(); }
+
   // opts: { selectedId, onSelect } — onSelect(nodeId) is called on click in Design mode.
   function render(mount, root, doReset, opts) {
     if (!mount) return;
     opts = opts || {};
     current = { mount, root, opts };
+    currentOpts = opts;
     if (doReset) { data = {}; live = {}; }
     seedMissing(root);
     mount.innerHTML = "";
     const kids = (root.children || []).filter((c) => !c.hidden);
-    if (!kids.length) {
-      mount.appendChild(el("div", "bui-empty", "Ajoutez une Fenêtre depuis la palette pour commencer."));
-      return;
-    }
     kids.forEach((c) => renderNode(c, mount, null));
-    if (opts.onSelect) {
-      mount.classList.add("bui-selectable");
-      mount.onclick = (e) => {
-        const t = e.target.closest && e.target.closest("[data-node-id]");
-        if (t) opts.onSelect(t.getAttribute("data-node-id"));
-      };
-    } else {
-      mount.onclick = null;
-    }
+    setSelection(mount, opts.onSelect || null);
     if (opts.selectedId) {
       const sel = mount.querySelector('[data-node-id="' + opts.selectedId + '"]');
       if (sel) sel.classList.add("bui-selected");
     }
   }
 
-  window.BUI_PREVIEW = { render };
+  window.BUI_PREVIEW = {
+    render,
+    rerender,
+    getData: () => data,
+    reset: () => { data = {}; live = {}; },
+  };
 })();

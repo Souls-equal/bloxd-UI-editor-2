@@ -1,113 +1,78 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bloxd UI Editor — Créez des interfaces pour Bloxd.io</title>
-  <link rel="stylesheet" href="assets/styles.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bloxd UI Editor</title>
+  <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
-  <!-- Top bar -->
-  <header class="topbar">
-    <div class="brand">
-      <div class="logo">🧩</div>
-      <div>
-        Bloxd UI Editor
-        <br /><small>Éditeur visuel pour la librairie ImGui de Bloxd.io</small>
+  <!-- L'écran entier est l'aperçu Bloxd. L'édition se fait directement dessus. -->
+  <div id="stage">
+    <div id="screen"></div>
+
+    <div id="toolbar">
+      <div class="seg">
+        <button id="modeEdit" class="on" title="Mode édition">Édition</button>
+        <button id="modePrev" title="Lancer l'aperçu (ou clic droit → Preview)">Aperçu</button>
       </div>
+      <select id="pageSel" title="Menu affiché"></select>
+      <button id="undo" class="ico" title="Annuler (Ctrl+Z)">↶</button>
+      <button id="redo" class="ico" title="Rétablir (Ctrl+Y)">↷</button>
+      <span class="sep"></span>
+      <button id="btnNew" title="Nouveau projet">Nouveau</button>
+      <button id="btnOpen" title="Ouvrir un projet JSON">Ouvrir</button>
+      <button id="btnSave" title="Sauver le projet JSON (Ctrl+S)">Sauver</button>
+      <button id="btnCode" title="Voir et exporter le script Bloxd">Code</button>
     </div>
-    <div class="spacer"></div>
-    <div class="seg-group" role="group" aria-label="Mode">
-      <button class="seg on" id="modeDesign" title="Modifier la mise en page">✏ Conception</button>
-      <button class="seg" id="modeSim" title="Tester les interactions sans modifier la mise en page">▶ Simulation</button>
-    </div>
-    <button class="btn ghost sm" id="btnUndo" title="Annuler (Ctrl+Z)" disabled>↶</button>
-    <button class="btn ghost sm" id="btnRedo" title="Rétablir (Ctrl+Maj+Z)" disabled>↷</button>
-    <span class="sep"></span>
-    <button class="btn ghost" id="btnNew">🗑 Nouveau</button>
-    <button class="btn ghost" id="btnOpen">📂 Ouvrir</button>
-    <select class="top-sel" id="recentSel" title="Projets récents"><option value="">Récents…</option></select>
-    <button class="btn ghost" id="btnSave" title="Télécharger une sauvegarde JSON (Ctrl+S)">💾 Sauver</button>
-    <button class="btn" id="btnExport">⬇ Exporter .js</button>
-    <button class="btn primary" id="btnCopy">📋 Copier le code</button>
-    <span class="save-status" id="saveStatus"></span>
-    <input type="file" id="fileInput" accept=".json,application/json" style="display:none" />
-  </header>
 
-  <div class="sim-banner" id="simBanner" hidden>
-    Mode simulation : la mise en page est verrouillée. Testez les boutons, cases et curseurs dans l'aperçu.
-  </div>
+    <div id="previewPill" class="hidden">Aperçu · clic droit + clic gauche pour quitter</div>
+    <div id="hint">Clic droit : menu · Clic gauche : propriétés · Ctrl+Z : annuler</div>
 
-  <!-- Workspace -->
-  <div class="workspace">
-    <!-- Left: palette -->
-    <aside class="col left">
-      <div class="col-head">Palette</div>
-      <div class="pal-search"><input type="search" id="palSearch" placeholder="Rechercher un widget…" /></div>
-      <div class="scroll" id="palette"></div>
-    </aside>
-
-    <!-- Center: tabs -->
-    <main class="col">
-      <div class="tabs" id="tabs">
-        <div class="tab active" data-tab="editor">🧱 Structure</div>
-        <div class="tab" data-tab="canvas">▦ Canvas</div>
-        <div class="tab" data-tab="preview">👁 Aperçu</div>
-        <div class="tab" data-tab="code">💻 Code</div>
-      </div>
-
-      <section class="tab-body active" data-tab="editor">
-        <div class="scroll" id="outline"></div>
-      </section>
-
-      <section class="tab-body" data-tab="canvas">
-        <div id="canvasMount" class="canvas-host"></div>
-      </section>
-
-      <section class="tab-body" data-tab="preview">
-        <div class="preview-bar">
-          <span>Interactions actives : cliquez sur les boutons, curseurs et cases.</span>
-          <div class="spacer" style="flex:1"></div>
-          <button class="btn sm" id="btnResetPreview">↺ Réinitialiser l'état</button>
-        </div>
-        <div class="preview-wrap">
-          <div class="preview-stage" id="preview"></div>
-        </div>
-      </section>
-
-      <section class="tab-body" data-tab="code">
-        <div class="code-wrap">
-          <div class="code-bar">
-            <span class="title">Script Bloxd généré (collez-le dans un Game Script, puis tapez <b>/ui</b> en jeu)</span>
-            <div class="spacer" style="flex:1"></div>
-            <button class="btn sm" id="btnCopy2">📋 Copier</button>
-            <button class="btn sm primary" id="btnExport2">⬇ .js</button>
-          </div>
-          <div class="code-scroll"><pre id="codeOut"></pre></div>
-        </div>
-      </section>
-    </main>
-
-    <!-- Right: inspector -->
-    <aside class="col right">
-      <div class="insp-head" id="inspHead">
-        <span class="ic">🎯</span>
-        <div>
-          <div class="t" id="inspTitle">Aucune sélection</div>
-          <div class="id" id="inspId">Cliquez sur un élément</div>
-        </div>
-      </div>
-      <div class="scroll" id="inspector"></div>
+    <aside id="inspector" class="hidden" aria-label="Propriétés">
+      <div id="inspHead"></div>
+      <div id="inspIssues"></div>
+      <div id="inspBody"></div>
     </aside>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div id="ctxMenu" class="hidden" role="menu"></div>
+
+  <div id="addDlg" class="modal hidden" role="dialog" aria-label="Add element">
+    <div class="dlg">
+      <div class="dlg-head">
+        <b>Add element</b>
+        <input id="addSearch" type="search" placeholder="Rechercher…" autocomplete="off">
+        <button id="addClose" class="ico" title="Fermer (Échap)">×</button>
+      </div>
+      <div class="dlg-body">
+        <div id="addList"></div>
+        <div id="addPeek"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="codeDlg" class="modal hidden" role="dialog" aria-label="Code Bloxd">
+    <div class="dlg dlg-wide">
+      <div class="dlg-head">
+        <b>Script Bloxd</b>
+        <span class="muted">Imports : imgui.js et imguitree.js dans le même dossier</span>
+        <span class="grow"></span>
+        <button id="btnCopy">Copier</button>
+        <button id="btnExport">Exporter .js</button>
+        <button id="codeClose" class="ico" title="Fermer (Échap)">×</button>
+      </div>
+      <pre id="codeOut"></pre>
+    </div>
+  </div>
+
+  <input id="fileOpen" type="file" accept=".json,application/json" class="hidden">
+  <div id="toast" class="hidden" role="status"></div>
 
   <script src="assets/widgets.js"></script>
   <script src="assets/codegen.js"></script>
   <script src="assets/project.js"></script>
   <script src="assets/preview.js"></script>
-  <script src="assets/canvas.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

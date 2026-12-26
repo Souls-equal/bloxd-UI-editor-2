@@ -183,7 +183,9 @@ const WIDGETS = {
     category: "buttons", label: "Bouton", icon: "🔲", container: false,
     defaultProps: { label: "Cliquer", onClick: "" }, stateful: false,
     props: [P_LABEL, { key: "onClick", label: "Action (code)", kind: "code",
-      placeholder: "data.counter++", hint: "JS exécuté au clic. 'data' = état du joueur." }, P_TOOLTIP, P_ID],
+      placeholder: "data.counter++", hint: "JS exécuté au clic. 'data' = état du joueur." },
+      { key: "goto", label: "Ouvrir la page", kind: "page", hint: "Change de page au clic. Remplace le code du clic." },
+      P_TOOLTIP, P_ID],
   },
   SmallButton: {
     category: "buttons", label: "Petit bouton", icon: "▪️", container: false,
