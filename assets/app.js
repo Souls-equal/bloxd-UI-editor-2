@@ -37,7 +37,15 @@
   let menuOpen = false;
   let suppressCtx = false;    // swallow the contextmenu event after a chord
   let inspShownId = null;     // node whose form is currently built in the sidebar
-  let fieldEditing = false;   // true while a sidebar field commits (keeps focus)
+  let fieldEditing = false;   // true while a field or the gizmo changes a value (keeps the form)
+  let menuAnchor = null;      // element under the last right click (where new elements go)
+  let closedByPress = false;  // a right press closed the menu: the contextmenu that follows is ignored
+  let swallowClick = false;   // the click that closed the menu or ended a drag is ignored
+  let drag = null;            // element drag in progress
+  let gizmo = null;           // gizmo drag in progress
+  const HIDDEN_FIELDS = new Set(["options.pos", "options.size", "size"]); // edited with the gizmo
+  const SNAP = 0.05;          // gizmo grid, in ImGui units
+  const MIN_SIZE = 0.2;
 
   // ---- project helpers -------------------------------------------
   function newProject() {
@@ -147,6 +155,7 @@
       onAction: onAction,
     });
     renderInspector();
+    renderGizmo(); // after the preview: it measures the rendered window
   }
 
   function onAction(data) {
@@ -156,16 +165,17 @@
     render();
   }
 
+  // Menus as chips: click to show a menu, drop an element on one to move it there.
   function renderPageSelect() {
-    const sel = $("pageSel");
-    sel.innerHTML = "";
+    const bar = $("pageBar");
+    bar.innerHTML = "";
     pages().forEach((c, i) => {
-      const o = el("option", null, (i + 1) + ". " + displayName(c));
-      o.value = c.id;
-      sel.appendChild(o);
+      const b = el("button", "page-chip" + (c.id === pageId ? " on" : ""), (i + 1) + " " + displayName(c));
+      b.dataset.pageId = c.id;
+      b.title = "Afficher ce menu (ou y déposer un élément)";
+      b.onclick = () => { pageId = c.id; selectedId = null; inspectorOpen = false; render(); };
+      bar.appendChild(b);
     });
-    sel.value = pageId || "";
-    sel.disabled = mode === "preview";
   }
 
   function onSelect(id) {
@@ -195,6 +205,7 @@
     const aside = $("inspector");
     const node = selectedNode();
     const show = inspectorOpen && mode === "edit" && !!node;
+    if (!show) releaseFocus(aside);
     aside.classList.toggle("hidden", !show);
     if (!show) { inspShownId = null; return; }
     if (fieldEditing && inspShownId === node.id) { showIssues(node); return; }
@@ -227,6 +238,7 @@
     const groups = {};
     P.GROUPS.forEach((g) => { groups[g.id] = []; });
     meta.props.forEach((p) => {
+      if (HIDDEN_FIELDS.has(p.key)) return;
       const g = P.groupOfProp(meta, p);
       (groups[g] = groups[g] || []).push(p);
     });
@@ -417,14 +429,17 @@
   // ---- tree operations (add, paste, duplicate, delete) -----------
   // Where a new node goes: inside the selected container, after the
   // selected node, or at the end of the current page.
+  // New elements go right after the element that was right clicked, i.e.
+  // outside of it (a container is never filled by its own menu). Right
+  // clicking a menu's background adds to the end of that menu.
   function placement(type) {
     if (type === "Window") return { parent: project.root, index: pages().length };
-    const sel = selectedNode();
-    if (sel && P.isContainer(sel)) return { parent: sel, index: sel.children.length };
-    if (sel) {
-      const loc = P.findParent(project.root, sel.id);
+    const anchor = menuAnchor ? find(menuAnchor) : null;
+    if (anchor && anchor.type !== "Window") {
+      const loc = P.findParent(project.root, anchor.id);
       if (loc) return { parent: loc.parent, index: loc.index + 1 };
     }
+    if (anchor && anchor.type === "Window") return { parent: anchor, index: anchor.children.length };
     const pg = pages().find((c) => c.id === pageId);
     if (!pg) return null;
     return { parent: pg, index: pg.children.length };
@@ -537,9 +552,15 @@
     $("addDlg").classList.remove("hidden");
     $("addSearch").value = "";
     renderAddList("");
-    setTimeout(() => $("addSearch").focus(), 0);
+    setTimeout(() => { if (!$("addDlg").classList.contains("hidden")) $("addSearch").focus(); }, 0);
   }
-  function closeAdd() { $("addDlg").classList.add("hidden"); }
+  // Give focus back to the page when a dialog or the sidebar hides its inputs,
+  // so that shortcuts (Ctrl+Z, Suppr...) keep working.
+  function releaseFocus(container) {
+    const a = document.activeElement;
+    if (a && a !== document.body && container.contains(a)) a.blur();
+  }
+  function closeAdd() { releaseFocus($("addDlg")); $("addDlg").classList.add("hidden"); }
 
   function renderAddList(q) {
     const list = $("addList");
@@ -576,6 +597,257 @@
     box.appendChild(el("p", null, DESCRIPTIONS[type] || ""));
     const sample = el("div", "peek-sample", DEFAULT_SAMPLE[type] || meta.label);
     box.appendChild(sample);
+  }
+
+
+  // ---- move a node: detach / drop / swap ----------------------------
+  function subtreeIds(node) {
+    const ids = new Set();
+    P.walk(node, (n) => { ids.add(n.id); });
+    return ids;
+  }
+  function detach(id) {
+    const loc = P.findParent(project.root, id);
+    if (!loc) return null;
+    return loc.parent.children.splice(loc.index, 1)[0];
+  }
+
+  // What dropping `dragged` on `target` does:
+  //  - a menu chip: the element goes to the end of that menu
+  //  - a container or a menu: the element goes inside it (at the end)
+  //  - any other element: the two elements swap places
+  function dropTargetAt(x, y, dragged) {
+    const els = document.elementsFromPoint ? document.elementsFromPoint(x, y) : [];
+    for (const e of els) {
+      const chip = e.closest && e.closest("[data-page-id]");
+      if (chip && $("pageBar").contains(chip)) return { kind: "page", id: chip.dataset.pageId };
+    }
+    const banned = subtreeIds(dragged);
+    for (const e of els) {
+      const t = e.closest && e.closest("[data-node-id]");
+      if (!t || !$("screen").contains(t)) continue;
+      const id = t.getAttribute("data-node-id");
+      if (banned.has(id)) continue; // the dragged element itself (and its children)
+      const node = find(id);
+      if (!node) continue;
+      if (node.type === "Window" || P.isContainer(node)) return { kind: "inside", id };
+      return { kind: "swap", id };
+    }
+    return null;
+  }
+
+  function applyDrop(dragId, target) {
+    const node = find(dragId);
+    if (!node || !target) return false;
+    const pg = target.kind === "page" ? pages().find((c) => c.id === target.id) : null;
+    if (target.kind === "page" && !pg) return false;
+    if (target.kind === "inside" || target.kind === "swap") {
+      const t = find(target.id);
+      if (!t) return false;
+      if (target.kind === "swap") {
+        const locT = P.findParent(project.root, t.id);
+        if (!locT || locT.parent === project.root) return false;      // only inside menus
+        if (P.isDescendant(project.root, dragId, t.id) || P.isDescendant(project.root, t.id, dragId)) return false;
+        const locD = P.findParent(project.root, dragId);
+        if (!locD || locD.parent === project.root) return false;
+        commit(() => {
+          const a = find(dragId), b = find(t.id);
+          const la = P.findParent(project.root, a.id), lb = P.findParent(project.root, b.id);
+          la.parent.children[la.index] = b;
+          lb.parent.children[lb.index] = a;
+        });
+      } else {
+        if (node.type === "Window") return false;
+        commit(() => {
+          const moved = detach(dragId);
+          const tt = find(target.id);
+          tt.children = tt.children || [];
+          tt.children.push(moved);
+        });
+      }
+    } else {
+      if (node.type === "Window") return false;
+      commit(() => {
+        const moved = detach(dragId);
+        pg.children.push(moved);
+      });
+      pageId = target.id;
+    }
+    selectedId = dragId;
+    inspectorOpen = true;
+    const now = pageOf(dragId);
+    if (now) pageId = now.id;
+    render();
+    return true;
+  }
+
+  // Element drag: a left press on an element, moved more than 5px.
+  function startDrag(e) {
+    if (e.target.closest && e.target.closest("#gizmo, #toolbar, #inspector, #ctxMenu, #addDlg, #codeDlg")) return;
+    if (!$("screen").contains(e.target)) return;
+    const id = nodeIdAt(e.target);
+    const node = id && find(id);
+    if (!node || node.type === "Window") return;
+    drag = { id, x: e.clientX, y: e.clientY, active: false, target: null };
+  }
+
+  function moveDrag(e) {
+    if (!drag) return;
+    if (!drag.active) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
+      drag.active = true;
+      document.body.classList.add("dragging");
+      $("dragGhost").classList.remove("hidden");
+      $("dragGhost").textContent = displayName(find(drag.id));
+    }
+    const target = dropTargetAt(e.clientX, e.clientY, find(drag.id));
+    drag.target = target;
+    const ghost = $("dragGhost");
+    ghost.style.left = e.clientX + 14 + "px";
+    ghost.style.top = e.clientY + 14 + "px";
+    markTarget(target);
+    const label = !target ? "" : target.kind === "page" ? "→ menu « " + displayName(pages().find((c) => c.id === target.id)) + " »"
+      : target.kind === "inside" ? "→ dans « " + displayName(find(target.id)) + " »"
+      : "⇄ échanger avec « " + displayName(find(target.id)) + " »";
+    ghost.textContent = displayName(find(drag.id)) + (label ? "  " + label : "");
+  }
+
+  function markTarget(target) {
+    document.querySelectorAll(".drop-target, .drop-swap").forEach((n) => n.classList.remove("drop-target", "drop-swap"));
+    if (!target) return;
+    if (target.kind === "page") {
+      const chip = document.querySelector('#pageBar [data-page-id="' + target.id + '"]');
+      if (chip) chip.classList.add("drop-target");
+      return;
+    }
+    const t = $("screen").querySelector('[data-node-id="' + target.id + '"]');
+    if (t) t.classList.add(target.kind === "swap" ? "drop-swap" : "drop-target");
+  }
+
+  function endDrag() {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    document.body.classList.remove("dragging");
+    $("dragGhost").classList.add("hidden");
+    markTarget(null);
+    if (!d.active) return;            // a plain click: the click handler selects
+    swallowClick = true;              // the click after a drag must not select
+    if (d.target && !applyDrop(d.id, d.target)) toast("Déplacement impossible ici", true);
+  }
+
+  // ---- gizmo: move and resize the selected Window / Child -----------
+  function renderGizmo() {
+    const g = $("gizmo");
+    const node = selectedNode();
+    if (mode !== "edit" || !node || (node.type !== "Window" && node.type !== "Child")) {
+      g.classList.add("hidden");
+      return;
+    }
+    const target = $("screen").querySelector('[data-node-id="' + node.id + '"]');
+    if (!target) { g.classList.add("hidden"); return; }
+    const r = target.getBoundingClientRect();
+    Object.assign(g.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+    g.dataset.type = node.type;
+    g.classList.remove("hidden");
+  }
+
+  // Edges moved by each handle (e/w: x, n/s: y).
+  function handleEdges(h) {
+    return { e: h.includes("e"), w: h.includes("w"), n: h.includes("n"), s: h.includes("s") };
+  }
+
+  function startGizmo(e, h) {
+    e.preventDefault();
+    e.stopPropagation();
+    const node = selectedNode();
+    if (!node) return;
+    const target = $("screen").querySelector('[data-node-id="' + node.id + '"]');
+    if (!target) return;
+    const U = unitPx();
+    const r = target.getBoundingClientRect();
+    // Geometry comes from the properties (exact); a Child with no fixed width uses its rendered width.
+    let cx = 0, cy = 0, w, hh;
+    const size = getProp(node.props, "size") || getProp(node.props, "options.size") || [0, 0];
+    if (node.type === "Window") {
+      const pos = getProp(node.props, "options.pos") || [0, 0];
+      cx = pos[0]; cy = pos[1];
+      w = size[0]; hh = size[1];
+    } else {
+      w = size[0] > 0 ? size[0] : r.width / U;
+      hh = size[1] > 0 ? size[1] : r.height / U;
+    }
+    gizmo = {
+      id: node.id, type: node.type, h, sx: e.clientX, sy: e.clientY, U,
+      before: JSON.stringify(project),
+      L: cx - w / 2, R: cx + w / 2, B: cy - hh / 2, T: cy + hh / 2, cx, cy,
+    };
+    fieldEditing = true;
+  }
+
+  function moveGizmo(e) {
+    if (!gizmo) return;
+    const g = gizmo;
+    const dx = (e.clientX - g.sx) / g.U;
+    const dy = -(e.clientY - g.sy) / g.U; // screen y goes down, Bloxd y goes up
+    const edges = handleEdges(g.h);
+    const snap = (v) => Math.round(v / SNAP) * SNAP;
+    let L = g.L, R = g.R, B = g.B, T = g.T;
+    if (g.h === "move") {
+      L = g.L + dx; R = g.R + dx; B = g.B + dy; T = g.T + dy;
+      // Snap the centre of the window.
+      const cx = snap((L + R) / 2), cy = snap((B + T) / 2);
+      const w = R - L, hh = T - B;
+      L = cx - w / 2; R = cx + w / 2; B = cy - hh / 2; T = cy + hh / 2;
+    } else {
+      if (edges.e) R = g.R + dx;
+      if (edges.w) L = g.L + dx;
+      if (edges.n) T = g.T + dy;
+      if (edges.s) B = g.B + dy;
+      // Snap the size itself (grid), then keep the edge opposite the handle fixed.
+      if (edges.e || edges.w) {
+        const w = Math.max(MIN_SIZE, snap(R - L));
+        if (edges.w && !edges.e) L = R - w; else R = L + w;
+      }
+      if (edges.n || edges.s) {
+        const h = Math.max(MIN_SIZE, snap(T - B));
+        if (edges.s && !edges.n) B = T - h; else T = B + h;
+      }
+    }
+    const r3 = (v) => Math.round(v * 1000) / 1000;
+    const width = r3(R - L), height = r3(T - B), cx = r3((L + R) / 2), cy = r3((B + T) / 2);
+    const n = find(g.id);
+    if (!n) return;
+    if (g.type === "Window") {
+      setProp(n.props, "options.pos", [cx, cy]);
+      setProp(n.props, "options.size", [width, height]);
+    } else {
+      setProp(n.props, "size", [width, height]);
+    }
+    render();
+  }
+
+  function endGizmo() {
+    if (!gizmo) return;
+    const g = gizmo;
+    gizmo = null;
+    fieldEditing = false;
+    swallowClick = true;
+    // The live changes are already applied: record one undo step from before the drag.
+    if (JSON.stringify(project) !== g.before) {
+      history.record(g.before, null);
+      save();
+    }
+    render();
+  }
+
+  function bindGizmo() {
+    document.querySelectorAll("#gizmo .gz-h, #gizmo .gz-move").forEach((h) => {
+      h.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        startGizmo(e, h.dataset.h);
+      });
+    });
   }
 
   // ---- toast ------------------------------------------------------
@@ -641,7 +913,7 @@
     $("codeOut").textContent = CG.generate(project);
     $("codeDlg").classList.remove("hidden");
   }
-  function closeCode() { $("codeDlg").classList.add("hidden"); }
+  function closeCode() { releaseFocus($("codeDlg")); $("codeDlg").classList.add("hidden"); }
 
   function copyCode() {
     const text = CG.generate(project);
@@ -685,19 +957,42 @@
       const chord = held[other];
       held[e.button] = true;
       if (chord) onChord();
-      if (e.button === 0 && menuOpen && !(e.target.closest && e.target.closest("#ctxMenu"))) closeMenu();
+      // Any click outside the open menu closes it (a left click is swallowed).
+      if (menuOpen && !(e.target.closest && e.target.closest("#ctxMenu"))) {
+        closeMenu();
+        if (e.button === 0) swallowClick = true;
+        else { closedByPress = true; setTimeout(() => { closedByPress = false; }, 400); }
+        return;
+      }
+      if (e.button === 0 && mode === "edit") startDrag(e);
     }, true);
+
+    window.addEventListener("mousemove", (e) => { moveDrag(e); moveGizmo(e); });
 
     window.addEventListener("mouseup", (e) => {
       if (e.button === 0 || e.button === 2) held[e.button] = false;
       if (!held[0] && !held[2]) chordFired = false;
+      if (e.button === 0) { endDrag(); endGizmo(); }
+      // A click event follows its mouseup in the same task: reset right after it.
+      if (swallowClick) setTimeout(() => { swallowClick = false; }, 0);
+    }, true);
+
+    window.addEventListener("click", (e) => {
+      if (!swallowClick) return;
+      swallowClick = false;
+      e.preventDefault();
+      e.stopPropagation();
     }, true);
 
     window.addEventListener("contextmenu", (e) => {
       e.preventDefault();
       if (suppressCtx) { suppressCtx = false; return; }
       if (mode !== "edit") return;
+      // A right click on an open menu closes it (the press already did, or we do it here).
+      if (closedByPress) { closedByPress = false; return; }
+      if (menuOpen) { closeMenu(); return; }
       const id = nodeIdAt(e.target);
+      menuAnchor = id;
       if (id) selectedId = id;
       openMenu(e.clientX, e.clientY);
       render();
@@ -705,7 +1000,6 @@
 
     $("modeEdit").onclick = () => setMode("edit");
     $("modePrev").onclick = () => setMode("preview");
-    $("pageSel").onchange = (e) => { pageId = e.target.value; selectedId = null; inspectorOpen = false; render(); };
     $("undo").onclick = undo;
     $("redo").onclick = redo;
     $("btnNew").onclick = newProjectAction;
@@ -754,6 +1048,7 @@
     project = loadProject();
     ensurePage();
     bindEvents();
+    bindGizmo();
     render();
   }
 
