@@ -45,6 +45,12 @@ input[type=checkbox] { width: auto; }
 }
 /* The screen never moves: the properties sidebar floats over it. */
 #screen.bui-selectable .bui-window { outline: 1px dashed rgba(74, 158, 255, .55); outline-offset: 2px; cursor: pointer; }
+/* An empty container (Group, Row, Indent...) has no content to point at: in edit mode it
+   gets a visible box so it can be selected and moved. */
+#stage:not(.is-preview) #screen :is(.bui-group, .bui-row, .bui-indent, .bui-disabled, .bui-itemwidth, .bui-stylecolor, .bui-passthrough):empty {
+  min-width: 28px; min-height: 22px; box-sizing: border-box;
+  outline: 1px dashed rgba(74, 158, 255, .6); outline-offset: -1px; border-radius: 3px;
+}
 #screen .bui-selected { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
 #screen .bui-window { z-index: 1; }
 #stage.is-preview #screen .bui-window { outline: none; }
