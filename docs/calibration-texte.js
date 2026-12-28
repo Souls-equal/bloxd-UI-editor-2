@@ -27,7 +27,11 @@ function getGui(playerId) {
   return guis[playerId]
 }
 
-// Two windows, one above and one below the centre, each with 10 numbered lines.
+// Nombre de lignes par fenêtre. 9 par défaut : à 10, la dernière ligne
+// de la fenêtre du haut tombe sur le titre de la fenêtre du bas.
+const LINES_PER_WINDOW = 9
+
+// Two windows, one above and one below the centre, each with numbered lines.
 function renderCalib(ui) {
   for (const [id, y] of [["top", 0.9], ["bottom", -0.9]]) {
     const win = ui.beginWindow("Calib " + id, {
@@ -40,7 +44,7 @@ function renderCalib(ui) {
       collapsible: false,
     })
     if (win.visible) {
-      for (let i = 0; i < 10; i++) ui.text("l" + i, "Ligne " + i)
+      for (let i = 0; i < LINES_PER_WINDOW; i++) ui.text("l" + i, "Ligne " + i)
     }
   }
 }
