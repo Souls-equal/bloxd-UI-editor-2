@@ -10,6 +10,7 @@
   --danger: #e0635a;
   --warn: #e0a64b;
   --shadow: 0 6px 24px rgba(0, 0, 0, .45);
+  --side: 320px; /* width of the properties sidebar */
   font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   color-scheme: dark;
 }
@@ -41,10 +42,10 @@ input[type=checkbox] { width: auto; }
 }
 #screen {
   position: absolute; inset: 0;
-  transition: transform .18s ease;
 }
-/* Shift the view, not the centre: window positions stay relative to the full screen. */
-#stage.with-side #screen { transform: translateX(-160px); }
+/* Open sidebar: the view moves by half its width, instantly (no slide), so the
+   centre of the screen stays in the free area on the left and the gizmo stays aligned. */
+#stage.with-side #screen { transform: translateX(calc(var(--side) / -2)); }
 #screen.bui-selectable .bui-window { outline: 1px dashed rgba(74, 158, 255, .55); outline-offset: 2px; cursor: pointer; }
 #screen .bui-selected { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
 #screen .bui-window { z-index: 1; }
@@ -74,7 +75,7 @@ input[type=checkbox] { width: auto; }
 
 /* ---- sidebar: properties (left click) ---- */
 #inspector {
-  position: fixed; top: 0; right: 0; bottom: 0; width: 320px; z-index: 30;
+  position: fixed; top: 0; right: 0; bottom: 0; width: var(--side); z-index: 30;
   display: flex; flex-direction: column; background: var(--panel);
   border-left: 1px solid var(--border); box-shadow: -6px 0 24px rgba(0, 0, 0, .35);
 }
@@ -147,8 +148,7 @@ details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; paddin
 #toast.err { background: #6b2a26; color: #ffe2df; }
 
 @media (max-width: 720px) {
-  #inspector { width: 100%; }
-  #stage.with-side #screen { transform: none; }
+  :root { --side: min(300px, 42vw); }
   .dlg-body { grid-template-columns: 1fr; }
   #addPeek { display: none; }
 }
@@ -236,6 +236,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 
 /* ===== Mobile: touch screens (pointer: coarse) ===== */
 .h-touch { display: none; }
+#previewPill .h-touch, #hint .h-touch { white-space: normal; }
 body, #stage { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
 input, textarea, select { -webkit-user-select: text; user-select: text; }
 #stage:not(.is-preview) #screen, #stage:not(.is-preview) #gizmo { touch-action: none; }

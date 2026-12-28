@@ -863,9 +863,9 @@
   const TOUCH_MOVE_PX = 10;
   const TOUCH_UI = "#ctxMenu, #toolbar, #inspector, #addDlg, #codeDlg, #pageBar";
   let touch = null;                 // the finger being tracked
+  let twoFingerExitUntil = 0;       // after a two-finger exit, the lifting fingers must not click
   let chordTouch = null;            // identifier of the second finger used for the chord
   let syntheticContext = false;     // the contextmenu we fire ourselves
-  let ignoreNativeContextUntil = 0; // browsers also send a contextmenu after a long press
 
   function fire(type, target, x, y, button) {
     const ev = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: button || 0 });
@@ -885,7 +885,6 @@
     if (touch.intercept) fire("mouseup", document, x, y, 0);  // cancels a pending drag
     fire("mousedown", target, x, y, 2);                       // right button held until the finger lifts
     syntheticContext = true;
-    ignoreNativeContextUntil = Date.now() + 1000;
     fire("contextmenu", target, x, y, 2);
     syntheticContext = false;
     swallowClick = true;                                      // the lift must not click
@@ -893,6 +892,15 @@
 
   function bindTouch() {
     window.addEventListener("touchstart", (e) => {
+      // Two fingers down together leave the preview.
+      if (e.touches.length >= 2 && mode === "preview") {
+        e.preventDefault();
+        if (touch) { clearTimeout(touch.timer); touch = null; }
+        chordTouch = null;
+        twoFingerExitUntil = Date.now() + 350;
+        setMode("edit");
+        return;
+      }
       if (touch) {
         // Long press + tap with a second finger = chord (left pressed while right is held).
         if (touch.longFired && chordTouch === null) {
@@ -930,7 +938,12 @@
       }
     }, { capture: true, passive: false });
 
+    window.addEventListener("click", (e) => {
+      if (Date.now() < twoFingerExitUntil) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+
     const endTouch = (e, cancelled) => {
+      if (Date.now() < twoFingerExitUntil) e.preventDefault();
       if (chordTouch !== null) {
         const c = touchOf(e.changedTouches, chordTouch);
         if (c) {
@@ -1097,7 +1110,7 @@
     window.addEventListener("contextmenu", (e) => {
       e.preventDefault();
       // Native contextmenu fired by the browser during a touch: the synthetic one replaces it.
-      if (!syntheticContext && (touch || Date.now() < ignoreNativeContextUntil)) return;
+      if (!syntheticContext && touch) return;
       if (suppressCtx) { suppressCtx = false; return; }
       if (mode !== "edit") return;
       // A right click on an open menu closes it (the press already did, or we do it here).
