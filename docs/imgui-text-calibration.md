@@ -21,6 +21,18 @@ Statut : **aucune correction active**. `lib/imgui.js` est revenu à sa version d
 
 Pour mesurer précisément : `docs/calibration-texte.js` (script de test : deux fenêtres avec 10 lignes numérotées chacune). Une capture de ce script permet de déterminer la vraie loi de rendu.
 
+## Mesure 2 : `docs/calibration-texte.js` (image-17)
+
+20 lignes de texte, deux fenêtres (pos y = +0,9 et −0,9), mesurées sur la capture :
+
+- Boîtes : `px = 442,2 − 190,6·y` (bords des fenêtres).
+- Texte : `px = 441,7 − 231,5·cy` (résidu maximal 0,9 px sur 20 lignes).
+- Gain texte / boîtes = 1,215 autour du centre de l'écran.
+
+Hypothèse : chaque ligne est placée à partir de son ancre de bande, avec un nombre de lignes vides (`drop` dans `tryAddPart`). Sur Bloxd, ces lignes sont plus courtes que prévu : le texte remonte. Le facteur `TEXT_ROW_SCALE = 231,5 / 190,6` (≈ 1,215) multiplie donc `drop`. Essai non validé en jeu (il change le nombre d'étiquettes de 7 à 6 dans la simulation).
+
+Le premier essai (facteur 0,76 sur `drop`) allait dans le mauvais sens : il réduisait les lignes et faisait remonter le texte davantage.
+
 ## Ce qui avait été changé (retiré)
 
 Un seul paramètre, `TEXT_ROW_SCALE = 0.76` (≈ 1 / 1,315), dans `lib/imgui.js` :
