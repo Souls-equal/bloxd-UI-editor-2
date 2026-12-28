@@ -40,6 +40,8 @@
   let inspShownId = null;     // node whose form is currently built in the sidebar
   let fieldEditing = false;   // true while a field or the gizmo changes a value (keeps the form)
   let menuAnchor = null;      // element under the last right click (where new elements go)
+  let menuDrop = null;        // insertion point under the pointer at the last right click: {parent, index} or null
+  let addDrop = null;         // insertion point captured when "Add element" was chosen
   let closedByPress = false;  // a right press closed the menu: the contextmenu that follows is ignored
   let swallowClick = false;   // the click that closed the menu or ended a drag is ignored
   let drag = null;            // element drag in progress
@@ -529,8 +531,9 @@
   // New elements go right after the element that was right clicked, i.e.
   // outside of it (a container is never filled by its own menu). Right
   // clicking a menu's background adds to the end of that menu.
-  function placement(type) {
+  function placement(type, drop) {
     if (type === "Window") return { parent: project.root, index: pages().length };
+    if (drop) return drop;
     const anchor = menuAnchor ? find(menuAnchor) : null;
     if (anchor && anchor.type !== "Window") {
       const loc = P.findParent(project.root, anchor.id);
@@ -556,7 +559,8 @@
 
   function addElement(type) {
     closeAdd();
-    insertAt(createNode(type), placement(type));
+    insertAt(createNode(type), placement(type, addDrop));
+    addDrop = null;
   }
 
   function copySelected() {
@@ -566,10 +570,10 @@
     toast("Copié : " + displayName(sel));
   }
 
-  function pasteHere() {
+  function pasteHere(drop) {
     if (!clipboard) return toast("Rien à coller : utilisez Copy d'abord", true);
     const node = P.cloneWithNewIds(JSON.parse(JSON.stringify(clipboard)));
-    insertAt(node, placement(node.type));
+    insertAt(node, placement(node.type, drop || null));
   }
 
   function duplicateSelected() {
@@ -608,7 +612,7 @@
       { label: "Add element", run: () => openAdd() },
       "-",
       { label: "Copy", kbd: "Ctrl+C", off: !sel, run: copySelected },
-      { label: "Paste", kbd: "Ctrl+V", off: !clipboard, run: pasteHere },
+      { label: "Paste", kbd: "Ctrl+V", off: !clipboard, run: () => pasteHere(menuDrop) },
       { label: "Duplicate", kbd: "Ctrl+D", off: !sel, run: duplicateSelected },
     ];
   }
@@ -645,6 +649,7 @@
   };
 
   function openAdd() {
+    addDrop = menuDrop;
     closeMenu();
     $("addDlg").classList.remove("hidden");
     $("addSearch").value = "";
@@ -746,6 +751,69 @@
       return { kind: along < 0.5 ? "before" : "after", id };
     }
     return null;
+  }
+
+  // Insertion point under the pointer (used by Add element and Paste from the context menu):
+  //  - over a menu chip or the menu button: the end of that menu
+  //  - over a Window or a container: inside it, at the index matching the pointer
+  //    (among its rendered children, along its row or column)
+  //  - over another element: before it or after it, depending on the pointer half
+  // Returns null when nothing usable is under the pointer (caller falls back to the end).
+  function insertionAt(x, y) {
+    const els = document.elementsFromPoint ? document.elementsFromPoint(x, y) : [];
+    for (const e of els) {
+      const chip = e.closest && e.closest("[data-page-id]");
+      if (chip && $("pageBar").contains(chip)) {
+        const pg = pages().find((c) => c.id === chip.dataset.pageId);
+        if (pg) return { parent: pg, index: pg.children.length };
+      }
+      if (e.closest && e.closest("#pageBtn") && pageId) {
+        const pg = pages().find((c) => c.id === pageId);
+        if (pg) return { parent: pg, index: pg.children.length };
+      }
+    }
+    for (const e of els) {
+      const t = e.closest && e.closest("[data-node-id]");
+      if (!t || !$("screen").contains(t)) continue;
+      const node = find(t.getAttribute("data-node-id"));
+      if (!node) continue;
+      const loc = P.findParent(project.root, node.id);
+      if (loc && loc.parent.type === "TabBar") continue;   // TabBar only takes Tabs
+      if (node.type === "Window" || P.isContainer(node)) {
+        return { parent: node, index: childIndexAt(t, node, x, y) };
+      }
+      if (!loc) return null;
+      const r = t.getBoundingClientRect();
+      const horizontal = !!(t.parentElement && t.parentElement.classList.contains("bui-row"));
+      const before = horizontal ? x < r.left + r.width / 2 : y < r.top + r.height / 2;
+      return { parent: loc.parent, index: before ? loc.index : loc.index + 1 };
+    }
+    return null;
+  }
+
+  // Index among the children of `node` (rendered in `t`) matching the pointer position.
+  function childIndexAt(t, node, x, y) {
+    const kids = node.children || [];
+    const byId = {};
+    t.querySelectorAll("[data-node-id]").forEach((d) => {
+      const id = d.getAttribute("data-node-id");
+      if (!byId[id]) byId[id] = d;
+    });
+    let horizontal = false;
+    for (const k of kids) {
+      if (byId[k.id] && byId[k.id].parentElement) {
+        horizontal = byId[k.id].parentElement.classList.contains("bui-row");
+        break;
+      }
+    }
+    for (let i = 0; i < kids.length; i++) {
+      const d = byId[kids[i].id];
+      if (!d) continue;
+      const r = d.getBoundingClientRect();
+      const mid = horizontal ? r.left + r.width / 2 : r.top + r.height / 2;
+      if ((horizontal ? x : y) < mid) return i;
+    }
+    return kids.length;
   }
 
   function applyDrop(dragId, target) {
@@ -1223,6 +1291,7 @@
       if (menuOpen) { closeMenu(); return; }
       const id = nodeIdAt(e.target);
       menuAnchor = id;
+      menuDrop = insertionAt(e.clientX, e.clientY);
       if (id) selectedId = id;
       openMenu(e.clientX, e.clientY);
       render();
