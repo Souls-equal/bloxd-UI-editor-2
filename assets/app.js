@@ -850,7 +850,7 @@
 
   // Element drag: a left press on an element, moved more than 5px.
   function startDrag(e) {
-    if (e.target.closest && e.target.closest("#gizmo, #toolbar, #inspector, #ctxMenu, #addDlg, #codeDlg")) return;
+    if (e.target.closest && e.target.closest("#gizmo, #toolbar, #inspector, #ctxMenu, #addDlg, #codeDlg, #dlDrop")) return;
     if (!$("screen").contains(e.target)) return;
     const id = nodeIdAt(e.target);
     const node = id && find(id);
@@ -1031,7 +1031,7 @@
   // long press + tap with another finger leaves the preview (the chord).
   const LONG_PRESS_MS = 500;
   const TOUCH_MOVE_PX = 10;
-  const TOUCH_UI = "#ctxMenu, #toolbar, #inspector, #addDlg, #codeDlg, #pageDrop";
+  const TOUCH_UI = "#ctxMenu, #toolbar, #inspector, #addDlg, #codeDlg, #pageDrop, #dlDrop";
   let touch = null;                 // the finger being tracked
   let twoFingerExitUntil = 0;       // after a two-finger exit, the lifting fingers must not click
   let chordTouch = null;            // identifier of the second finger used for the chord
@@ -1167,14 +1167,39 @@
     return (project.name || "bloxd-ui").replace(/[^A-Za-z0-9_-]+/g, "-").toLowerCase() || "bloxd-ui";
   }
 
-  function exportJs() {
-    download(safeName() + ".js", CG.generate(project), "text/javascript");
-    toast("Script exporté");
+  // The library files are served next to the editor (lib/), so they are downloaded as-is.
+  function downloadFile(kind) {
+    if (kind === "json") {
+      download(safeName() + ".json", JSON.stringify(project, null, 2), "application/json");
+      return toast("Projet téléchargé");
+    }
+    if (kind === "js") {
+      download(safeName() + ".js", CG.generate(project), "text/javascript");
+      return toast("Script téléchargé");
+    }
+    const lib = { imgui: "imgui.js", imguitree: "imguitree.js" }[kind];
+    if (!lib) return;
+    const a = document.createElement("a");
+    a.href = "lib/" + lib;
+    a.download = lib;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast(lib + " téléchargé");
   }
 
-  function saveJson() {
-    download(safeName() + ".json", JSON.stringify(project, null, 2), "application/json");
-    toast("Projet sauvegardé");
+  function bindDownloadDrop() {
+    $("btnDownload").onclick = () => $("dlDrop").classList.toggle("open");
+    $("dlBar").addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest("[data-dl]");
+      if (!b) return;
+      $("dlDrop").classList.remove("open");
+      downloadFile(b.dataset.dl);
+    });
+    // Any press elsewhere (left or right button) closes the list.
+    window.addEventListener("mousedown", (e) => {
+      if (!(e.target.closest && e.target.closest("#dlDrop"))) $("dlDrop").classList.remove("open");
+    }, true);
   }
 
   function newProjectAction() {
@@ -1304,11 +1329,10 @@
     $("btnNew").onclick = newProjectAction;
     $("btnOpen").onclick = openJsonAction;
     $("fileOpen").onchange = onFileChosen;
-    $("btnSave").onclick = saveJson;
     $("btnCode").onclick = openCode;
     $("codeClose").onclick = closeCode;
     $("btnCopy").onclick = copyCode;
-    $("btnExport").onclick = exportJs;
+    bindDownloadDrop();
     $("addClose").onclick = closeAdd;
     $("addSearch").oninput = (e) => renderAddList(e.target.value);
     $("addDlg").addEventListener("mousedown", (e) => { if (e.target.id === "addDlg") closeAdd(); });
@@ -1327,7 +1351,6 @@
         return onSelect(null);
       }
       const mod = e.ctrlKey || e.metaKey;
-      if (mod && (e.key === "s" || e.key === "S")) { e.preventDefault(); return saveJson(); }
       if (typing || mode !== "edit") return;
       if (mod && !e.shiftKey && (e.key === "z" || e.key === "Z")) { e.preventDefault(); return undo(); }
       if (mod && (e.key === "y" || e.key === "Y" || (e.shiftKey && (e.key === "z" || e.key === "Z")))) { e.preventDefault(); return redo(); }
