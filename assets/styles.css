@@ -83,6 +83,17 @@ input[type=checkbox] { width: auto; }
 #pageBar .page-chip:hover { background: #3a4152; }
 #pageBar .page-chip.on { background: var(--accent); color: #fff; }
 #pageBtn.drop-target { outline: 2px solid #7dff9c; background: #2f6b47; }
+/* ---- download dropdown (same look as the menus list) ---- */
+#dlDrop { position: relative; }
+#dlBar.pm-list {
+  display: none; position: absolute; top: 100%; right: 0; z-index: 25;
+  min-width: 100%; flex-direction: column; gap: 2px;
+  padding: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+  box-shadow: var(--shadow);
+}
+#dlDrop.open #dlBar.pm-list { display: flex; }
+#dlBar .page-chip { border-radius: 4px; text-align: left; white-space: nowrap; border-color: transparent; background: transparent; }
+#dlBar .page-chip:hover { background: #3a4152; }
 
 #previewPill, #hint {
   position: absolute; z-index: 20; left: 50%; transform: translateX(-50%);
