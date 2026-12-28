@@ -663,7 +663,7 @@
   }
 
 
-  // ---- move a node: detach / drop / swap ----------------------------
+  // ---- move a node: detach / drop (before, after, inside) ----------------------------
   function subtreeIds(node) {
     const ids = new Set();
     P.walk(node, (n) => { ids.add(n.id); });
@@ -675,10 +675,13 @@
     return loc.parent.children.splice(loc.index, 1)[0];
   }
 
-  // What dropping `dragged` on `target` does:
-  //  - a menu chip: the element goes to the end of that menu
-  //  - a container or a menu: the element goes inside it (at the end)
-  //  - any other element: the two elements swap places
+  // What dropping `dragged` on `target` does (flow layout, no free position):
+  //  - a menu chip or the menu button: the element goes to the end of that menu
+  //  - a Window: the element goes inside it (at the end)
+  //  - a container: near its top or bottom edge, the element goes before / after it;
+  //    in its middle, the element goes inside it (at the end)
+  //  - any other element: before it if released in the first half, after it otherwise
+  //    (along the row when its parent is a Row, along the column otherwise)
   function dropTargetAt(x, y, dragged) {
     const els = document.elementsFromPoint ? document.elementsFromPoint(x, y) : [];
     for (const e of els) {
@@ -694,8 +697,19 @@
       if (banned.has(id)) continue; // the dragged element itself (and its children)
       const node = find(id);
       if (!node) continue;
-      if (node.type === "Window" || P.isContainer(node)) return { kind: "inside", id };
-      return { kind: "swap", id };
+      if (node.type === "Window") return { kind: "inside", id };
+      // Tab buttons and the children of a TabBar only accept a Tab: keep them out of reach.
+      const loc = P.findParent(project.root, id);
+      if (node.type === "Tab" || (loc && loc.parent.type === "TabBar")) return node.type === "Tab" ? { kind: "inside", id } : null;
+      const r = t.getBoundingClientRect();
+      const horizontal = !!(t.parentElement && t.parentElement.classList.contains("bui-row"));
+      const along = horizontal ? (x - r.left) / Math.max(1, r.width) : (y - r.top) / Math.max(1, r.height);
+      if (P.isContainer(node)) {
+        if (along < 0.2) return { kind: "before", id };
+        if (along > 0.8) return { kind: "after", id };
+        return { kind: "inside", id };
+      }
+      return { kind: along < 0.5 ? "before" : "after", id };
     }
     return null;
   }
@@ -703,39 +717,27 @@
   function applyDrop(dragId, target) {
     const node = find(dragId);
     if (!node || !target) return false;
-    const pg = target.kind === "page" ? pages().find((c) => c.id === target.id) : null;
-    if (target.kind === "page" && !pg) return false;
-    if (target.kind === "inside" || target.kind === "swap") {
-      const t = find(target.id);
-      if (!t) return false;
-      if (target.kind === "swap") {
-        const locT = P.findParent(project.root, t.id);
-        if (!locT || locT.parent === project.root) return false;      // only inside menus
-        if (P.isDescendant(project.root, dragId, t.id) || P.isDescendant(project.root, t.id, dragId)) return false;
-        const locD = P.findParent(project.root, dragId);
-        if (!locD || locD.parent === project.root) return false;
-        commit(() => {
-          const a = find(dragId), b = find(t.id);
-          const la = P.findParent(project.root, a.id), lb = P.findParent(project.root, b.id);
-          la.parent.children[la.index] = b;
-          lb.parent.children[lb.index] = a;
-        });
-      } else {
-        if (node.type === "Window") return false;
-        commit(() => {
-          const moved = detach(dragId);
-          const tt = find(target.id);
-          tt.children = tt.children || [];
-          tt.children.push(moved);
-        });
-      }
-    } else {
-      if (node.type === "Window") return false;
+    if (node.type === "Window") return false;   // windows are not moved by drag and drop
+    if (target.kind === "page") {
+      const pg = pages().find((c) => c.id === target.id);
+      if (!pg) return false;
       commit(() => {
         const moved = detach(dragId);
         pg.children.push(moved);
       });
       pageId = target.id;
+    } else if (target.kind === "before" || target.kind === "after") {
+      const loc = P.findParent(project.root, target.id);
+      if (!loc || loc.parent === project.root) return false;     // not inside a menu
+      if (loc.parent.type === "TabBar") return false;
+      if (!commit(() => P.moveNode(project.root, dragId, target.id, target.kind))) return false;
+    } else if (target.kind === "inside") {
+      const t = find(target.id);
+      if (!t || P.isDescendant(project.root, dragId, t.id)) return false;
+      if (!(t.type === "Window" || P.isContainer(t))) return false;
+      if (!commit(() => P.moveNode(project.root, dragId, target.id, "inside"))) return false;
+    } else {
+      return false;
     }
     selectedId = dragId;
     inspectorOpen = true;
@@ -774,12 +776,13 @@
     markTarget(target);
     const label = !target ? "" : target.kind === "page" ? "→ menu « " + displayName(pages().find((c) => c.id === target.id)) + " »"
       : target.kind === "inside" ? "→ dans « " + displayName(find(target.id)) + " »"
-      : "⇄ échanger avec « " + displayName(find(target.id)) + " »";
+      : target.kind === "before" ? "↑ avant « " + displayName(find(target.id)) + " »"
+      : "↓ après « " + displayName(find(target.id)) + " »";
     ghost.textContent = displayName(find(drag.id)) + (label ? "  " + label : "");
   }
 
   function markTarget(target) {
-    document.querySelectorAll(".drop-target, .drop-swap").forEach((n) => n.classList.remove("drop-target", "drop-swap"));
+    document.querySelectorAll(".drop-target, .drop-before, .drop-after").forEach((n) => n.classList.remove("drop-target", "drop-before", "drop-after"));
     if (!target) return;
     if (target.kind === "page") {
       const chip = document.querySelector('#pageBar [data-page-id="' + target.id + '"]');
@@ -787,7 +790,8 @@
       (visible ? chip : $("pageBtn")).classList.add("drop-target");
       return;
     }
-    $("screen").querySelectorAll('[data-node-id="' + target.id + '"]').forEach((t) => t.classList.add(target.kind === "swap" ? "drop-swap" : "drop-target"));
+    const cls = target.kind === "before" ? "drop-before" : target.kind === "after" ? "drop-after" : "drop-target";
+    $("screen").querySelectorAll('[data-node-id="' + target.id + '"]').forEach((t) => t.classList.add(cls));
   }
 
   function endDrag() {

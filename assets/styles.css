@@ -249,7 +249,8 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 #dragGhost { position: fixed; z-index: 90; pointer-events: none; padding: 4px 9px; border-radius: 6px;
   background: rgba(20, 24, 32, .92); border: 1px solid var(--accent); color: #fff; font-size: 12px; white-space: nowrap; }
 #screen .drop-target { outline: 2px dashed #7dff9c !important; outline-offset: 2px; }
-#screen .drop-swap { outline: 2px solid #ffb84d !important; outline-offset: 2px; }
+#screen .drop-before { box-shadow: 0 -3px 0 #7dff9c !important; }
+#screen .drop-after { box-shadow: 0 3px 0 #7dff9c !important; }
 
 /* ===== Mobile: touch screens (pointer: coarse) ===== */
 .h-touch { display: none; }
