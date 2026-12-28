@@ -47,6 +47,13 @@ test("window pos is emitted as options.pos when it differs from default", () => 
   assert.doesNotMatch(C.generate(p2), /pos: \[/);
 });
 
+test("window flags draggable/resizable/collapsible are always written explicitly", () => {
+  const code = C.generate(sample());
+  assert.match(code, /draggable: true/);
+  assert.match(code, /resizable: true/);
+  assert.match(code, /collapsible: true/);
+});
+
 test("generated script actually runs: tick renders, state binding updates data", () => {
   const vm = require("vm");
   const rendered = [];
