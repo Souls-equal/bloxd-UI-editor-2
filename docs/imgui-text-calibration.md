@@ -33,6 +33,12 @@ Hypothèse : chaque ligne est placée à partir de son ancre de bande, avec un n
 
 Le premier essai (facteur 0,76 sur `drop`) allait dans le mauvais sens : il réduisait les lignes et faisait remonter le texte davantage.
 
+## Essai 3 : facteur 1,215 sur `drop` (image-18) : échec
+
+Le texte est remonté correctement en théorie, mais les lignes se sont mélangées (« Ligne 4 » avant « Ligne 6 », « Ligne 2 » avant « Ligne 4 ») et l'espacement est devenu irrégulier. Multiplier `drop` casse le regroupement des lignes (`splitDrop`, `tryAddPart`). Retiré.
+
+Conclusion : le calibrage ne peut pas se faire par un simple facteur sur le nombre de lignes. Il faut une correction de la position finale (ancre ou décalage par étiquette), ou la version corrigée de _Xenon_.
+
 ## Ce qui avait été changé (retiré)
 
 Un seul paramètre, `TEXT_ROW_SCALE = 0.76` (≈ 1 / 1,315), dans `lib/imgui.js` :
