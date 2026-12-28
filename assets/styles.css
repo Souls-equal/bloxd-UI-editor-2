@@ -10,7 +10,7 @@
   --danger: #e0635a;
   --warn: #e0a64b;
   --shadow: 0 6px 24px rgba(0, 0, 0, .45);
-  --side: 320px; /* width of the properties sidebar */
+  --side: 320px; /* width of the properties sidebar (set by dragging its edge) */
   font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   color-scheme: dark;
 }
@@ -52,18 +52,33 @@ input[type=checkbox] { width: auto; }
 #stage.is-preview #screen .bui-window { outline: none; }
 
 /* ---- floating toolbar (top-left, compact) ---- */
+/* Rectangular bar glued to the top-left corner, one line only. */
 #toolbar {
-  position: absolute; top: 8px; left: 8px; z-index: 20;
-  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; max-width: calc(100% - 16px);
-  padding: 6px; border-radius: 8px; background: var(--panel); box-shadow: var(--shadow);
-  border: 1px solid var(--border);
+  position: absolute; top: 0; left: 0; z-index: 20;
+  display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; max-width: 100%;
+  padding: 4px 6px; border-radius: 0 0 6px 0; background: rgba(24, 27, 35, .86);
+  border: none; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .3); white-space: nowrap;
 }
 .seg { display: inline-flex; }
 .seg button { border-radius: 0; }
 .seg button:first-child { border-radius: 5px 0 0 5px; }
 .seg button:last-child { border-radius: 0 5px 5px 0; }
 .seg button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-#pageSel { max-width: 180px; }
+/* ---- menus dropdown: one button, list on hover / click ---- */
+#pageDrop { position: relative; }
+.pbtn { min-width: 130px; text-align: left; border-radius: 4px; }
+#pageBar.pm-list {
+  display: none; position: absolute; top: 100%; left: 0; z-index: 25;
+  min-width: 100%; max-height: 60vh; overflow: auto; flex-direction: column; gap: 2px;
+  padding: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+  box-shadow: var(--shadow);
+}
+#pageDrop:hover #pageBar.pm-list, #pageDrop.open #pageBar.pm-list { display: flex; }
+#pageBar .page-chip { border-radius: 4px; text-align: left; white-space: nowrap; border-color: transparent; background: transparent; }
+#pageBar .page-chip:hover { background: #3a4152; }
+#pageBar .page-chip.on { background: var(--accent); color: #fff; }
+#pageBtn.drop-target { outline: 2px solid #7dff9c; background: #2f6b47; }
 
 #previewPill, #hint {
   position: absolute; z-index: 20; left: 50%; transform: translateX(-50%);
@@ -75,10 +90,15 @@ input[type=checkbox] { width: auto; }
 
 /* ---- sidebar: properties (left click) ---- */
 #inspector {
-  position: fixed; top: 0; right: 0; bottom: 0; width: var(--side); z-index: 30;
-  display: flex; flex-direction: column; background: var(--panel);
+  position: fixed; top: 0; right: 0; bottom: 0; width: var(--side); z-index: 30; overflow: hidden;
+  display: flex; flex-direction: column; background: rgba(24, 27, 35, .78);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   border-left: 1px solid var(--border); box-shadow: -6px 0 24px rgba(0, 0, 0, .35);
 }
+/* Content keeps its size while the sidebar narrows: it is clipped on the right, against the screen edge. */
+#inspector > :not(#inspResize) { min-width: 300px; }
+#inspResize { position: absolute; left: 0; top: 0; bottom: 0; width: 8px; z-index: 2; cursor: ew-resize; touch-action: none; }
+#inspResize:hover, #inspector.resizing #inspResize { background: rgba(74, 158, 255, .4); }
 #inspHead { padding: 10px 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
 .insp-title { display: flex; gap: 10px; align-items: center; min-width: 0; }
 .insp-icon { font-size: 20px; }
@@ -208,9 +228,6 @@ details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; paddin
 #screen .bui-window { min-width: 160px; }
 
 /* ===== Menus bar, gizmo, drag & drop ===== */
-.pages { display: inline-flex; gap: 4px; flex-wrap: wrap; max-width: 420px; }
-.page-chip { padding: 4px 9px; border-radius: 99px; }
-.page-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .page-chip.drop-target { outline: 2px solid #7dff9c; background: #2f6b47; }
 
 #gizmo { position: fixed; z-index: 40; pointer-events: none; }
@@ -259,7 +276,10 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
   button.ico { min-width: 36px; }
   .ctx-item { padding: 11px 14px; font-size: 15px; }
   .ctx-sep { margin: 6px 2px; }
-  #toolbar { gap: 8px; }
+  #toolbar { gap: 3px; padding: 3px 4px; }
+  #toolbar button { font-size: 11px; padding: 4px 6px; min-height: 28px; }
+  #toolbar .seg button { padding: 4px 7px; }
+  .pbtn { min-width: 0; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
   .add-item { padding: 9px 10px; font-size: 14px; }
   #gizmo .gz-h { width: 22px; height: 22px; }
   #gizmo .gz-move { height: 30px; }

@@ -168,17 +168,75 @@
     render();
   }
 
-  // Menus as chips: click to show a menu, drop an element on one to move it there.
+  // Menus: one dropdown button showing the current menu; the list opens on hover or click.
+  // Each item is still a drop target (drop an element on it to move it into that menu).
   function renderPageSelect() {
     const bar = $("pageBar");
     bar.innerHTML = "";
-    pages().forEach((c, i) => {
+    const list = pages();
+    const cur = list.findIndex((c) => c.id === pageId);
+    $("pageBtn").textContent = (cur + 1) + " " + displayName(list[cur] || list[0]) + " \u25BE";
+    list.forEach((c, i) => {
       const b = el("button", "page-chip" + (c.id === pageId ? " on" : ""), (i + 1) + " " + displayName(c));
       b.dataset.pageId = c.id;
       b.title = "Afficher ce menu (ou y déposer un élément)";
-      b.onclick = () => { pageId = c.id; selectedId = null; inspectorOpen = false; render(); };
+      b.onclick = () => {
+        pageId = c.id; selectedId = null; inspectorOpen = false;
+        $("pageDrop").classList.remove("open");
+        render();
+      };
       bar.appendChild(b);
     });
+  }
+
+  function bindPageDrop() {
+    $("pageBtn").onclick = () => $("pageDrop").classList.toggle("open");
+    // Click anywhere else closes the list.
+    window.addEventListener("mousedown", (e) => {
+      if (!(e.target.closest && e.target.closest("#pageDrop"))) $("pageDrop").classList.remove("open");
+    }, true);
+  }
+
+  // ---- sidebar width: drag its left edge; dragged to the right edge it hides ----
+  const SIDE_KEY = "bui_side_w";
+  const SIDE_MIN_OPEN = 120;   // released narrower than this = hidden
+  let sideSaved = null;        // last usable width, in px
+  function applySide(px) { document.documentElement.style.setProperty("--side", px + "px"); }
+  function loadSide() {
+    const v = parseInt(localStorage.getItem(SIDE_KEY), 10);
+    if (v >= SIDE_MIN_OPEN) { sideSaved = Math.min(v, Math.round(window.innerWidth * 0.8)); applySide(sideSaved); }
+  }
+  function bindSideResize() {
+    const h = $("inspResize"), insp = $("inspector");
+    let st = null;
+    h.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      st = { x: e.clientX, w: insp.getBoundingClientRect().width, id: e.pointerId };
+      h.setPointerCapture(e.pointerId);
+      insp.classList.add("resizing");
+    });
+    h.addEventListener("pointermove", (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      applySide(Math.round(Math.max(0, Math.min(window.innerWidth * 0.8, st.w - (e.clientX - st.x)))));
+    });
+    const end = (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      const w = Math.round(insp.getBoundingClientRect().width);
+      const before = st.w;
+      st = null;
+      insp.classList.remove("resizing");
+      if (w < SIDE_MIN_OPEN) {
+        // Hidden: the previous width is kept for the next opening.
+        applySide(Math.round(before));
+        inspectorOpen = false;
+        render();
+      } else {
+        sideSaved = w;
+        localStorage.setItem(SIDE_KEY, String(w));
+      }
+    };
+    h.addEventListener("pointerup", end);
+    h.addEventListener("pointercancel", end);
   }
 
   function onSelect(id) {
@@ -624,6 +682,7 @@
     for (const e of els) {
       const chip = e.closest && e.closest("[data-page-id]");
       if (chip && $("pageBar").contains(chip)) return { kind: "page", id: chip.dataset.pageId };
+      if (e.closest && e.closest("#pageBtn") && pageId) return { kind: "page", id: pageId };
     }
     const banned = subtreeIds(dragged);
     for (const e of els) {
@@ -720,7 +779,8 @@
     if (!target) return;
     if (target.kind === "page") {
       const chip = document.querySelector('#pageBar [data-page-id="' + target.id + '"]');
-      if (chip) chip.classList.add("drop-target");
+      const visible = chip && chip.offsetParent !== null;
+      (visible ? chip : $("pageBtn")).classList.add("drop-target");
       return;
     }
     const t = $("screen").querySelector('[data-node-id="' + target.id + '"]');
@@ -861,7 +921,7 @@
   // long press + tap with another finger leaves the preview (the chord).
   const LONG_PRESS_MS = 500;
   const TOUCH_MOVE_PX = 10;
-  const TOUCH_UI = "#ctxMenu, #toolbar, #inspector, #addDlg, #codeDlg, #pageBar";
+  const TOUCH_UI = "#ctxMenu, #toolbar, #inspector, #addDlg, #codeDlg, #pageDrop";
   let touch = null;                 // the finger being tracked
   let twoFingerExitUntil = 0;       // after a two-finger exit, the lifting fingers must not click
   let chordTouch = null;            // identifier of the second finger used for the chord
@@ -1174,6 +1234,9 @@
     ensurePage();
     bindEvents();
     bindTouch();
+    bindPageDrop();
+    bindSideResize();
+    loadSide();
     bindGizmo();
     render();
   }

@@ -17,7 +17,10 @@
         <button id="modeEdit" class="on" title="Mode édition">Édition</button>
         <button id="modePrev" title="Lancer l'aperçu (ou clic droit → Preview)">Aperçu</button>
       </div>
-      <div id="pageBar" class="pages" title="Menus"></div>
+      <div id="pageDrop">
+        <button id="pageBtn" class="pbtn" title="Menus (survoler ou cliquer pour choisir)"></button>
+        <div id="pageBar" class="pm-list" role="menu"></div>
+      </div>
       <button id="undo" class="ico" title="Annuler (Ctrl+Z)">↶</button>
       <button id="redo" class="ico" title="Rétablir (Ctrl+Y)">↷</button>
       <span class="sep"></span>
@@ -53,6 +56,7 @@
     </div>
 
     <aside id="inspector" class="hidden" aria-label="Propriétés">
+      <div id="inspResize" title="Glisser pour redimensionner ; vers la droite pour masquer"></div>
       <div id="inspHead"></div>
       <div id="inspIssues"></div>
       <div id="inspBody"></div>
