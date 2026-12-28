@@ -16,6 +16,7 @@
   const KEY_V1 = "bui_project_v1";
   const KEY_BACKUP = "bui_project_backup";
   const UNIT_RATIO = 0.2; // one ImGui world unit = 20% of the screen height
+  const UNIT_RATIO_TOUCH = 0.3; // larger on touch screens
   const SIDE_WIDTH = 320;
 
   const $ = (id) => document.getElementById(id);
@@ -125,8 +126,10 @@
   }
 
   // ---- rendering --------------------------------------------------
+  // Touch screens get bigger windows so that their text stays readable.
   function unitPx() {
-    return Math.max(60, Math.round(window.innerHeight * UNIT_RATIO));
+    const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    return Math.max(60, Math.round(window.innerHeight * (coarse ? UNIT_RATIO_TOUCH : UNIT_RATIO)));
   }
 
   function render() {
@@ -850,6 +853,113 @@
     });
   }
 
+  // ---- touch (mobile) ------------------------------------------------
+  // Tap = left click, long press = right click, slide = drag / gizmo.
+  // In edit mode a touch is turned into the mouse events the editor already
+  // handles. In preview mode nothing is intercepted, so buttons and sliders
+  // keep their native behaviour; a long press still arms a right press, so
+  // long press + tap with another finger leaves the preview (the chord).
+  const LONG_PRESS_MS = 500;
+  const TOUCH_MOVE_PX = 10;
+  const TOUCH_UI = "#ctxMenu, #toolbar, #inspector, #addDlg, #codeDlg, #pageBar";
+  let touch = null;                 // the finger being tracked
+  let chordTouch = null;            // identifier of the second finger used for the chord
+  let syntheticContext = false;     // the contextmenu we fire ourselves
+  let ignoreNativeContextUntil = 0; // browsers also send a contextmenu after a long press
+
+  function fire(type, target, x, y, button) {
+    const ev = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: button || 0 });
+    (target || document).dispatchEvent(ev);
+    return ev;
+  }
+
+  function touchOf(list, id) {
+    for (let i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i];
+    return null;
+  }
+
+  function longPress() {
+    if (!touch || touch.moved) return;
+    touch.longFired = true;
+    const { x, y, target } = touch;
+    if (touch.intercept) fire("mouseup", document, x, y, 0);  // cancels a pending drag
+    fire("mousedown", target, x, y, 2);                       // right button held until the finger lifts
+    syntheticContext = true;
+    ignoreNativeContextUntil = Date.now() + 1000;
+    fire("contextmenu", target, x, y, 2);
+    syntheticContext = false;
+    swallowClick = true;                                      // the lift must not click
+  }
+
+  function bindTouch() {
+    window.addEventListener("touchstart", (e) => {
+      if (touch) {
+        // Long press + tap with a second finger = chord (left pressed while right is held).
+        if (touch.longFired && chordTouch === null) {
+          const c = e.changedTouches[0];
+          chordTouch = c.identifier;
+          fire("mousedown", c.target || touch.target, c.clientX, c.clientY, 0);
+        }
+        return;                                                 // no other gesture while one finger is down
+      }
+      if (e.touches.length > 1) return;
+      const t = e.changedTouches[0];
+      const target = e.target;
+      if (!target || !target.closest || target.closest(TOUCH_UI)) return;
+      if (!target.closest("#screen, #gizmo")) return;
+      const intercept = mode === "edit";
+      touch = { id: t.identifier, x: t.clientX, y: t.clientY, moved: false, longFired: false, target, intercept, timer: null };
+      if (intercept) {
+        e.preventDefault();
+        fire("mousedown", target, t.clientX, t.clientY, 0);
+      }
+      touch.timer = setTimeout(longPress, LONG_PRESS_MS);
+    }, { capture: true, passive: false });
+
+    window.addEventListener("touchmove", (e) => {
+      if (!touch) return;
+      const t = touchOf(e.changedTouches, touch.id);
+      if (!t) return;
+      if (!touch.moved && Math.hypot(t.clientX - touch.x, t.clientY - touch.y) > TOUCH_MOVE_PX) {
+        touch.moved = true;
+        clearTimeout(touch.timer);
+      }
+      if (touch.intercept) {
+        e.preventDefault();
+        if (touch.moved && !touch.longFired) fire("mousemove", document, t.clientX, t.clientY, 0);
+      }
+    }, { capture: true, passive: false });
+
+    const endTouch = (e, cancelled) => {
+      if (chordTouch !== null) {
+        const c = touchOf(e.changedTouches, chordTouch);
+        if (c) {
+          chordTouch = null;
+          fire("mouseup", document, c.clientX, c.clientY, 0);
+        }
+      }
+      if (!touch) return;
+      const t = touchOf(e.changedTouches, touch.id);
+      if (!t) return;
+      const s = touch;
+      touch = null;
+      chordTouch = null;
+      clearTimeout(s.timer);
+      if (s.intercept) e.preventDefault();
+      if (s.longFired) {
+        fire("mouseup", document, t.clientX, t.clientY, 2);  // release the right button
+        setTimeout(() => { swallowClick = false; }, 0);
+        return;
+      }
+      if (s.intercept) {
+        fire("mouseup", document, t.clientX, t.clientY, 0);  // ends a drag or a click
+        if (!s.moved && !cancelled) fire("click", s.target, t.clientX, t.clientY, 0);
+      }
+    };
+    window.addEventListener("touchend", (e) => endTouch(e, false), { capture: true, passive: false });
+    window.addEventListener("touchcancel", (e) => endTouch(e, true), { capture: true, passive: false });
+  }
+
   // ---- toast ------------------------------------------------------
   let toastTimer = null;
   function toast(msg, isErr) {
@@ -986,6 +1096,8 @@
 
     window.addEventListener("contextmenu", (e) => {
       e.preventDefault();
+      // Native contextmenu fired by the browser during a touch: the synthetic one replaces it.
+      if (!syntheticContext && (touch || Date.now() < ignoreNativeContextUntil)) return;
       if (suppressCtx) { suppressCtx = false; return; }
       if (mode !== "edit") return;
       // A right click on an open menu closes it (the press already did, or we do it here).
@@ -1048,6 +1160,7 @@
     project = loadProject();
     ensurePage();
     bindEvents();
+    bindTouch();
     bindGizmo();
     render();
   }
