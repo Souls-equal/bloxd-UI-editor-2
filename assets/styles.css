@@ -181,6 +181,16 @@ details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; paddin
 }
 
 /* ===== Bloxd-style rendering (used by assets/preview.js) ===== */
+/* Closer to the in-game ImGui look (flat, square, blue): applies to the preview only. */
+#screen .bui-window { background: rgba(22, 36, 60, .92); border: 1px solid #6d8fc4; border-radius: 0; box-shadow: none; margin: 0; }
+#screen .bui-win-title { background: #3b5f9c; padding: 3px 8px; font-size: 13px; font-weight: 600; color: #fff; border-bottom: 1px solid #6d8fc4; }
+#screen .bui-win-body { padding: 6px; gap: 5px; background: transparent; color: #fff; }
+#screen .bui-btn { background: #3d6fb6; color: #fff; border: 1px solid #6d8fc4; border-radius: 0; padding: 4px 10px; }
+#screen .bui-btn:hover { background: #4d80c8; }
+#screen .bui-field-label { color: #e6eefc; font-size: 12px; }
+#screen .bui-slider-row input[type=range] { accent-color: #4d8be0; }
+#screen .bui-num { background: #1d2b42; color: #fff; border: 1px solid #6d8fc4; border-radius: 0; }
+
 .bui-window { background: #2b2f3a; border: 1px solid #4a5160; border-radius: 6px; box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden; }
 .bui-win-title { background: #353b48; padding: 6px 10px; font-size: 13px; font-weight: 600; border-bottom: 1px solid #4a5160; }
 .bui-win-body { padding: 10px; display: flex; flex-direction: column; gap: 6px; color: #d8dde8; font-size: 13px; }
