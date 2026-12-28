@@ -275,6 +275,10 @@
     aside.classList.toggle("hidden", !show);
     if (!show) { inspShownId = null; return; }
     if (fieldEditing && inspShownId === node.id) { showIssues(node); return; }
+    // A field of the sidebar has the focus (e.g. the mobile keyboard just opened and resized the page):
+    // rebuilding the form would remove that field and close the keyboard.
+    const af = document.activeElement;
+    if (inspShownId === node.id && af && /^(INPUT|TEXTAREA|SELECT)$/.test(af.tagName) && aside.contains(af)) { showIssues(node); return; }
     inspShownId = node.id;
     const meta = WIDGETS[node.type];
     const head = $("inspHead");
@@ -1071,6 +1075,17 @@
         setMode("edit");
         return;
       }
+      // A tap on an item of the open menu is a click on that item (never a chord).
+      // (the browser sends no click for it while the first finger is down, so the item is clicked here).
+      if (menuOpen && e.target && e.target.closest && e.target.closest("#ctxMenu")) {
+        const item = e.target.closest(".ctx-item");
+        if (item) {
+          e.preventDefault();
+          swallowClick = false;   // the long press armed it: this click is wanted
+          if (!item.disabled) item.click();
+        }
+        return;
+      }
       if (touch) {
         // Long press + tap with a second finger = chord (left pressed while right is held).
         if (touch.longFired && chordTouch === null) {
@@ -1082,6 +1097,20 @@
       }
       if (e.touches.length > 1) return;
       const t = e.changedTouches[0];
+      // The sidebar is see-through (its empty parts do not catch the pointer): a touch there scrolls
+      // its form when dragged, and a tap acts on the element beneath it.
+      const insp = $("inspector");
+      const ir = insp.getBoundingClientRect();
+      if (mode === "edit" && !insp.classList.contains("hidden") &&
+          t.clientX >= ir.left && t.clientX <= ir.right && t.clientY >= ir.top && t.clientY <= ir.bottom &&
+          !(e.target.closest && e.target.closest("input, textarea, select, button, label, .color-row, #inspResize"))) {
+        const body = $("inspBody").getBoundingClientRect();
+        const scrollable = t.clientX >= body.left && t.clientX <= body.right && t.clientY >= body.top && t.clientY <= body.bottom;
+        const under = document.elementFromPoint(t.clientX, t.clientY);
+        touch = { id: t.identifier, x: t.clientX, y: t.clientY, moved: false, longFired: false, panel: true,
+          scrollable, top0: scrollable ? $("inspBody").scrollTop : 0, target: under && !insp.contains(under) ? under : document.body, intercept: false, timer: null };
+        return;
+      }
       const target = e.target;
       if (!target || !target.closest || target.closest(TOUCH_UI)) return;
       if (!target.closest("#screen, #gizmo")) return;
@@ -1101,6 +1130,13 @@
       if (!touch.moved && Math.hypot(t.clientX - touch.x, t.clientY - touch.y) > TOUCH_MOVE_PX) {
         touch.moved = true;
         clearTimeout(touch.timer);
+      }
+      if (touch.panel) {
+        if (touch.moved) {
+          e.preventDefault();
+          if (touch.scrollable) $("inspBody").scrollTop = touch.top0 - (t.clientY - touch.y);
+        }
+        return;
       }
       if (touch.intercept) {
         e.preventDefault();
@@ -1128,7 +1164,16 @@
       touch = null;
       chordTouch = null;
       clearTimeout(s.timer);
-      if (s.intercept) e.preventDefault();
+      if (s.intercept || s.panel) e.preventDefault();
+      if (s.panel) {
+        // A tap on the see-through sidebar: same events as a tap on the element beneath it.
+        if (!s.moved && !cancelled) {
+          fire("mousedown", s.target, t.clientX, t.clientY, 0);
+          fire("mouseup", document, t.clientX, t.clientY, 0);
+          fire("click", s.target, t.clientX, t.clientY, 0);
+        }
+        return;
+      }
       if (s.longFired) {
         fire("mouseup", document, t.clientX, t.clientY, 2);  // release the right button
         setTimeout(() => { swallowClick = false; }, 0);
@@ -1277,7 +1322,9 @@
       const other = e.button === 0 ? 2 : 0;
       const chord = held[other];
       held[e.button] = true;
-      if (chord) onChord();
+      // A press on the open menu is a click on its item, not a chord (the held right button is the long press).
+      const onMenu = !!(e.target.closest && e.target.closest("#ctxMenu"));
+      if (chord && !onMenu) onChord();
       // Any click outside the open menu closes it (a left click is swallowed).
       // A left press outside the open menu only closes it: it then acts as a normal press
       // (selection or drag). A right press outside closes it and does nothing else.
