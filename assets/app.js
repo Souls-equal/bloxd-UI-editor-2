@@ -176,8 +176,10 @@
     const list = pages();
     const cur = list.findIndex((c) => c.id === pageId);
     $("pageBtn").textContent = (cur + 1) + " " + displayName(list[cur] || list[0]) + " \u25BE";
+    // The selected menu is the button itself; the others are listed in the dropdown.
     list.forEach((c, i) => {
-      const b = el("button", "page-chip" + (c.id === pageId ? " on" : ""), (i + 1) + " " + displayName(c));
+      if (c.id === pageId) return;
+      const b = el("button", "page-chip", (i + 1) + " " + displayName(c));
       b.dataset.pageId = c.id;
       b.title = "Afficher ce menu (ou y déposer un élément)";
       b.onclick = () => {
@@ -762,6 +764,8 @@
       $("dragGhost").classList.remove("hidden");
       $("dragGhost").textContent = displayName(find(drag.id));
     }
+    // While dragging, the menu list opens only when the pointer is on the menu button or its list.
+    if (drag.active) $("pageDrop").classList.toggle("open", !!(e.target.closest && e.target.closest("#pageDrop")));
     const target = dropTargetAt(e.clientX, e.clientY, find(drag.id));
     drag.target = target;
     const ghost = $("dragGhost");
@@ -788,6 +792,7 @@
   }
 
   function endDrag() {
+    $("pageDrop").classList.remove("open");
     if (!drag) return;
     const d = drag;
     drag = null;
