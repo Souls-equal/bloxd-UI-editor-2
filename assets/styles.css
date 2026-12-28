@@ -92,6 +92,10 @@ input[type=checkbox] { width: auto; }
   display: flex; flex-direction: column; background: rgba(24, 27, 35, .4);
   border-left: 1px solid var(--border); box-shadow: -6px 0 24px rgba(0, 0, 0, .35);
 }
+/* The panel is see-through: a press on its empty parts reaches the element beneath it,
+   so any element can be selected or dragged. Only its controls and the resize edge catch the pointer. */
+#inspector { pointer-events: none; }
+#inspector :is(button, input, select, textarea, label, .color-row), #inspResize { pointer-events: auto; }
 /* Content keeps its size while the sidebar narrows: it is clipped on the right, against the screen edge. */
 #inspector > :not(#inspResize) { min-width: 300px; }
 #inspResize { position: absolute; left: 0; top: 0; bottom: 0; width: 8px; z-index: 2; cursor: ew-resize; touch-action: none; }
