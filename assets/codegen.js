@@ -193,6 +193,11 @@
 //  Colle ce script dans un "Game Script" Bloxd, puis tape /ui en jeu.
 // ============================================================
 
+// Remove the mesh entities left by a previous run of this script (labels, boxes).
+for (const eId of api.getEntitiesInRect([-1e4, -1e4, -1e4], [1e4, 1e4, 1e4])) {
+  if (api.getEntityType(eId) === "Mesh") api.deleteMeshEntity(eId);
+}
+
 const ImGui = require("./imgui.js");
 const ImGuiTree = require("./imguitree.js");
 const { Fragment, h, render } = ImGuiTree;
