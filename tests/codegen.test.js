@@ -59,7 +59,7 @@ test("generated script actually runs: tick renders, state binding updates data",
   const rendered = [];
   let players = ["p1"];
   const ctx = {
-    api: { getPlayerIds: () => players },
+    api: { getPlayerIds: () => players, getEntitiesInRect: () => [] },
     require: (m) => {
       if (/imgui\.js$/.test(m)) {
         return class {

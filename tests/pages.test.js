@@ -22,7 +22,7 @@ function twoMenus() {
 function run(project, players) {
   const rendered = [];
   const ctx = {
-    api: { getPlayerIds: () => players },
+    api: { getPlayerIds: () => players, getEntitiesInRect: () => [] },
     require: (m) => {
       if (/imgui\.js$/.test(m)) {
         return class {
