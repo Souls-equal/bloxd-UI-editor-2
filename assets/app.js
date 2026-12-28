@@ -739,8 +739,7 @@
     } else {
       return false;
     }
-    selectedId = dragId;
-    inspectorOpen = true;
+    // A drag never changes the selection: only a normal click selects or deselects.
     const now = pageOf(dragId);
     if (now) pageId = now.id;
     render();
@@ -1149,11 +1148,11 @@
       held[e.button] = true;
       if (chord) onChord();
       // Any click outside the open menu closes it (a left click is swallowed).
+      // A left press outside the open menu only closes it: it then acts as a normal press
+      // (selection or drag). A right press outside closes it and does nothing else.
       if (menuOpen && !(e.target.closest && e.target.closest("#ctxMenu"))) {
         closeMenu();
-        if (e.button === 0) swallowClick = true;
-        else { closedByPress = true; setTimeout(() => { closedByPress = false; }, 400); }
-        return;
+        if (e.button === 2) { closedByPress = true; setTimeout(() => { closedByPress = false; }, 400); return; }
       }
       if (e.button === 0 && mode === "edit") startDrag(e);
     }, true);
