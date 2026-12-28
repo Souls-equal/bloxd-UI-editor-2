@@ -189,11 +189,15 @@
       };
       bar.appendChild(b);
     });
+    if (!bar.children.length) bar.appendChild(el("div", "muted", "Aucun autre menu."));
   }
 
   function bindPageDrop() {
-    // The list stays open until the button is clicked again or an interface is chosen.
     $("pageBtn").onclick = () => $("pageDrop").classList.toggle("open");
+    // Any press elsewhere (left or right button) closes the list.
+    window.addEventListener("mousedown", (e) => {
+      if (!(e.target.closest && e.target.closest("#pageDrop"))) $("pageDrop").classList.remove("open");
+    }, true);
   }
 
   // ---- sidebar width: drag its left edge; dragged to the right edge it hides ----
@@ -750,7 +754,7 @@
     const id = nodeIdAt(e.target);
     const node = id && find(id);
     if (!node || node.type === "Window") return;
-    drag = { id, x: e.clientX, y: e.clientY, active: false, target: null, pageWasOpen: $("pageDrop").classList.contains("open") };
+    drag = { id, x: e.clientX, y: e.clientY, active: false, target: null };
   }
 
   function moveDrag(e) {
@@ -763,8 +767,8 @@
       $("dragGhost").textContent = displayName(find(drag.id));
     }
     // While dragging, the menu list opens only when the pointer is on the menu button or its list.
-    // A list opened by hand stays open; otherwise it opens only when hovered during the drag.
-    if (drag.active) $("pageDrop").classList.toggle("open", drag.pageWasOpen || !!(e.target.closest && e.target.closest("#pageDrop")));
+    // While dragging, the menu list opens only when the pointer is on the menu button or its list.
+    if (drag.active) $("pageDrop").classList.toggle("open", !!(e.target.closest && e.target.closest("#pageDrop")));
     const target = dropTargetAt(e.clientX, e.clientY, find(drag.id));
     drag.target = target;
     const ghost = $("dragGhost");
@@ -795,7 +799,7 @@
     if (!drag) return;
     const d = drag;
     drag = null;
-    if (!d.pageWasOpen) $("pageDrop").classList.remove("open");
+    $("pageDrop").classList.remove("open");
     document.body.classList.remove("dragging");
     $("dragGhost").classList.add("hidden");
     markTarget(null);
@@ -1141,6 +1145,9 @@
   function bindEvents() {
     window.addEventListener("mousedown", (e) => {
       if (e.button !== 0 && e.button !== 2) return;
+      // The canvas cancels mousedown (so focus never moves): leave a focused field here.
+      const af = document.activeElement;
+      if (af && /INPUT|TEXTAREA|SELECT/.test(af.tagName) && !af.contains(e.target)) af.blur();
       const other = e.button === 0 ? 2 : 0;
       const chord = held[other];
       held[e.button] = true;
