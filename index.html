@@ -13,6 +13,7 @@
     <div id="screen"></div>
 
     <div id="toolbar">
+      <button id="btnSettings" class="ico" title="Paramètres" aria-label="Paramètres"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       <div class="seg">
         <button id="modeEdit" class="on" title="Mode édition">Édition</button>
         <button id="modePrev" title="Lancer l'aperçu (ou clic droit → Preview)">Aperçu</button>
@@ -73,6 +74,25 @@
 
   <div id="ctxMenu" class="hidden" role="menu"></div>
 
+  <div id="settingsDlg" class="modal hidden" role="dialog" aria-label="Paramètres">
+    <div class="dlg set-dlg">
+      <div class="dlg-head">
+        <b>Paramètres</b>
+        <span class="grow"></span>
+        <button id="settingsClose" class="ico" title="Fermer (Échap)">×</button>
+      </div>
+      <div class="set-body">
+        <div class="set-row">
+          <span class="set-label">Langue</span>
+          <div class="seg" id="langSeg">
+            <button data-lang="fr">Français</button>
+            <button data-lang="en">English</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="addDlg" class="modal hidden" role="dialog" aria-label="Add element">
     <div class="dlg">
       <div class="dlg-head">
@@ -112,6 +132,7 @@
   <input id="fileOpen" type="file" accept=".json,application/json" class="hidden">
   <div id="toast" class="hidden" role="status"></div>
 
+  <script src="assets/i18n.js"></script>
   <script src="assets/widgets.js"></script>
   <script src="assets/codegen.js"></script>
   <script src="assets/project.js"></script>

@@ -4,6 +4,7 @@
  */
 (function (root) {
   "use strict";
+  const T = (s) => (window.BUI_I18N ? window.BUI_I18N.T(s) : s);
 
   const SCHEMA_VERSION = 2;
   const W = root.BUI_WIDGETS;
@@ -28,7 +29,7 @@
   // hidden/locked flags, or a complete gui block) and returns a v2 project.
   function normalize(input) {
     if (!input || typeof input !== "object" || !input.root || !Array.isArray(input.root.children)) {
-      throw new Error("Fichier projet invalide");
+      throw new Error(T("Fichier projet invalide"));
     }
     const gui = Object.assign(defaultGui(), input.gui || {});
     gui.style = Object.assign(defaultGui().style, (input.gui && input.gui.style) || {});
@@ -179,7 +180,7 @@
   function validateNode(node) {
     const issues = [];
     const meta = WIDGETS[node.type];
-    if (!meta) return [{ level: "error", key: null, msg: "Type de widget inconnu : " + node.type }];
+    if (!meta) return [{ level: "error", key: null, msg: T("Type de widget inconnu : ") + node.type }];
     const err = (key, msg) => issues.push({ level: "error", key, msg });
     const warn = (key, msg) => issues.push({ level: "warn", key, msg });
     const isNum = (v) => typeof v === "number" && isFinite(v);
@@ -189,42 +190,42 @@
       if (v === undefined || v === null) continue;
       switch (p.kind) {
         case "num":
-          if (!isNum(v)) err(p.key, p.label + " : nombre attendu");
+          if (!isNum(v)) err(p.key, T(p.label) + T(" : nombre attendu"));
           break;
         case "vec2": case "vec3": case "vec4": case "color3": case "color4": {
           const len = { vec2: 2, vec3: 3, vec4: 4, color3: 3, color4: 4 }[p.kind];
           if (!Array.isArray(v) || v.length !== len || !v.every(isNum)) {
-            err(p.key, p.label + " : " + len + " nombres attendus");
+            err(p.key, T(p.label) + " : " + len + T(" nombres attendus"));
           } else if (p.kind.indexOf("color") === 0 && v.slice(0, 3).some((c) => c < 0 || c > 255)) {
-            warn(p.key, p.label + " : valeurs RGB entre 0 et 255");
+            warn(p.key, T(p.label) + T(" : valeurs RGB entre 0 et 255"));
           } else if (p.key === "options.size" && (v[0] <= 0 || v[1] <= 0)) {
-            err(p.key, "Taille : largeur et hauteur doivent être > 0");
+            err(p.key, T("Taille : largeur et hauteur doivent être > 0"));
           }
           break;
         }
         case "code":
           if (typeof v === "string" && v.trim()) {
-            try { new Function("data", v); } catch (e) { err(p.key, "Code JavaScript invalide : " + e.message); }
+            try { new Function("data", v); } catch (e) { err(p.key, T("Code JavaScript invalide : ") + e.message); }
           }
           break;
         case "enum":
           if (p.options && p.options.length && !p.options.some((o) => o.value === v)) {
-            err(p.key, p.label + " : valeur « " + v + " » inconnue");
+            err(p.key, T(p.label) + " : " + T("valeur « ") + v + T(" » inconnue"));
           }
           break;
         case "str":
           if (p.key === "state" && v && sanitizeName(v) !== String(v).trim()) {
-            warn(p.key, "Nom de variable corrigé en « " + sanitizeName(v) + " » dans le code");
+            warn(p.key, T("Nom de variable corrigé en « ") + sanitizeName(v) + T(" » dans le code"));
           }
           break;
       }
     }
     const pr = node.props;
     if (isNum(pr.min) && isNum(pr.max) && pr.min > pr.max) {
-      err("max", "Max doit être ≥ Min");
+      err("max", T("Max doit être ≥ Min"));
     }
     if (node.type === "Window" && !node.props.options) {
-      warn("options.size", "Options de fenêtre manquantes");
+      warn("options.size", T("Options de fenêtre manquantes"));
     }
     return issues;
   }
@@ -243,7 +244,7 @@
     Object.keys(ids).forEach((wid) => {
       if (ids[wid].length > 1) {
         ids[wid].forEach((nid) => {
-          (map[nid] = map[nid] || []).push({ level: "warn", key: "widgetId", msg: "ID « " + wid + " » dupliqué" });
+          (map[nid] = map[nid] || []).push({ level: "warn", key: "widgetId", msg: T("ID « ") + wid + T(" » dupliqué") });
         });
       }
     });
