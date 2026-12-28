@@ -1,6 +1,6 @@
 # Calibrage temporaire du texte dans `lib/imgui.js`
 
-Statut : **correction locale, non upstream**. À retirer dès que le créateur de `imgui.js` (_Xenon_) publie une version corrigée.
+Statut : **aucune correction active**. `lib/imgui.js` est revenu à sa version d'origine. Ce fichier garde l'historique des essais, pour la future version corrigée de _Xenon_.
 
 ## Problème observé (Bloxd, 27-28 décembre 2026)
 
@@ -10,7 +10,13 @@ Statut : **correction locale, non upstream**. À retirer dès que le créateur d
 - Le script de référence fourni par l'utilisateur (même bibliothèque) montre les mêmes défauts : titre « Hello, world! » hors de sa fenêtre, texte décalé.
 - Ce n'est donc pas un défaut du générateur, mais de la mise en page des textes dans `imgui.js`.
 
-## Ce qui a été changé
+## Essais et résultats
+
+1. Ancre verticale du texte (`area.top * ratio - 2.1`) × 0,76 : effet négligeable (ancre déplacée d'environ 0,08 unité).
+2. Lignes de texte : distance texte → boîte × 0,76 (`TEXT_ROW_SCALE`) : pire. Sur la dernière capture, « Mon interface » est monté d'environ 125 px au-dessus de sa place attendue (contre 60 px sans correction) et « Bloxd UI website » d'environ 126 px. Seuls « Made in… » et la ligne du bas se rapprochent.
+3. Conclusion : le décalage n'est pas uniforme (haut et bas ne suivent pas le même facteur). Une simple mise à l'échelle ne le corrige pas. Il faut comprendre le calcul des lignes (`tryAddPart`, `splitDrop`, `LINE_GAP`) avant de réessayer.
+
+## Ce qui avait été changé (retiré)
 
 Un seul paramètre, `TEXT_ROW_SCALE = 0.76` (≈ 1 / 1,315), dans `lib/imgui.js` :
 
@@ -23,11 +29,9 @@ Le facteur est une moyenne mesurée sur les captures, il dépend de la résoluti
 
 - Multiplier l'ancre verticale du texte (`area.top * ratio - 2.1`) par 0,76 : l'ancre ne bouge que d'environ 0,08 unité, l'effet visible est négligeable.
 
-## Pour retirer la correction
+## Quand _Xenon_ publie une version corrigée
 
-Quand _Xenon_ publie une version corrigée de `imgui.js` :
-
-1. Remplacer `lib/imgui.js` par la version upstream (ou supprimer les deux blocs marqués `TEMPORARY CALIBRATION` / `TEXT_ROW_SCALE`).
+1. Remplacer `lib/imgui.js` par sa version.
 2. Relancer `node --test tests/*.test.js`.
 3. Vérifier en jeu avec `mon-interface-bloxd` et le script de référence.
-4. Supprimer ce fichier.
+4. Mettre à jour ou supprimer ce fichier.
