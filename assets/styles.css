@@ -233,3 +233,35 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
   background: rgba(20, 24, 32, .92); border: 1px solid var(--accent); color: #fff; font-size: 12px; white-space: nowrap; }
 #screen .drop-target { outline: 2px dashed #7dff9c !important; outline-offset: 2px; }
 #screen .drop-swap { outline: 2px solid #ffb84d !important; outline-offset: 2px; }
+
+/* ===== Mobile: touch screens (pointer: coarse) ===== */
+.h-touch { display: none; }
+body, #stage { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+input, textarea, select { -webkit-user-select: text; user-select: text; }
+#stage:not(.is-preview) #screen, #stage:not(.is-preview) #gizmo { touch-action: none; }
+
+/* Rotate prompt: only on touch devices held in portrait. */
+#rotate { display: none; position: fixed; inset: 0; z-index: 200; background: #0f1218; color: #e3e7f0;
+  align-items: center; justify-content: center; text-align: center; padding: 24px; }
+.rot-box p { margin: 6px 0; }
+.rot-icon { font-size: 56px; display: inline-block; transform: rotate(-90deg); animation: rot 2.4s ease-in-out infinite; }
+@keyframes rot { 0%, 20% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) and (pointer: coarse) {
+  #rotate { display: flex; }
+}
+
+@media (pointer: coarse) {
+  .h-mouse { display: none; }
+  .h-touch { display: inline; }
+  button, select, input, textarea { font-size: 14px; min-height: 36px; }
+  button { padding: 8px 12px; }
+  button.ico { min-width: 36px; }
+  .ctx-item { padding: 11px 14px; font-size: 15px; }
+  .ctx-sep { margin: 6px 2px; }
+  #toolbar { gap: 8px; }
+  .add-item { padding: 9px 10px; font-size: 14px; }
+  #gizmo .gz-h { width: 22px; height: 22px; }
+  #gizmo .gz-move { height: 30px; }
+  #hint, #previewPill { font-size: 11px; max-width: 92vw; white-space: normal; text-align: center; }
+  details.grp summary { padding: 8px 0; font-size: 14px; }
+}

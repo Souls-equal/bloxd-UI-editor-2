@@ -2,7 +2,8 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
   <title>Bloxd UI Editor</title>
   <link rel="stylesheet" href="assets/styles.css">
 </head>
@@ -42,8 +43,14 @@
 
     <div id="dragGhost" class="hidden"></div>
 
-    <div id="previewPill" class="hidden">Aperçu · clic droit + clic gauche pour quitter</div>
-    <div id="hint">Clic droit : menu · Clic gauche : propriétés · Ctrl+Z : annuler</div>
+    <div id="previewPill" class="hidden">
+      <span class="h-mouse">Aperçu · clic droit + clic gauche pour quitter</span>
+      <span class="h-touch">Aperçu · appui long + tap avec un autre doigt pour quitter</span>
+    </div>
+    <div id="hint">
+      <span class="h-mouse">Clic droit : menu · Clic gauche : propriétés · Ctrl+Z : annuler</span>
+      <span class="h-touch">Appui long : menu · Glisser : déplacer · Appui long + tap : quitter l'aperçu</span>
+    </div>
 
     <aside id="inspector" class="hidden" aria-label="Propriétés">
       <div id="inspHead"></div>
@@ -79,6 +86,15 @@
         <button id="codeClose" class="ico" title="Fermer (Échap)">×</button>
       </div>
       <pre id="codeOut"></pre>
+    </div>
+  </div>
+
+  <!-- Phones and tablets in portrait: ask for landscape. -->
+  <div id="rotate" role="alert">
+    <div class="rot-box">
+      <div class="rot-icon" aria-hidden="true">📱</div>
+      <p><b>Tournez votre appareil</b></p>
+      <p>L'éditeur s'utilise en mode paysage (horizontal).</p>
     </div>
   </div>
 
