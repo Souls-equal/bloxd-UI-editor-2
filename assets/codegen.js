@@ -88,7 +88,9 @@
         }
         continue;
       }
-      if (isDefault(meta, p, v)) continue;
+      // Window options equal to the editor default are left out (Bloxd places the window itself).
+      // Other props are always written: Bloxd would otherwise use its own defaults (no label, value 0).
+      if (p.key.indexOf("options.") === 0 && isDefault(meta, p, v)) continue;
 
       switch (p.kind) {
         case "str":
