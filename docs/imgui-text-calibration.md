@@ -16,6 +16,11 @@ Statut : **aucune correction active**. `lib/imgui.js` est revenu à sa version d
 2. Lignes de texte : distance texte → boîte × 0,76 (`TEXT_ROW_SCALE`) : pire. Sur la dernière capture, « Mon interface » est monté d'environ 125 px au-dessus de sa place attendue (contre 60 px sans correction) et « Bloxd UI website » d'environ 126 px. Seuls « Made in… » et la ligne du bas se rapprochent.
 3. Conclusion : le décalage n'est pas uniforme (haut et bas ne suivent pas le même facteur). Une simple mise à l'échelle ne le corrige pas. Il faut comprendre le calcul des lignes (`tryAddPart`, `splitDrop`, `LINE_GAP`) avant de réessayer.
 
+4. Facteur appliqué à la coordonnée Y du texte avant le regroupement (`splitTexts`, `TEXT_Y_GAIN = 146,4/193,6`) : les ancres des étiquettes ne bougent presque pas et une étiquette en double apparaît. Non retenu, non envoyé.
+5. Mesure sur la dernière capture (`image-15`, même vue que `image-13`) : texte rendu ≈ 346 − 193,6·y, boîtes ≈ 346 − 146,4·y (y = coordonnée lib, px écran). La position finale du texte ne dépend pas linéairement de la coordonnée passée ; la correction doit se faire dans la mise en page interne du texte, à mesurer.
+
+Pour mesurer précisément : `docs/calibration-texte.js` (script de test : deux fenêtres avec 10 lignes numérotées chacune). Une capture de ce script permet de déterminer la vraie loi de rendu.
+
 ## Ce qui avait été changé (retiré)
 
 Un seul paramètre, `TEXT_ROW_SCALE = 0.76` (≈ 1 / 1,315), dans `lib/imgui.js` :
