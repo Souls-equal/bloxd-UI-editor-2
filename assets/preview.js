@@ -76,9 +76,12 @@
     if (!meta || node.hidden) return;
     const before = mount.childElementCount;
     renderNodeInner(node, mount, parentId);
-    // tag the first element produced by this node so clicks can select it
-    const first = mount.children[before];
-    if (first && mount.childElementCount > before) first.setAttribute("data-node-id", node.id);
+    // Every element this node produced at this level (a label and its control, a wrapper...)
+    // is selectable. Elements already tagged by a child keep the child's id.
+    for (let i = before; i < mount.childElementCount; i++) {
+      const c = mount.children[i];
+      if (!c.hasAttribute("data-node-id")) c.setAttribute("data-node-id", node.id);
+    }
   }
 
   function renderNodeInner(node, mount, parentId) {
@@ -125,7 +128,14 @@
         break;
       }
       case "Bullet": mount.appendChild(el("div", "bui-txt", "•")); break;
-      case "Tooltip": break;
+      case "Tooltip": {
+        // Design mode only: the tooltip has no place of its own, so its children show in a dashed frame.
+        if (!designMode()) break;
+        const t = el("div", "bui-tip-design");
+        (node.children || []).forEach((ch) => renderNode(ch, t, node.id));
+        mount.appendChild(t);
+        break;
+      }
 
       case "Separator": mount.appendChild(el("div", "bui-sep")); break;
       case "SeparatorText": {
@@ -258,6 +268,13 @@
     mount.appendChild(d);
   }
 
+  // Design mode: children are always rendered (a collapsed child could not be selected).
+  function designMode() { return !!(currentOpts && currentOpts.onSelect); }
+
+  function containsId(node, id) {
+    return node.id === id || (node.children || []).some((c) => containsId(c, id));
+  }
+
   function renderTree(node, mount) {
     let open = node._open !== undefined ? node._open : !!getProp(node.props, "defaultOpen");
     const wrap = el("div", "bui-tree");
@@ -267,7 +284,7 @@
     head.appendChild(el("span", null, " " + labelOf(node)));
     wrap.appendChild(head);
     const body = el("div", "bui-tree-body");
-    if (open) (node.children || []).forEach((c) => renderNode(c, body, node.id));
+    if (open || designMode()) (node.children || []).forEach((c) => renderNode(c, body, node.id));
     wrap.appendChild(body);
     head.addEventListener("click", () => {
       open = !open; node._open = open;
@@ -286,7 +303,7 @@
     head.appendChild(el("span", null, " " + labelOf(node)));
     wrap.appendChild(head);
     const body = el("div", "bui-sec-body");
-    if (open) (node.children || []).forEach((c) => renderNode(c, body, node.id));
+    if (open || designMode()) (node.children || []).forEach((c) => renderNode(c, body, node.id));
     wrap.appendChild(body);
     head.addEventListener("click", () => {
       open = !open; node._open = open;
@@ -301,9 +318,16 @@
     const bar = el("div", "bui-tab-bar");
     const panels = [];
     const tabs = node.children || [];
+    // Design mode: show the tab that holds the selected node; a tab button selects its Tab.
     let active = 0;
+    if (designMode() && currentOpts.selectedId) {
+      const k = tabs.findIndex((t) => containsId(t, currentOpts.selectedId));
+      if (k >= 0) active = k;
+    }
     tabs.forEach((tab, i) => {
       const btn = el("button", "bui-tab-btn", labelOf(tab));
+      btn.setAttribute("data-node-id", tab.id);
+      if (i === active) btn.classList.add("is-active");
       btn.addEventListener("click", () => {
         active = i;
         wrap.querySelectorAll(".bui-tab-btn").forEach((b, j) =>
@@ -311,10 +335,9 @@
         wrap.querySelectorAll(".bui-tab-panel").forEach((p, j) =>
           (p.style.display = j === i ? "" : "none"));
       });
-      if (i === 0) btn.classList.add("is-active");
       bar.appendChild(btn);
       const panel = el("div", "bui-tab-panel");
-      if (i !== 0) panel.style.display = "none";
+      if (i !== active) panel.style.display = "none";
       (tab.children || []).forEach((c) => renderNode(c, panel, node.id));
       panels.push(panel);
     });
@@ -601,8 +624,7 @@
     kids.forEach((c) => renderNode(c, mount, null));
     setSelection(mount, opts.onSelect || null);
     if (opts.selectedId) {
-      const sel = mount.querySelector('[data-node-id="' + opts.selectedId + '"]');
-      if (sel) sel.classList.add("bui-selected");
+      mount.querySelectorAll('[data-node-id="' + opts.selectedId + '"]').forEach((sel) => sel.classList.add("bui-selected"));
     }
   }
 

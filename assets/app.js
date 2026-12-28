@@ -787,8 +787,7 @@
       (visible ? chip : $("pageBtn")).classList.add("drop-target");
       return;
     }
-    const t = $("screen").querySelector('[data-node-id="' + target.id + '"]');
-    if (t) t.classList.add(target.kind === "swap" ? "drop-swap" : "drop-target");
+    $("screen").querySelectorAll('[data-node-id="' + target.id + '"]').forEach((t) => t.classList.add(target.kind === "swap" ? "drop-swap" : "drop-target"));
   }
 
   function endDrag() {
