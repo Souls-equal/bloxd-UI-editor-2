@@ -594,7 +594,8 @@
   function setSelection(mount, onSelect) {
     if (selHandler) {
       mount.removeEventListener("click", selHandler, true);
-      ["mousedown", "pointerdown", "touchstart"].forEach((t) => mount.removeEventListener(t, blockEvent, true));
+      // Only mousedown is cancelled: cancelling pointerdown would also suppress mousedown (drag, menus).
+      ["mousedown", "touchstart"].forEach((t) => mount.removeEventListener(t, blockEvent, true));
       selHandler = null;
     }
     mount.classList.toggle("bui-selectable", !!onSelect);
@@ -607,7 +608,7 @@
       onSelect(t && mount.contains(t) ? t.getAttribute("data-node-id") : null);
     };
     mount.addEventListener("click", selHandler, true);
-    ["mousedown", "pointerdown", "touchstart"].forEach((t) => mount.addEventListener(t, blockEvent, true));
+    ["mousedown", "touchstart"].forEach((t) => mount.addEventListener(t, blockEvent, true));
   }
   function blockEvent(e) { e.preventDefault(); e.stopPropagation(); }
 
