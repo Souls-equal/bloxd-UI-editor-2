@@ -10,6 +10,7 @@
   const { WIDGETS, CATEGORIES, DESCRIPTIONS, createNode, getProp, setProp } = window.BUI_WIDGETS;
   const P = window.BUI_PROJECT;
   const CG = window.BUI_CODEGEN;
+  const T = (s) => window.BUI_I18N.T(s);
   const PV = window.BUI_PREVIEW;
 
   const KEY = "bui_project_v2";
@@ -72,7 +73,7 @@
   function save() {
     const str = JSON.stringify(project);
     try { localStorage.setItem(KEY, str); localStorage.setItem(KEY_BACKUP, str); }
-    catch (e) { toast("Sauvegarde automatique impossible (stockage plein)", true); }
+    catch (e) { toast(T("Sauvegarde automatique impossible (stockage plein)"), true); }
   }
 
   const pages = () => project.root.children;
@@ -99,7 +100,7 @@
     const meta = WIDGETS[node.type];
     const p = node.props || {};
     const txt = p.title || p.label || p.text || p.widgetId;
-    return txt ? String(txt) : (meta ? meta.label : node.type);
+    return txt ? String(txt) : (meta ? T(meta.label) : node.type);
   }
 
   // ---- change tracking -------------------------------------------
@@ -183,7 +184,7 @@
       if (c.id === pageId) return;
       const b = el("button", "page-chip", (i + 1) + " " + displayName(c));
       b.dataset.pageId = c.id;
-      b.title = "Afficher ce menu (ou y déposer un élément)";
+      b.title = T("Afficher ce menu (ou y déposer un élément)");
       b.onclick = () => {
         pageId = c.id; selectedId = null; inspectorOpen = false;
         $("pageDrop").classList.remove("open");
@@ -191,7 +192,7 @@
       };
       bar.appendChild(b);
     });
-    if (!bar.children.length) bar.appendChild(el("div", "muted", "Aucun autre menu."));
+    if (!bar.children.length) bar.appendChild(el("div", "muted", T("Aucun autre menu.")));
   }
 
   function bindPageDrop() {
@@ -287,18 +288,18 @@
     title.appendChild(el("span", "insp-icon", meta.icon || "▫️"));
     const txt = el("div", "insp-txt");
     txt.appendChild(el("b", null, displayName(node)));
-    txt.appendChild(el("span", "muted", meta.label + (node.children && node.children.length ? " · " + node.children.length + " élément(s)" : "")));
+    txt.appendChild(el("span", "muted", T(meta.label) + (node.children && node.children.length ? " · " + node.children.length + T(" élément(s)") : "")));
     title.appendChild(txt);
     head.appendChild(title);
     const actions = el("div", "insp-actions");
     const bDup = el("button", null, "Duplicate");
     bDup.title = "Ctrl+D";
     bDup.onclick = duplicateSelected;
-    const bDel = el("button", "danger", "Supprimer");
-    bDel.title = "Suppr";
+    const bDel = el("button", "danger", T("Supprimer"));
+    bDel.title = T("Suppr");
     bDel.onclick = deleteSelected;
     const bClose = el("button", "ico", "×");
-    bClose.title = "Fermer (Échap)";
+    bClose.title = T("Fermer (Échap)");
     bClose.onclick = () => onSelect(null);
     actions.append(bDup, bDel, bClose);
     head.appendChild(actions);
@@ -318,7 +319,7 @@
       const det = el("details", "grp");
       det.open = GROUP_OPEN[g.id] !== false && g.id !== "advanced";
       det.addEventListener("toggle", () => { GROUP_OPEN[g.id] = det.open; });
-      det.appendChild(el("summary", null, g.label));
+      det.appendChild(el("summary", null, T(g.label)));
       const fields = el("div", "grp-body");
       list.forEach((p) => fields.appendChild(fieldFor(node, p)));
       det.appendChild(fields);
@@ -344,7 +345,7 @@
 
   function options(p, node) {
     if (p.kind === "page") {
-      return [{ value: "", label: "— aucun (utiliser le code) —" }]
+      return [{ value: "", label: T("— aucun (utiliser le code) —") }]
         .concat(pages().map((c) => ({ value: c.id, label: displayName(c) })));
     }
     return p.options || [];
@@ -353,8 +354,8 @@
   function fieldFor(node, p) {
     const wrap = el("div", "fld");
     wrap.dataset.key = p.key;
-    if (p.hint) wrap.title = p.hint;
-    const lbl = el("label", "fld-label", p.label);
+    if (p.hint) wrap.title = T(p.hint);
+    const lbl = el("label", "fld-label", T(p.label));
     wrap.appendChild(lbl);
     const cur = getProp(node.props, p.key);
     let input;
@@ -369,7 +370,7 @@
       case "page":
         input = el("select");
         options(p, node).forEach((o) => {
-          const op = el("option", null, o.label);
+          const op = el("option", null, T(o.label));
           op.value = o.value;
           input.appendChild(op);
         });
@@ -381,7 +382,7 @@
         input = el("textarea", "code-in");
         input.rows = 3;
         input.value = cur || "";
-        input.placeholder = p.placeholder || "";
+        input.placeholder = T(p.placeholder || "");
         input.oninput = () => setField(node.id, p, input.value, true);
         input.onchange = () => setField(node.id, p, input.value);
         break;
@@ -405,7 +406,7 @@
           alpha.type = "number";
           alpha.min = 0; alpha.max = 1; alpha.step = 0.05;
           alpha.value = Array.isArray(cur) ? cur[3] : 1;
-          alpha.title = "Opacité 0 à 1";
+          alpha.title = T("Opacité 0 à 1");
           const alphaValue = () => (Array.isArray(cur) ? cur.slice(0, 3) : [255, 255, 255]).concat([Number(alpha.value)]);
           alpha.oninput = () => setField(node.id, p, alphaValue(), true);
           alpha.onchange = () => setField(node.id, p, alphaValue());
@@ -436,7 +437,7 @@
         input = el("input");
         input.type = "text";
         input.value = cur === undefined || cur === null ? "" : String(cur);
-        input.placeholder = p.placeholder || "";
+        input.placeholder = T(p.placeholder || "");
         input.oninput = () => setField(node.id, p, input.value, true);
         input.onchange = () => setField(node.id, p, input.value);
     }
@@ -467,34 +468,34 @@
     if (!node) return;
     let value;
     const key = nodeId + ":" + p.key;
-    const err = (msg) => { if (live) return; toast(p.label + " : " + msg, true); render(); };
+    const err = (msg) => { if (live) return; toast(T(p.label) + " : " + msg, true); render(); };
     switch (p.kind) {
       case "bool": value = !!raw; break;
       case "num": {
         if (raw === "" || raw === null) { value = undefined; break; }
         value = Number(raw);
-        if (!isFinite(value)) return err("nombre attendu");
+        if (!isFinite(value)) return err(T("nombre attendu"));
         break;
       }
       case "vec2": case "vec3": case "vec4": case "color3": case "color4": {
         if (Array.isArray(raw)) { value = raw; break; }
         const parts = String(raw).split(",").map((s) => s.trim()).filter((s) => s !== "");
         const len = { vec2: 2, vec3: 3, vec4: 4, color3: 3, color4: 4 }[p.kind];
-        if (parts.length !== len) return err(len + " nombres séparés par des virgules");
+        if (parts.length !== len) return err(len + T(" nombres séparés par des virgules"));
         value = parts.map(Number);
-        if (value.some((v) => !isFinite(v))) return err("nombres attendus");
+        if (value.some((v) => !isFinite(v))) return err(T("nombres attendus"));
         break;
       }
       case "arr": {
         const parts = String(raw).split(",").map((s) => s.trim()).filter((s) => s !== "");
         value = p.key === "values" ? parts.map(Number) : parts;
-        if (p.key === "values" && value.some((v) => !isFinite(v))) return err("nombres attendus");
+        if (p.key === "values" && value.some((v) => !isFinite(v))) return err(T("nombres attendus"));
         break;
       }
       case "code":
         value = String(raw);
         try { if (value.trim()) new Function("data", value); }
-        catch (e) { return err("code JavaScript invalide : " + e.message); }
+        catch (e) { return err(T("code JavaScript invalide : ") + e.message); }
         break;
       default:
         value = raw === "" ? undefined : String(raw);
@@ -550,7 +551,7 @@
   }
 
   function insertAt(node, where) {
-    if (!where) return toast("Aucun emplacement pour cet élément", true);
+    if (!where) return toast(T("Aucun emplacement pour cet élément"), true);
     commit(() => {
       where.parent.children = where.parent.children || [];
       where.parent.children.splice(where.index, 0, node);
@@ -569,20 +570,20 @@
 
   function copySelected() {
     const sel = selectedNode();
-    if (!sel) return toast("Sélectionnez un élément à copier", true);
+    if (!sel) return toast(T("Sélectionnez un élément à copier"), true);
     clipboard = JSON.parse(JSON.stringify(sel));
-    toast("Copié : " + displayName(sel));
+    toast(T("Copié : ") + displayName(sel));
   }
 
   function pasteHere(drop) {
-    if (!clipboard) return toast("Rien à coller : utilisez Copy d'abord", true);
+    if (!clipboard) return toast(T("Rien à coller : utilisez Copy d'abord"), true);
     const node = P.cloneWithNewIds(JSON.parse(JSON.stringify(clipboard)));
     insertAt(node, placement(node.type, drop || null));
   }
 
   function duplicateSelected() {
     const sel = selectedNode();
-    if (!sel) return toast("Sélectionnez un élément à dupliquer", true);
+    if (!sel) return toast(T("Sélectionnez un élément à dupliquer"), true);
     const copy = P.cloneWithNewIds(JSON.parse(JSON.stringify(sel)));
     const loc = P.findParent(project.root, sel.id);
     if (!loc) return;
@@ -594,7 +595,7 @@
     if (!sel) return;
     const count = countNodes(sel) - 1;
     const label = displayName(sel);
-    if (count > 0 && !window.confirm("Supprimer « " + label + " » et ses " + count + " élément(s) enfant(s) ?")) return;
+    if (count > 0 && !window.confirm(T("Supprimer « ") + label + T(" » et ses ") + count + T(" élément(s) enfant(s) ?"))) return;
     if (sel.type === "Window" && pages().length === 1 && !window.confirm("C'est le seul menu du projet. Le supprimer ?")) return;
     commit(() => { P.removeNode(project.root, sel.id); });
     selectedId = null;
@@ -674,34 +675,34 @@
     const needle = q.trim().toLowerCase();
     CATEGORIES.forEach((cat) => {
       const types = Object.keys(WIDGETS).filter((t) => WIDGETS[t].category === cat.id && (!needle
-        || t.toLowerCase().includes(needle) || WIDGETS[t].label.toLowerCase().includes(needle)
+        || t.toLowerCase().includes(needle) || WIDGETS[t].label.toLowerCase().includes(needle) || T(WIDGETS[t].label).toLowerCase().includes(needle)
         || (DESCRIPTIONS[t] || "").toLowerCase().includes(needle)));
       if (!types.length) return;
-      list.appendChild(el("div", "add-cat", cat.label));
+      list.appendChild(el("div", "add-cat", T(cat.label)));
       types.forEach((t) => {
         const b = el("button", "add-item");
         b.appendChild(el("span", "add-icon", WIDGETS[t].icon || "▫️"));
-        b.appendChild(el("span", null, WIDGETS[t].label));
+        b.appendChild(el("span", null, T(WIDGETS[t].label)));
         b.onmouseenter = () => peek(t);
         b.onfocus = () => peek(t);
         b.onclick = () => addElement(t);
         list.appendChild(b);
       });
     });
-    if (!list.children.length) list.appendChild(el("div", "muted", "Aucun élément ne correspond."));
+    if (!list.children.length) list.appendChild(el("div", "muted", T("Aucun élément ne correspond.")));
     peek(null);
   }
 
   function peek(type) {
     const box = $("addPeek");
     box.innerHTML = "";
-    if (!type) { box.appendChild(el("span", "muted", "Survolez un élément pour voir sa description.")); return; }
+    if (!type) { box.appendChild(el("span", "muted", T("Survolez un élément pour voir sa description."))); return; }
     const meta = WIDGETS[type];
     box.appendChild(el("div", "peek-icon", meta.icon || "▫️"));
-    box.appendChild(el("b", null, meta.label));
+    box.appendChild(el("b", null, T(meta.label)));
     box.appendChild(el("span", "muted", type));
-    box.appendChild(el("p", null, DESCRIPTIONS[type] || ""));
-    const sample = el("div", "peek-sample", DEFAULT_SAMPLE[type] || meta.label);
+    box.appendChild(el("p", null, T(DESCRIPTIONS[type] || "")));
+    const sample = el("div", "peek-sample", T(DEFAULT_SAMPLE[type] || meta.label));
     box.appendChild(sample);
   }
 
@@ -854,7 +855,7 @@
 
   // Element drag: a left press on an element, moved more than 5px.
   function startDrag(e) {
-    if (e.target.closest && e.target.closest("#gizmo, #toolbar, #inspector, #ctxMenu, #addDlg, #codeDlg, #dlDrop")) return;
+    if (e.target.closest && e.target.closest("#gizmo, #toolbar, #inspector, #ctxMenu, #addDlg, #codeDlg, #dlDrop, #settingsDlg")) return;
     if (!$("screen").contains(e.target)) return;
     const id = nodeIdAt(e.target);
     const node = id && find(id);
@@ -880,10 +881,10 @@
     ghost.style.left = e.clientX + 14 + "px";
     ghost.style.top = e.clientY + 14 + "px";
     markTarget(target);
-    const label = !target ? "" : target.kind === "page" ? "→ menu « " + displayName(pages().find((c) => c.id === target.id)) + " »"
-      : target.kind === "inside" ? "→ dans « " + displayName(find(target.id)) + " »"
-      : target.kind === "before" ? "↑ avant « " + displayName(find(target.id)) + " »"
-      : "↓ après « " + displayName(find(target.id)) + " »";
+    const label = !target ? "" : target.kind === "page" ? T("→ menu « ") + displayName(pages().find((c) => c.id === target.id)) + " »"
+      : target.kind === "inside" ? T("→ dans « ") + displayName(find(target.id)) + " »"
+      : target.kind === "before" ? T("↑ avant « ") + displayName(find(target.id)) + " »"
+      : T("↓ après « ") + displayName(find(target.id)) + " »";
     ghost.textContent = displayName(find(drag.id)) + (label ? "  " + label : "");
   }
 
@@ -910,7 +911,7 @@
     markTarget(null);
     if (!d.active) return;            // a plain click: the click handler selects
     swallowClick = true;              // the click after a drag must not select
-    if (d.target && !applyDrop(d.id, d.target)) toast("Déplacement impossible ici", true);
+    if (d.target && !applyDrop(d.id, d.target)) toast(T("Déplacement impossible ici"), true);
   }
 
   // ---- gizmo: move and resize the selected Window / Child -----------
@@ -1035,7 +1036,7 @@
   // long press + tap with another finger leaves the preview (the chord).
   const LONG_PRESS_MS = 500;
   const TOUCH_MOVE_PX = 10;
-  const TOUCH_UI = "#ctxMenu, #toolbar, #inspector, #addDlg, #codeDlg, #pageDrop, #dlDrop";
+  const TOUCH_UI = "#ctxMenu, #toolbar, #inspector, #addDlg, #codeDlg, #pageDrop, #dlDrop, #settingsDlg";
   let touch = null;                 // the finger being tracked
   let twoFingerExitUntil = 0;       // after a two-finger exit, the lifting fingers must not click
   let chordTouch = null;            // identifier of the second finger used for the chord
@@ -1216,11 +1217,11 @@
   function downloadFile(kind) {
     if (kind === "json") {
       download(safeName() + ".json", JSON.stringify(project, null, 2), "application/json");
-      return toast("Projet téléchargé");
+      return toast(T("Projet téléchargé"));
     }
     if (kind === "js") {
       download(safeName() + ".js", CG.generate(project), "text/javascript");
-      return toast("Script téléchargé");
+      return toast(T("Script téléchargé"));
     }
     const lib = { imgui: "imgui.js", imguitree: "imguitree.js" }[kind];
     if (!lib) return;
@@ -1230,7 +1231,7 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    toast(lib + " téléchargé");
+    toast(lib + T(" téléchargé"));
   }
 
   function bindDownloadDrop() {
@@ -1248,7 +1249,7 @@
   }
 
   function newProjectAction() {
-    if (countNodes(project.root) > 2 && !window.confirm("Créer un nouveau projet ? Le projet actuel restera annulable avec Ctrl+Z.")) return;
+    if (countNodes(project.root) > 2 && !window.confirm(T("Créer un nouveau projet ? Le projet actuel restera annulable avec Ctrl+Z."))) return;
     commit(() => { project = newProject(); pageId = null; selectedId = null; inspectorOpen = false; PV.reset(); });
     ensurePage();
   }
@@ -1268,8 +1269,8 @@
         inspectorOpen = false;
         PV.reset();
       });
-      toast("Projet ouvert : " + file.name);
-    }).catch((err) => toast("Fichier invalide : " + err.message, true));
+      toast(T("Projet ouvert : ") + file.name);
+    }).catch((err) => toast(T("Fichier invalide : ") + err.message, true));
   }
 
   function openCode() {
@@ -1280,7 +1281,7 @@
 
   function copyCode() {
     const text = CG.generate(project);
-    const done = () => toast("Code copié");
+    const done = () => toast(T("Code copié"));
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
     } else fallbackCopy(text, done);
@@ -1290,7 +1291,7 @@
     ta.value = text;
     document.body.appendChild(ta);
     ta.select();
-    try { document.execCommand("copy"); done(); } catch (e) { toast("Copie impossible", true); }
+    try { document.execCommand("copy"); done(); } catch (e) { toast(T("Copie impossible"), true); }
     ta.remove();
   }
 
@@ -1380,6 +1381,7 @@
     $("codeClose").onclick = closeCode;
     $("btnCopy").onclick = copyCode;
     bindDownloadDrop();
+    bindSettings();
     $("addClose").onclick = closeAdd;
     $("addSearch").oninput = (e) => renderAddList(e.target.value);
     $("addDlg").addEventListener("mousedown", (e) => { if (e.target.id === "addDlg") closeAdd(); });
@@ -1390,6 +1392,7 @@
       const af = document.activeElement;
       const typing = !!af && (af.tagName === "TEXTAREA" || (af.tagName === "INPUT" && /^(text|number|search|email|url|password|tel|)$/.test(af.type)));
       if (e.key === "Escape") {
+        if (!$("settingsDlg").classList.contains("hidden")) return closeSettings();
         if (!$("addDlg").classList.contains("hidden")) return closeAdd();
         if (!$("codeDlg").classList.contains("hidden")) return closeCode();
         if (menuOpen) return closeMenu();
@@ -1414,17 +1417,45 @@
     });
   }
 
+  // ---- settings (gear, top-left): language -----------------------
+  function openSettings() { syncLangButtons(); $("settingsDlg").classList.remove("hidden"); }
+  function closeSettings() { releaseFocus($("settingsDlg")); $("settingsDlg").classList.add("hidden"); }
+  function syncLangButtons() {
+    const cur = window.BUI_I18N.getLanguage();
+    document.querySelectorAll("#langSeg [data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === cur));
+  }
+  function bindSettings() {
+    $("btnSettings").onclick = openSettings;
+    $("settingsClose").onclick = closeSettings;
+    $("settingsDlg").addEventListener("mousedown", (e) => { if (e.target.id === "settingsDlg") closeSettings(); });
+    document.querySelectorAll("#langSeg [data-lang]").forEach((b) => {
+      b.onclick = () => { window.BUI_I18N.setLanguage(b.dataset.lang); syncLangButtons(); };
+    });
+    window.BUI_I18N.onChange(refreshLanguage);
+  }
+  // Static text is translated by BUI_I18N.apply; the dynamic parts are rebuilt here.
+  function refreshLanguage() {
+    closeMenu();
+    inspShownId = null;
+    render();
+    if (!$("addDlg").classList.contains("hidden")) renderAddList($("addSearch").value);
+    $("inspResize").title = T("Glisser pour redimensionner ; vers la droite pour masquer");
+    $("inspector").setAttribute("aria-label", T("Propriétés"));
+    $("pageBtn").title = T("Menus : cliquer pour voir les autres");
+  }
+
   // ---- boot -------------------------------------------------------
   function boot() {
     project = loadProject();
     ensurePage();
+    window.BUI_I18N.apply(document.body);
     bindEvents();
     bindTouch();
     bindPageDrop();
     bindSideResize();
     loadSide();
     bindGizmo();
-    render();
+    refreshLanguage();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
