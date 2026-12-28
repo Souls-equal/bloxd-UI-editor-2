@@ -368,6 +368,7 @@
           input.appendChild(op);
         });
         input.value = cur === undefined || cur === null ? "" : String(cur);
+        input.oninput = () => setField(node.id, p, input.value, true);
         input.onchange = () => setField(node.id, p, input.value);
         break;
       case "code":
@@ -375,6 +376,7 @@
         input.rows = 3;
         input.value = cur || "";
         input.placeholder = p.placeholder || "";
+        input.oninput = () => setField(node.id, p, input.value, true);
         input.onchange = () => setField(node.id, p, input.value);
         break;
       case "color3":
@@ -384,11 +386,13 @@
         pick.type = "color";
         const c = Array.isArray(cur) ? cur : [255, 255, 255, 1];
         pick.value = hexOf(c);
-        pick.onchange = () => {
+        const pickValue = () => {
           const rgb = rgbOf(pick.value);
           const a = p.kind === "color4" ? (Array.isArray(cur) ? cur[3] : 1) : null;
-          setField(node.id, p, a === null ? rgb : rgb.concat([a]));
+          return a === null ? rgb : rgb.concat([a]);
         };
+        pick.oninput = () => setField(node.id, p, pickValue(), true);
+        pick.onchange = () => setField(node.id, p, pickValue());
         input.appendChild(pick);
         if (p.kind === "color4") {
           const alpha = el("input");
@@ -396,10 +400,9 @@
           alpha.min = 0; alpha.max = 1; alpha.step = 0.05;
           alpha.value = Array.isArray(cur) ? cur[3] : 1;
           alpha.title = "Opacité 0 à 1";
-          alpha.onchange = () => {
-            const rgb = Array.isArray(cur) ? cur.slice(0, 3) : [255, 255, 255];
-            setField(node.id, p, rgb.concat([Number(alpha.value)]));
-          };
+          const alphaValue = () => (Array.isArray(cur) ? cur.slice(0, 3) : [255, 255, 255]).concat([Number(alpha.value)]);
+          alpha.oninput = () => setField(node.id, p, alphaValue(), true);
+          alpha.onchange = () => setField(node.id, p, alphaValue());
           input.appendChild(alpha);
         }
         break;
@@ -412,6 +415,7 @@
         input.type = "text";
         input.value = Array.isArray(cur) ? cur.join(", ") : "";
         input.placeholder = p.kind === "arr" ? "a, b, c" : "x, y";
+        input.oninput = () => setField(node.id, p, input.value, true);
         input.onchange = () => setField(node.id, p, input.value);
         break;
       case "num":
@@ -419,6 +423,7 @@
         input.type = "number";
         input.step = "any";
         input.value = cur === undefined || cur === null ? "" : cur;
+        input.oninput = () => setField(node.id, p, input.value, true);
         input.onchange = () => setField(node.id, p, input.value);
         break;
       default:
@@ -426,6 +431,7 @@
         input.type = "text";
         input.value = cur === undefined || cur === null ? "" : String(cur);
         input.placeholder = p.placeholder || "";
+        input.oninput = () => setField(node.id, p, input.value, true);
         input.onchange = () => setField(node.id, p, input.value);
     }
     wrap.appendChild(input);
@@ -434,11 +440,28 @@
   }
 
   // Parse the raw input, validate, then commit as one undoable step.
-  function setField(nodeId, p, raw) {
+  // A text field being typed in: { key, before } (JSON of the project before the first keystroke).
+  let fieldSession = null;
+  function endFieldSession(key) {
+    if (!fieldSession || fieldSession.key !== key) return;
+    const before = fieldSession.before;
+    fieldSession = null;
+    if (JSON.stringify(project) !== before) {
+      history.record(before, null);
+      save();
+      // Only the undo buttons: rebuilding the form here would drop the focus of the next field.
+      $("undo").disabled = !history.canUndo;
+      $("redo").disabled = !history.canRedo;
+    }
+  }
+
+  // live: applied as the user types (the preview follows); the final change makes the undo step.
+  function setField(nodeId, p, raw, live) {
     const node = find(nodeId);
     if (!node) return;
     let value;
-    const err = (msg) => { toast(p.label + " : " + msg, true); render(); };
+    const key = nodeId + ":" + p.key;
+    const err = (msg) => { if (live) return; toast(p.label + " : " + msg, true); render(); };
     switch (p.kind) {
       case "bool": value = !!raw; break;
       case "num": {
@@ -471,13 +494,23 @@
         value = raw === "" ? undefined : String(raw);
     }
     const current = getProp(node.props, p.key);
-    if (JSON.stringify(current) === JSON.stringify(value)) return;
+    if (JSON.stringify(current) === JSON.stringify(value)) { if (!live) endFieldSession(key); return; }
     fieldEditing = true;
     try {
-      commit(() => {
-        const n = find(nodeId);
-        setProp(n.props, p.key, value);
-      }, nodeId + ":" + p.key);
+      if (live) {
+        if (!fieldSession || fieldSession.key !== key) fieldSession = { key, before: JSON.stringify(project) };
+        setProp(find(nodeId).props, p.key, value);
+        afterChange();
+      } else if (fieldSession && fieldSession.key === key) {
+        setProp(find(nodeId).props, p.key, value);
+        endFieldSession(key);
+        afterChange();
+      } else {
+        commit(() => {
+          const n = find(nodeId);
+          setProp(n.props, p.key, value);
+        }, key);
+      }
     } finally { fieldEditing = false; }
   }
 
@@ -1213,7 +1246,9 @@
     $("codeDlg").addEventListener("mousedown", (e) => { if (e.target.id === "codeDlg") closeCode(); });
 
     window.addEventListener("keydown", (e) => {
-      const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement && document.activeElement.tagName);
+      // Typing = a text field has the focus (checkboxes, colours, buttons and selects do not block shortcuts).
+      const af = document.activeElement;
+      const typing = !!af && (af.tagName === "TEXTAREA" || (af.tagName === "INPUT" && /^(text|number|search|email|url|password|tel|)$/.test(af.type)));
       if (e.key === "Escape") {
         if (!$("addDlg").classList.contains("hidden")) return closeAdd();
         if (!$("codeDlg").classList.contains("hidden")) return closeCode();
@@ -1230,7 +1265,7 @@
       if (mod && (e.key === "c" || e.key === "C") && selectedNode()) { e.preventDefault(); return copySelected(); }
       if (mod && (e.key === "v" || e.key === "V") && clipboard) { e.preventDefault(); return pasteHere(); }
       if (mod && (e.key === "d" || e.key === "D") && selectedNode()) { e.preventDefault(); return duplicateSelected(); }
-      if ((e.key === "Delete") && selectedNode()) { e.preventDefault(); return deleteSelected(); }
+      if ((e.key === "Delete" || e.key === "Backspace") && selectedNode()) { e.preventDefault(); return deleteSelected(); }
     });
 
     let resizeTimer = null;
