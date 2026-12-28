@@ -178,7 +178,8 @@ details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; paddin
 .bui-group { display: flex; flex-direction: column; gap: 6px; }
 .bui-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .bui-indent { display: flex; flex-direction: column; gap: 6px; }
-.bui-disabled.is-off { opacity: .45; pointer-events: none; }
+.bui-disabled.is-off { opacity: .45; }
+#stage.is-preview .bui-disabled.is-off { pointer-events: none; } /* design mode: children stay selectable */
 .bui-itemwidth { display: flex; flex-direction: column; gap: 6px; }
 .bui-txt { line-height: 1.4; }
 .bui-dim { color: #7c849a; }
@@ -217,6 +218,8 @@ details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; paddin
 .bui-tab-bar { display: flex; background: #23262f; }
 .bui-tab-btn { flex: 1; background: transparent; border: none; border-right: 1px solid #3a3f4c; color: var(--muted); padding: 7px; cursor: pointer; font-size: 12px; }
 .bui-tab-btn.is-active { background: #2b2f3a; color: var(--text); }
+/* Design mode: a tooltip has no place of its own; its content is framed. */
+.bui-tip-design { border: 1px dashed var(--muted); border-radius: 4px; padding: 4px 6px; margin: 2px 0; }
 .bui-tab-panel { padding: 10px; display: flex; flex-direction: column; gap: 6px; }
 .bui-menubar { display: flex; gap: 14px; background: #23262f; padding: 5px 10px; border-radius: 5px; font-size: 12px; color: #aab2c4; }
 .bui-empty { color: var(--muted); text-align: center; padding: 40px; }
