@@ -537,6 +537,7 @@
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
     svg.setAttribute("class", "bui-plot");
+    svg.setAttribute("preserveAspectRatio", "none"); // the chart fills its box, as in Bloxd
     const max = Math.max(1, ...values.map(Number));
     const n = values.length || 1;
     if (bars) {
@@ -547,7 +548,7 @@
         rect.setAttribute("y", h - (Number(v) / max) * h);
         rect.setAttribute("width", bw - 2);
         rect.setAttribute("height", (Number(v) / max) * h);
-        rect.setAttribute("fill", "#4a9eff");
+        rect.setAttribute("fill", "#3e7cca");
         svg.appendChild(rect);
       });
     } else {
@@ -560,7 +561,12 @@
       poly.setAttribute("stroke-width", "2");
       svg.appendChild(poly);
     }
-    mount.appendChild(svg);
+    // Bloxd draws the label beside the chart, on the same row.
+    const row = el("div", "bui-plot-row");
+    row.appendChild(svg);
+    const lbl = labelOf(node);
+    if (lbl) row.appendChild(el("span", "bui-plot-label", lbl));
+    mount.appendChild(row);
   }
 
   // ---- color helpers ----------------------------------------------
