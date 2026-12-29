@@ -4,7 +4,7 @@
  *   right click            context menu (Preview, Add element, Copy, Paste, Duplicate)
  *   left click on element  properties sidebar (on the right)
  *   right + left click     leave Preview mode
- * Each top-level Window is a menu (page). Buttons can open another page.
+ * Each top-level Menu is a page: it shows its Windows together. Buttons can open another page.
  */
 (function () {
   const { WIDGETS, CATEGORIES, DESCRIPTIONS, createNode, getProp, setProp } = window.BUI_WIDGETS;
@@ -32,7 +32,7 @@
   let project = null;
   const history = new P.History(100, 600);
   let mode = "edit";          // "edit" | "preview"
-  let pageId = null;          // id of the top-level Window shown
+  let pageId = null;          // id of the top-level Menu shown
   let selectedId = null;      // node highlighted / edited
   let inspectorOpen = false;  // sidebar visible (left-click)
   let clipboard = null;       // copied node (JSON snapshot)
@@ -56,7 +56,7 @@
     const p = { version: P.SCHEMA_VERSION, name: T("Mon interface Bloxd"), gui: P.defaultGui(), root: { type: "Root", children: [] } };
     const w = createNode("Window");
     w.props.title = T("Menu principal");
-    p.root.children.push(w);
+    p.root.children.push(newMenu(T("Menu principal"), [w]));
     return p;
   }
 
@@ -77,6 +77,15 @@
   }
 
   const pages = () => project.root.children;
+  // A new menu (page) with its windows; by default one window.
+  function newMenu(title, children) {
+    const m = createNode("Menu");
+    m.props.title = title;
+    m.children = children || [createNode("Window")];
+    return m;
+  }
+  const curMenu = () => pages().find((c) => c.id === pageId) || pages()[0] || null;
+  const lastWindow = (menu) => (menu.children || []).filter((c) => c.type === "Window").pop() || null;
   const find = (id) => P.findNode(project.root, id);
   const selectedNode = () => (selectedId ? find(selectedId) : null);
   // Top-level ancestor (the page) of a node.
@@ -91,7 +100,7 @@
   };
 
   function ensurePage() {
-    if (!pages().length) project.root.children.push(createNode("Window"));
+    if (!pages().length) project.root.children.push(newMenu(T("Menu principal")));
     if (!pages().some((c) => c.id === pageId)) pageId = pages()[0].id;
     if (selectedId && !find(selectedId)) { selectedId = null; inspectorOpen = false; }
   }
@@ -236,7 +245,7 @@
     if (!page) { screen.innerHTML = ""; return; }
     // The runtime page is chosen from data.page; keep the preview in sync.
     PV.getData().page = pageId;
-    PV.render(screen, { type: "Root", children: [page] }, false, {
+    PV.render(screen, { type: "Root", children: page.children }, false, {
       unit: unitPx(),
       selectedId: mode === "edit" ? selectedId : null,
       onSelect: mode === "edit" ? onSelect : null,
@@ -275,6 +284,22 @@
       bar.appendChild(b);
     });
     if (!bar.children.length) bar.appendChild(el("div", "muted", T("Aucun autre menu.")));
+    const add = el("button", "page-chip page-add", "+ " + T("Nouveau menu"));
+    add.title = T("Créer un nouveau menu");
+    add.onclick = newMenuAction;
+    bar.appendChild(add);
+  }
+
+  // Asks for the name of a new menu, then shows it (its window is created with it).
+  function newMenuAction() {
+    $("pageDrop").classList.remove("open");
+    const def = T("Menu") + " " + (pages().length + 1);
+    const name = window.prompt(T("Nom du menu"), def);
+    if (name === null) return;
+    const menu = newMenu(name.trim() || def);
+    commit(() => { project.root.children.push(menu); });
+    pageId = menu.id; selectedId = null; inspectorOpen = false;
+    render();
   }
 
   function bindPageDrop() {
@@ -655,17 +680,40 @@
   // outside of it (a container is never filled by its own menu). Right
   // clicking a menu's background adds to the end of that menu.
   function placement(type, drop) {
-    if (type === "Window") return { parent: project.root, index: pages().length };
-    if (drop) return drop;
     const anchor = menuAnchor ? find(menuAnchor) : null;
+    if (type === "Window") {
+      // A window is never inside another window: it goes into the menu, after the window it is added next to.
+      if (drop) {
+        if (drop.parent.type === "Menu") return drop;
+        const m = pageOf(drop.parent.id);
+        if (m) return drop.parent.type === "Window"
+          ? { parent: m, index: m.children.indexOf(drop.parent) + 1 }
+          : { parent: m, index: m.children.length };
+      }
+      const menu = anchor ? pageOf(anchor.id) : curMenu();
+      if (!menu) return null;
+      if (anchor && anchor.type === "Window" && menu.children.indexOf(anchor) >= 0) {
+        return { parent: menu, index: menu.children.indexOf(anchor) + 1 };
+      }
+      return { parent: menu, index: menu.children.length };
+    }
+    // Elements: at the menu level they go into the menu's last window.
+    if (drop) return drop.parent.type === "Menu" ? menuDest(drop.parent, type) : drop;
     if (anchor && anchor.type !== "Window") {
       const loc = P.findParent(project.root, anchor.id);
       if (loc) return { parent: loc.parent, index: loc.index + 1 };
     }
     if (anchor && anchor.type === "Window") return { parent: anchor, index: anchor.children.length };
-    const pg = pages().find((c) => c.id === pageId);
-    if (!pg) return null;
-    return { parent: pg, index: pg.children.length };
+    const menu = curMenu();
+    return menu ? menuDest(menu, type) : null;
+  }
+
+  // Where an element goes in a menu: a window goes at the end of the menu; other elements go
+  // into its last window (or into the menu itself when it has no window).
+  function menuDest(menu, type) {
+    if (type === "Window") return { parent: menu, index: menu.children.length };
+    const w = lastWindow(menu);
+    return w ? { parent: w, index: w.children.length } : { parent: menu, index: menu.children.length };
   }
 
   function insertAt(node, where) {
@@ -676,7 +724,7 @@
     });
     selectedId = node.id;
     inspectorOpen = true;
-    if (node.type === "Window") pageId = node.id;
+    if (node.type === "Window") { const m = pageOf(node.id); if (m) pageId = m.id; }
     render();
   }
 
@@ -709,12 +757,15 @@
   }
 
   function deleteSelected() {
-    const sel = selectedNode();
-    if (!sel) return;
+    const picked = selectedNode();
+    if (!picked) return;
+    // The last window of a menu takes its menu with it.
+    const menu = picked.type === "Window" ? pageOf(picked.id) : null;
+    const sel = menu && menu.children.length === 1 ? menu : picked;
     const count = countNodes(sel) - 1;
     const label = displayName(sel);
     if (count > 0 && !window.confirm(T("Supprimer « ") + label + T(" » et ses ") + count + T(" élément(s) enfant(s) ?"))) return;
-    if (sel.type === "Window" && pages().length === 1 && !window.confirm(T("C'est le seul menu du projet. Le supprimer ?"))) return;
+    if (sel.type === "Menu" && pages().length === 1 && !window.confirm(T("C'est le seul menu du projet. Le supprimer ?"))) return;
     commit(() => { P.removeNode(project.root, sel.id); });
     selectedId = null;
     inspectorOpen = false;
@@ -950,12 +1001,13 @@
       if (!pg) return false;
       commit(() => {
         const moved = detach(dragId);
-        pg.children.push(moved);
+        const d = menuDest(pg, moved.type);
+        d.parent.children.splice(d.index, 0, moved);
       });
       pageId = target.id;
     } else if (target.kind === "before" || target.kind === "after") {
       const loc = P.findParent(project.root, target.id);
-      if (!loc || loc.parent === project.root) return false;     // not inside a menu
+      if (!loc || loc.parent === project.root || loc.parent.type === "Menu") return false;     // not inside a window
       if (loc.parent.type === "TabBar") return false;
       if (!commit(() => P.moveNode(project.root, dragId, target.id, target.kind))) return false;
     } else if (target.kind === "inside") {

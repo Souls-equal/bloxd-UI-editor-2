@@ -40,6 +40,15 @@ const P_STATE   = { key: "state", label: "Variable d'état", kind: "str",
   placeholder: "ex: vitesse", hint: "Nom dans l'état data[]. Vide = valeur fixe." };
 
 const WIDGETS = {
+  /* ---------------- Menus ---------------- */
+  // A menu holds one or more Windows shown together. It is created with the "+" of the menu list,
+  // so its category is not in CATEGORIES (it is not offered by "Add element").
+  Menu: {
+    category: "menus", label: "Menu", icon: "📑", container: true,
+    defaultProps: { title: "Menu" },
+    props: [{ key: "title", label: "Nom", kind: "str" }],
+  },
+
   /* ---------------- Containers ---------------- */
   Window: {
     category: "containers", label: "Fenêtre", icon: "🪟", container: true,

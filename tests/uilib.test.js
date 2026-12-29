@@ -189,6 +189,19 @@ test("several top-level windows become pages, the first one opens with /ui", asy
   assert.ok(code.includes(`uiLib.open(playerId, ${JSON.stringify(a.id)})`));
 });
 
+test("several windows of one menu are drawn on the same page", async () => {
+  const a = win("A", [node("Text", { text: "a" })], [-1, 0], [2, 1]);
+  const b = win("B", [node("Text", { text: "b" })], [1, 0], [2, 1]);
+  const menu = P.normalize({ name: "M", root: { type: "Root", children: [] } });
+  menu.root.children.push(W.createNode("Menu"));
+  menu.root.children[0].children.push(a, b);
+  menu.root.children[0].props.title = "Menu";
+  const { pages } = await load(menu);
+  assert.deepEqual(Object.keys(pages), [menu.root.children[0].id]);
+  const texts_ = texts(draw(pages, menu.root.children[0].id));
+  assert.ok(texts_.includes("a") && texts_.includes("b"), "both windows are drawn");
+});
+
 test("widgets uiLib cannot show are listed in the script header", () => {
   const code = C.generate(project([win("W", [node("StyleColor", {}, [node("Text", { text: "t" })]), node("Tooltip", { text: "x" })])]));
   assert.match(code, /Non pris en charge par uiLib/);
@@ -196,7 +209,7 @@ test("widgets uiLib cannot show are listed in the script header", () => {
 });
 
 test("every editor widget draws without error", async () => {
-  const types = Object.keys(W.WIDGETS).filter((t) => t !== "Window" && t !== "Root");
+  const types = Object.keys(W.WIDGETS).filter((t) => t !== "Window" && t !== "Menu" && t !== "Root");
   const kids = types.map((t) => {
     const n = W.createNode(t);
     if (W.WIDGETS[t].container) n.children.push(node("Text", { text: "in " + t }));
