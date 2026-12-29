@@ -313,7 +313,8 @@
  "→ menu « ": "→ menu « ",
  "↓ après « ": "↓ after « "
 };
-  const KEY = "bui_lang";
+  // New key: an older "fr" choice stored under "bui_lang" is ignored, so everyone starts in English.
+  const KEY = "bui_lang_v2";
   const SKIP = "#screen, #pageBtn, #pageBar, #inspector, #ctxMenu, #addList, #addPeek, #codeOut, #toast, #dragGhost, script, style";
   // English by default; French only if the user chose it earlier (stored in KEY).
   let lang = "en";
