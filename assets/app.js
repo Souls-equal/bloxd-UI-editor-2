@@ -148,7 +148,35 @@
     const badge = $("zoomBadge");
     badge.classList.toggle("hidden", view.z === 1 && !view.tx && !view.ty);
     badge.textContent = Math.round(view.z * 100) + " %";
+    updateSceneHelpers();
     renderGizmo();
+  }
+
+  // ---- Settings > Display: background grid and scene frame -------
+  const VIEW_OPTS_KEY = "bui_view_opts";
+  const SCENE_UNITS = [8, 5];   // the game screen (uiLib canvas 1600 x 1000 px) in editor units
+  let viewOpts = { grid: false, borders: false };
+  try { viewOpts = Object.assign(viewOpts, JSON.parse(localStorage.getItem(VIEW_OPTS_KEY) || "{}")); } catch (e) { /* default */ }
+  function saveViewOpts() {
+    try { localStorage.setItem(VIEW_OPTS_KEY, JSON.stringify(viewOpts)); } catch (e) { /* storage unavailable */ }
+  }
+  // The grid cell is one editor unit at the current zoom, and it moves with the pan.
+  // The frame shows only when the view is not the default one (zoomed or panned).
+  function updateSceneHelpers() {
+    const unit = unitPx();
+    const cell = unit * view.z;
+    const g = $("bgGrid");
+    g.classList.toggle("hidden", !viewOpts.grid);
+    g.style.backgroundSize = cell + "px " + cell + "px";
+    g.style.backgroundPosition = view.tx + "px " + view.ty + "px";
+    const f = $("sceneFrame");
+    const away = view.z !== 1 || !!view.tx || !!view.ty;
+    f.classList.toggle("hidden", !(viewOpts.borders && away));
+    const W = SCENE_UNITS[0] * unit, H = SCENE_UNITS[1] * unit;
+    Object.assign(f.style, {
+      left: "calc(50% - " + W / 2 + "px)", top: "calc(50% - " + H / 2 + "px)",
+      width: W + "px", height: H + "px",
+    });
   }
   // Scale by `factor` keeping the point (cx, cy) of the viewport fixed.
   function zoomAt(cx, cy, factor) {
@@ -242,7 +270,7 @@
 
     const screen = $("screen");
     const page = pages().find((c) => c.id === pageId);
-    if (!page) { screen.innerHTML = ""; return; }
+    if (!page) { screen.innerHTML = ""; screen.appendChild($("sceneFrame")); updateSceneHelpers(); return; }
     // The runtime page is chosen from data.page; keep the preview in sync.
     PV.getData().page = pageId;
     PV.render(screen, { type: "Root", children: page.children }, false, {
@@ -251,6 +279,9 @@
       onSelect: mode === "edit" ? onSelect : null,
       onAction: onAction,
     });
+    // Rendering empties the screen: the scene frame is put back in it, then placed.
+    screen.appendChild($("sceneFrame"));
+    updateSceneHelpers();
     renderInspector();
     renderGizmo(); // after the preview: it measures the rendered window
   }
@@ -1675,6 +1706,11 @@
     $("btnSettings").onclick = openSettings;
     $("settingsClose").onclick = closeSettings;
     $("themeReset").onclick = resetTheme;
+    for (const [id, key] of [["optGrid", "grid"], ["optBorders", "borders"]]) {
+      const box = $(id);
+      box.checked = !!viewOpts[key];
+      box.onchange = () => { viewOpts[key] = box.checked; saveViewOpts(); updateSceneHelpers(); };
+    }
     $("settingsDlg").addEventListener("mousedown", (e) => { if (e.target.id === "settingsDlg") closeSettings(); });
     document.querySelectorAll("#langSeg [data-lang]").forEach((b) => {
       b.onclick = () => { window.BUI_I18N.setLanguage(b.dataset.lang); syncLangButtons(); };

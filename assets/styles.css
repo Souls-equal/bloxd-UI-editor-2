@@ -380,3 +380,11 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 /* Window options: hidden (Visible off) is dimmed in the editor and absent in the preview. */
 #screen .bui-window.is-hidden { opacity: .35; }
 #stage.is-preview #screen .bui-window.is-hidden { display: none !important; }
+
+/* Scene helpers (Settings > Display). The grid sits under the screen and follows the view;
+   the scene frame is inside the screen, so it moves and zooms with the windows. */
+#bgGrid { position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background-image: linear-gradient(rgba(255, 255, 255, .16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .16) 1px, transparent 1px); }
+#sceneFrame { position: absolute; pointer-events: none; box-sizing: border-box;
+  border: 2px dashed rgba(255, 255, 255, .6); }
