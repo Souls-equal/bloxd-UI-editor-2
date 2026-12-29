@@ -60,8 +60,14 @@
     let loose = null;
     children.forEach((c) => {
       if (c.type === "Menu") { out.push(c); return; }
-      // The menu keeps the window id: links that open this menu (goto) stay valid.
-      if (c.type === "Window") { out.push(makeMenu(String((c.props && c.props.title) || "Menu"), [c], c.id)); return; }
+      // The menu keeps the window id (links that open this menu, goto, stay valid); the window
+      // gets a new one, since two nodes cannot share an id.
+      if (c.type === "Window") {
+        const menuId = c.id;
+        c.id = uid("window");
+        out.push(makeMenu(String((c.props && c.props.title) || "Menu"), [c], menuId));
+        return;
+      }
       if (!loose) { loose = makeMenu(T("Interface"), []); out.push(loose); }
       loose.children.push(c);
     });
@@ -103,6 +109,14 @@
       return out;
     };
     project.root.children = toMenus(input.root.children.map(fix));
+    // Every node needs its own id. Projects saved with a duplicate (a migrated menu and its
+    // window shared one id, so selecting the window selected the menu) are repaired here.
+    const seen = new Set();
+    walk(project.root, (n) => {
+      if (n === project.root) return;
+      if (seen.has(n.id)) n.id = uid(String(n.type || "n").toLowerCase());
+      seen.add(n.id);
+    });
     return project;
   }
 

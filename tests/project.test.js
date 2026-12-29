@@ -22,6 +22,8 @@ test("normalize accepts v1 project (no version, no flags) and upgrades it", () =
   assert.equal(p.root.children[0].id, "a");
   assert.equal(p.root.children[0].children[0].children.length, 1);
   assert.equal(p.root.children[0].children[0].children[0].children, undefined);
+  // The window has its own id, different from its menu's.
+  assert.notEqual(p.root.children[0].children[0].id, "a");
 });
 
 test("normalize rejects garbage", () => {
@@ -144,4 +146,14 @@ test("new Window gets nested default options", () => {
   const w = W.createNode("Window");
   assert.deepEqual(w.props.options.size, [2.42, 1.8]);
   assert.equal(w.props.options.collapsible, true);
+});
+
+test("a project saved with a duplicate id (menu and window sharing one) is repaired on load", () => {
+  const p = P.normalize({ root: { type: "Root", children: [
+    { id: "m1", type: "Menu", props: { title: "M" }, children: [{ id: "m1", type: "Window", props: { title: "W" }, children: [] }] },
+  ] } });
+  const ids = [];
+  P.walk(p.root, (n) => { if (n !== p.root) ids.push(n.id); });
+  assert.equal(new Set(ids).size, ids.length, "all ids are unique");
+  assert.equal(p.root.children[0].id, "m1", "the menu keeps its id");
 });
