@@ -251,6 +251,18 @@
     if (u) body.style.flex = "1 1 auto";
     (node.children || []).forEach((c) => renderNode(c, body, node.id));
     w.appendChild(body);
+    // Visible off: hidden in the preview, dimmed in the editor (it stays selectable there).
+    if (getProp(node.props, "show") === false) w.classList.add("is-hidden");
+    // Collapsible: in the preview, a click on the title bar folds the window to its title bar.
+    if (getProp(node.props, "options.collapsible") !== false) {
+      titleBar.style.cursor = "pointer";
+      titleBar.addEventListener("click", () => {
+        if (!document.getElementById("stage").classList.contains("is-preview")) return;
+        const folded = body.style.display !== "none";
+        body.style.display = folded ? "none" : "";
+        w.style.minHeight = folded ? "0" : (u ? (getProp(node.props, "options.size") || [2.42, 1.8])[1] * u + "px" : "");
+      });
+    }
     mount.appendChild(w);
   }
 

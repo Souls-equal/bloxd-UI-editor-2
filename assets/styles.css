@@ -416,3 +416,7 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 
 /* Close cross of a window (preview only; the game draws its own). */
 #screen .bui-win-close { margin-left: auto; padding: 0 6px; font-size: 1.2em; line-height: 1; pointer-events: none; }
+
+/* Window options: hidden (Visible off) is dimmed in the editor and absent in the preview. */
+#screen .bui-window.is-hidden { opacity: .35; }
+#stage.is-preview #screen .bui-window.is-hidden { display: none !important; }

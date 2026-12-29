@@ -124,3 +124,26 @@ test("opacity is an appearance option, with its default of 1", () => {
   assert.equal(P.groupOfProp(meta, p), "appearance");
   assert.equal(p.default, 1);
 });
+
+test("Visible off: the window is not drawn in the game", () => {
+  const w = { id: "w1", type: "Window", props: { title: "A", options: { pos: [0, 0], size: [3, 2] }, bgColor: "#112233", show: false }, children: [] };
+  const script = C.generate(P.normalize({ name: "Cache", root: { type: "Root", children: [w] } }));
+  assert.ok(!script.includes('"#112233"'), "no window body");
+});
+
+test("Collapsible: a click on the title bar folds the window (state key _c<id>)", () => {
+  const w = { id: "w1", type: "Window", props: { title: "A", options: { pos: [0, 0], size: [3, 2], collapsible: true }, children: [] }, children: [
+    { id: "b1", type: "Button", props: { label: "Go", onClick: "" } },
+  ] };
+  const script = C.generate(P.normalize({ name: "Repliable", root: { type: "Root", children: [w] } }));
+  assert.ok(script.includes("data._cw1 = !data._cw1"), "title click toggles");
+  assert.ok(script.includes("!data._cw1"), "body hidden when folded");
+});
+
+test("Draggable, resizable, disabled and hint are gone (no effect in the game)", () => {
+  assert.ok(!W.WIDGETS.Window.props.some((p) => p.key === "options.draggable" || p.key === "options.resizable"));
+  assert.ok(!W.WIDGETS.Disabled.props.some((p) => p.key === "disabled"));
+  assert.ok(!W.WIDGETS.InputText.props.some((p) => p.key === "hint"));
+  assert.ok(W.WIDGETS.Window.props.some((p) => p.key === "show"));
+  assert.ok(W.WIDGETS.Window.props.some((p) => p.key === "options.collapsible"));
+});

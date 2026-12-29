@@ -43,14 +43,12 @@ const WIDGETS = {
   /* ---------------- Containers ---------------- */
   Window: {
     category: "containers", label: "Fenêtre", icon: "🪟", container: true,
-    defaultProps: { title: "Mon interface", options: { size: [2.42, 1.8], pos: [0, 0], draggable: true, collapsible: true, resizable: true } },
+    defaultProps: { title: "Mon interface", options: { size: [2.42, 1.8], pos: [0, 0], collapsible: true } },
     props: [
       { key: "title", label: "Titre", kind: "str" },
       { key: "options.pos", label: "Position [x, y]", kind: "vec2", hint: "Centre de la fenêtre, origine au centre de l'écran (y vers le haut)" },
       { key: "options.size", label: "Taille [w, h]", kind: "vec2", hint: "En unités monde (ex: 2.42 x 1.8)" },
-      { key: "options.draggable", label: "Déplaçable", kind: "bool" },
-      { key: "options.collapsible", label: "Repliable", kind: "bool" },
-      { key: "options.resizable", label: "Redimensionnable", kind: "bool" },
+      { key: "options.collapsible", label: "Repliable", kind: "bool", default: true, hint: "Un clic sur la barre de titre replie la fenêtre dans le jeu" },
       { key: "closable", label: "Croix pour fermer", kind: "bool", default: true, hint: "Une croix × dans la barre de titre ferme la fenêtre dans le jeu" },
       { key: "show", label: "Visible", kind: "bool", default: true },
       P_ID,
@@ -84,9 +82,7 @@ const WIDGETS = {
   },
   Disabled: {
     category: "containers", label: "Désactivé", icon: "🚫", container: true,
-    defaultProps: { disabled: true }, props: [
-      { key: "disabled", label: "Grisé", kind: "bool", default: true },
-    ],
+    defaultProps: {}, props: [],
   },
   ItemWidth: {
     category: "containers", label: "Largeur items", icon: "↔️", container: true,
@@ -287,7 +283,6 @@ const WIDGETS = {
     category: "values", label: "Saisie texte", icon: "⌨️", container: false,
     defaultProps: { label: "Nom", value: "Joueur", hint: "Entrez du texte" }, valueKey: "value",
     props: [P_LABEL, { key: "value", label: "Texte", kind: "str", default: "" },
-      { key: "hint", label: "Indice", kind: "str" },
       P_STATE, P_ID],
   },
   InputInt: {

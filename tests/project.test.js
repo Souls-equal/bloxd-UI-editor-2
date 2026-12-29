@@ -98,7 +98,7 @@ test("groupOfProp classifies properties into the six inspector groups", () => {
   assert.equal(g(win, "options.pos"), "position");
   assert.equal(g(win, "options.size"), "position");
   assert.equal(g(win, "title"), "text");
-  assert.equal(g(win, "options.draggable"), "behavior");
+  assert.equal(g(win, "options.collapsible"), "behavior");
   assert.equal(g(btn, "onClick"), "behavior");
   assert.equal(g(sl, "min"), "behavior");
   const child = W.WIDGETS.Child;
@@ -139,5 +139,5 @@ test("v1 flat dotted prop keys are migrated to nested props", () => {
 test("new Window gets nested default options", () => {
   const w = W.createNode("Window");
   assert.deepEqual(w.props.options.size, [2.42, 1.8]);
-  assert.equal(w.props.options.draggable, true);
+  assert.equal(w.props.options.collapsible, true);
 });

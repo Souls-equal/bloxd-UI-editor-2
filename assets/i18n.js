@@ -194,6 +194,7 @@
  "Regroupe des éléments sans mise en forme": "Groups elements without styling",
  "Repliable": "Collapsible",
  "Croix pour fermer": "Close cross",
+ "Un clic sur la barre de titre replie la fenêtre dans le jeu": "A click on the title bar folds the window in the game",
  "Opacité du fond (0 = transparent)": "Background opacity (0 = transparent)",
  "0 : pas de fond, les boutons flottent. Entre 0 et 1 : le jeu affiche la couleur opaque.": "0: no background, buttons float. Between 0 and 1: the game shows the opaque colour.",
  "Transparence partielle : le jeu affiche la couleur opaque (uiLib ne gère que 0 ou 1).": "Partial transparency: the game shows the opaque colour (uiLib only supports 0 or 1).",
