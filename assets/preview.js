@@ -259,8 +259,15 @@
       titleBar.addEventListener("click", () => {
         if (!document.getElementById("stage").classList.contains("is-preview")) return;
         const folded = body.style.display !== "none";
+        // Like the game, the title bar stays where it is: the window hangs from its top edge
+        // (measured now), so folding or unfolding only moves what is below the title bar.
+        if (u && w.offsetParent) {
+          const top = w.getBoundingClientRect().top - w.offsetParent.getBoundingClientRect().top;
+          w.style.top = top + "px";
+          w.style.transform = "translate(-50%, 0)";
+        }
         body.style.display = folded ? "none" : "";
-        w.style.minHeight = folded ? "0" : (u ? (getProp(node.props, "options.size") || [2.42, 1.8])[1] * u + "px" : "");
+        w.style.minHeight = folded ? "0" : (u ? size[1] * u + "px" : "");
       });
     }
     mount.appendChild(w);
