@@ -442,6 +442,8 @@
     let input;
     switch (p.kind) {
       case "bool":
+        // The box goes before its label, on the same line (see .fld-check in styles.css).
+        wrap.classList.add("fld-check");
         input = el("input");
         input.type = "checkbox";
         input.checked = cur === undefined && p.default !== undefined ? !!p.default : !!cur;
