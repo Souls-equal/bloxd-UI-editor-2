@@ -188,18 +188,18 @@
     if (u) {
       // Bloxd positions windows around the screen centre, y pointing up.
       w.style.position = "absolute";
-      w.style.width = size[0] * u + "px";
+      // Minimum sizes: a window grows to hold its content, it never scrolls.
+      w.style.minWidth = size[0] * u + "px";
       w.style.left = "calc(50% + " + pos[0] * u + "px)";
       w.style.top = "calc(50% - " + pos[1] * u + "px)";
       w.style.transform = "translate(-50%, -50%)";
-      // Fixed height like ImGui windows: the body scrolls instead of growing.
-      w.style.height = size[1] * u + "px";
+      w.style.minHeight = size[1] * u + "px";
       w.style.display = "flex";
       w.style.flexDirection = "column";
     }
     w.appendChild(el("div", "bui-win-title", String(getProp(node.props, "title") ?? labelOf(node) ?? "Fenêtre")));
     const body = el("div", "bui-win-body");
-    if (u) { body.style.flex = "1 1 auto"; body.style.minHeight = "0"; body.style.overflow = "auto"; }
+    if (u) body.style.flex = "1 1 auto";
     (node.children || []).forEach((c) => renderNode(c, body, node.id));
     w.appendChild(body);
     mount.appendChild(w);
@@ -210,9 +210,8 @@
     const u = (currentOpts && currentOpts.unit) || 0;
     const size = getProp(node.props, "size");
     if (u && Array.isArray(size)) {
-      if (size[0] > 0) c.style.width = size[0] * u + "px";
-      c.style.height = size[1] * u + "px";
-      c.style.overflow = "auto";
+      if (size[0] > 0) c.style.minWidth = size[0] * u + "px";
+      c.style.minHeight = size[1] * u + "px";
     }
     const bg = getProp(node.props, "bg");
     if (bg) c.style.background = rgba(bg);
