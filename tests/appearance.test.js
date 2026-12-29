@@ -135,7 +135,8 @@ test("Collapsible: a click on the title bar folds the window (state key _c<id>)"
   const w = { id: "w1", type: "Window", props: { title: "A", options: { pos: [0, 0], size: [3, 2], collapsible: true }, children: [] }, children: [
     { id: "b1", type: "Button", props: { label: "Go", onClick: "" } },
   ] };
-  const script = C.generate(P.normalize({ name: "Repliable", root: { type: "Root", children: [w] } }));
+  const menu = { id: "m1", type: "Menu", props: { title: "M" }, children: [w] };
+  const script = C.generate(P.normalize({ name: "Repliable", root: { type: "Root", children: [menu] } }));
   assert.ok(script.includes("data._cw1 = !data._cw1"), "title click toggles");
   assert.ok(script.includes("!data._cw1"), "body hidden when folded");
 });
