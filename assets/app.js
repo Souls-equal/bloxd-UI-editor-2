@@ -53,9 +53,9 @@
 
   // ---- project helpers -------------------------------------------
   function newProject() {
-    const p = { version: P.SCHEMA_VERSION, name: "Mon interface Bloxd", gui: P.defaultGui(), root: { type: "Root", children: [] } };
+    const p = { version: P.SCHEMA_VERSION, name: T("Mon interface Bloxd"), gui: P.defaultGui(), root: { type: "Root", children: [] } };
     const w = createNode("Window");
-    w.props.title = "Menu principal";
+    w.props.title = T("Menu principal");
     p.root.children.push(w);
     return p;
   }
@@ -714,7 +714,7 @@
     const count = countNodes(sel) - 1;
     const label = displayName(sel);
     if (count > 0 && !window.confirm(T("Supprimer « ") + label + T(" » et ses ") + count + T(" élément(s) enfant(s) ?"))) return;
-    if (sel.type === "Window" && pages().length === 1 && !window.confirm("C'est le seul menu du projet. Le supprimer ?")) return;
+    if (sel.type === "Window" && pages().length === 1 && !window.confirm(T("C'est le seul menu du projet. Le supprimer ?"))) return;
     commit(() => { P.removeNode(project.root, sel.id); });
     selectedId = null;
     inspectorOpen = false;

@@ -406,12 +406,32 @@ function createNode(type) {
   if (meta.props.some(p => p.key === "state")) {
     props.state = "";
   }
+  // Default texts follow the interface language (only the defaults: a text typed later is kept as typed).
+  translateDefaults(props);
   return {
     id: uid(type.toLowerCase()),
     type,
     props,
     children: meta.container ? [] : undefined,
   };
+}
+
+// Replaces the French default texts of a new node by their translation (see i18n.js).
+function translateDefaults(value) {
+  const tr = (s) => (window.BUI_I18N ? window.BUI_I18N.T(s) : s);
+  if (Array.isArray(value)) {
+    value.forEach((v, i) => {
+      if (typeof v === "string") value[i] = tr(v);
+      else if (v && typeof v === "object") translateDefaults(v);
+    });
+  } else if (value && typeof value === "object") {
+    Object.keys(value).forEach((k) => {
+      const v = value[k];
+      if (typeof v === "string") value[k] = tr(v);
+      else if (v && typeof v === "object") translateDefaults(v);
+    });
+  }
+  return value;
 }
 
 function defaultForKind(kind) {
