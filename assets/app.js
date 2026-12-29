@@ -155,6 +155,8 @@
   // ---- Settings > Display: background grid and scene frame -------
   const VIEW_OPTS_KEY = "bui_view_opts";
   const SCENE_UNITS = [8, 5];   // the game screen (uiLib canvas 1600 x 1000 px) in editor units
+  // Kept as a reference: rendering empties #screen, which detaches the frame from the document.
+  const sceneFrameEl = $("sceneFrame");
   let viewOpts = { grid: false, borders: false };
   try { viewOpts = Object.assign(viewOpts, JSON.parse(localStorage.getItem(VIEW_OPTS_KEY) || "{}")); } catch (e) { /* default */ }
   function saveViewOpts() {
@@ -169,7 +171,7 @@
     g.classList.toggle("hidden", !viewOpts.grid);
     g.style.backgroundSize = cell + "px " + cell + "px";
     g.style.backgroundPosition = view.tx + "px " + view.ty + "px";
-    const f = $("sceneFrame");
+    const f = sceneFrameEl;
     const away = view.z !== 1 || !!view.tx || !!view.ty;
     f.classList.toggle("hidden", !(viewOpts.borders && away));
     const W = SCENE_UNITS[0] * unit, H = SCENE_UNITS[1] * unit;
@@ -270,7 +272,7 @@
 
     const screen = $("screen");
     const page = pages().find((c) => c.id === pageId);
-    if (!page) { screen.innerHTML = ""; screen.appendChild($("sceneFrame")); updateSceneHelpers(); return; }
+    if (!page) { screen.innerHTML = ""; screen.appendChild(sceneFrameEl); updateSceneHelpers(); return; }
     // The runtime page is chosen from data.page; keep the preview in sync.
     PV.getData().page = pageId;
     PV.render(screen, { type: "Root", children: page.children }, false, {
@@ -280,7 +282,7 @@
       onAction: onAction,
     });
     // Rendering empties the screen: the scene frame is put back in it, then placed.
-    screen.appendChild($("sceneFrame"));
+    screen.appendChild(sceneFrameEl);
     updateSceneHelpers();
     renderInspector();
     renderGizmo(); // after the preview: it measures the rendered window
