@@ -30,17 +30,23 @@
   let C = Object.assign({}, DEFAULT_C);
   // Colours of the element being laid out: its own textColor / bgColor, when set (see widgets.js).
   // text roles take textColor, box roles take bgColor; `sel` (selected state) keeps the theme.
-  let OV = { text: "", bg: "", title: "" };
+  let OV = { text: "", bg: "", title: "", alpha: 1 };
   const TEXT_ROLE = { text: 1, dim: 1 };
   const BOX_ROLE = { win: 1, title: 1, panel: 1, btn: 1, btnHover: 1, field: 1, track: 1, off: 1, sep: 1, fill: 1 };
   function col(role) {
     if (TEXT_ROLE[role] && OV.text) return OV.text;
+    // Opacity 0: the box has no fill (null = no colour; a button stays clickable).
+    if (BOX_ROLE[role] && OV.alpha === 0) return null;
     if (BOX_ROLE[role] && OV.bg) return OV.bg;
     return C[role];
   }
+  // Colour inside a Bloxd expression (a string in code): never null, so the theme colour is used then.
+  function colJs(role) { return col(role) || C[role]; }
   function ownColours(n) {
     const ok = (v) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : "");
-    return { text: ok(val(n, "textColor", "")), bg: ok(val(n, "bgColor", "")), title: ok(val(n, "titleBgColor", "")) };
+    const a = Number(val(n, "bgAlpha", 1));
+    return { text: ok(val(n, "textColor", "")), bg: ok(val(n, "bgColor", "")), title: ok(val(n, "titleBgColor", "")),
+      alpha: isFinite(a) ? Math.max(0, Math.min(1, a)) : 1 };
   }
   const ARROWS = { up: "▲", down: "▼", left: "◀", right: "▶" };
 
@@ -232,7 +238,7 @@
           const label = String(val(t, "label", "Onglet"));
           const w = Math.max(BTN_MIN, tw(label) + 28);
           B(ctx, bx, y, w, FIELD_H, Object.assign({
-            color: { js: `(data.${key} === ${i} ? "${col("sel")}" : "${col("btn")}")` },
+            color: { js: `(data.${key} === ${i} ? "${colJs("sel")}" : "${colJs("btn")}")` },
           }, act(ctx, `data.${key} = ${i};`)));
           T(ctx, label, bx + w / 2, y + FIELD_H / 2, { align: "center" });
           bx += w + 6;
@@ -347,7 +353,7 @@
         const key = bind(ctx, n, !!val(n, "selected", false));
         const w = Math.max(BTN_MIN, tw(label) + 28);
         B(ctx, x, y, w, FIELD_H, Object.assign({
-          color: { js: `(data.${key} ? "${col("sel")}" : "${col("field")}")` },
+          color: { js: `(data.${key} ? "${colJs("sel")}" : "${colJs("field")}")` },
         }, act(ctx, `data.${key} = !data.${key};`)));
         T(ctx, label, x + w / 2, y + FIELD_H / 2, { align: "center" });
         return { w, h: FIELD_H };
@@ -425,7 +431,7 @@
         items.forEach((it, i) => {
           const yy = y + i * ROW_H;
           B(ctx, x, yy, W, ROW_H - 2, Object.assign({
-            color: { js: `(data.${key} === ${i} ? "${col("sel")}" : "${col("field")}")` },
+            color: { js: `(data.${key} === ${i} ? "${colJs("sel")}" : "${colJs("field")}")` },
           }, act(ctx, `data.${key} = ${i};`)));
           T(ctx, it, x + 10, yy + (ROW_H - 2) / 2, {});
         });

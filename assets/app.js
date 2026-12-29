@@ -480,7 +480,12 @@
         pick.onchange = () => setField(node.id, p, pick.value);
         const clear = el("button", "bui-btn", "×");
         clear.title = T("Revenir à la couleur du thème");
-        clear.onclick = () => setField(node.id, p, "");
+        clear.onclick = () => {
+          setField(node.id, p, "");
+          // The form is not rebuilt while a field changes its value: rebuild it now so the swatch shows the theme colour.
+          inspShownId = null;
+          renderInspector();
+        };
         input.appendChild(pick);
         input.appendChild(clear);
         break;
@@ -528,7 +533,9 @@
         input = el("input");
         input.type = "number";
         input.step = "any";
-        input.value = cur === undefined || cur === null ? "" : cur;
+        input.value = cur === undefined || cur === null ? (p.default === undefined ? "" : p.default) : cur;
+        if (p.min !== undefined) input.min = p.min;
+        if (p.max !== undefined) input.max = p.max;
         input.oninput = () => setField(node.id, p, input.value, true);
         input.onchange = () => setField(node.id, p, input.value);
         break;
@@ -1453,6 +1460,29 @@
     return t && $("screen").contains(t) ? t.getAttribute("data-node-id") : null;
   }
 
+  // Right button: a press that slides pans the view (no menu); a press without slide opens the menu.
+  let rightPan = null;      // { x, y, tx, ty, moved } of the current right press
+  let pendingCtx = null;    // contextmenu fired on the press (macOS, Linux): the menu opens on release if no slide
+  const PAN_SLOP = 5;       // px before a press counts as a slide
+
+  function openContextAt(clientX, clientY, target) {
+    const id = nodeIdAt(target);
+    menuAnchor = id;
+    menuDrop = insertionAt(clientX, clientY);
+    if (id) selectedId = id;
+    openMenu(clientX, clientY);
+    render();
+  }
+
+  function moveRightPan(e) {
+    if (!rightPan || !held[2]) return;
+    const dx = e.clientX - rightPan.x, dy = e.clientY - rightPan.y;
+    if (!rightPan.moved && Math.hypot(dx, dy) < PAN_SLOP) return;
+    rightPan.moved = true;
+    view = { z: view.z, tx: rightPan.tx + dx, ty: rightPan.ty + dy };
+    applyView();
+  }
+
   function bindEvents() {
     window.addEventListener("mousedown", (e) => {
       if (e.button !== 0 && e.button !== 2) return;
@@ -1462,6 +1492,7 @@
       const other = e.button === 0 ? 2 : 0;
       const chord = held[other];
       held[e.button] = true;
+      if (e.button === 2) rightPan = { x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty, moved: false };
       // A press on the open menu is a click on its item, not a chord (the held right button is the long press).
       const onMenu = !!(e.target.closest && e.target.closest("#ctxMenu"));
       if (chord && !onMenu) onChord();
@@ -1475,12 +1506,22 @@
       if (e.button === 0 && mode === "edit") startDrag(e);
     }, true);
 
-    window.addEventListener("mousemove", (e) => { moveDrag(e); moveGizmo(e); });
+    window.addEventListener("mousemove", (e) => { moveDrag(e); moveGizmo(e); moveRightPan(e); });
 
     window.addEventListener("mouseup", (e) => {
       if (e.button === 0 || e.button === 2) held[e.button] = false;
       if (!held[0] && !held[2]) chordFired = false;
       if (e.button === 0) { endDrag(); endGizmo(); }
+      if (e.button === 2) {
+        // A right press that did not slide opens the menu (when the browser fired its contextmenu on the press).
+        if (pendingCtx) {
+          const c = pendingCtx;
+          pendingCtx = null;
+          if (!(rightPan && rightPan.moved) && !closedByPress) openContextAt(c.x, c.y, c.target);
+        }
+        // The contextmenu of a press comes right after its release (Windows): keep the slide state until then.
+        setTimeout(() => { rightPan = null; }, 400);
+      }
       // A click event follows its mouseup in the same task: reset right after it.
       if (swallowClick) setTimeout(() => { swallowClick = false; }, 0);
     }, true);
@@ -1497,16 +1538,15 @@
       // Native contextmenu fired by the browser during a touch: the synthetic one replaces it.
       if (!syntheticContext && touch) return;
       if (suppressCtx) { suppressCtx = false; return; }
+      // A slide with the right button pans the view: no menu.
+      if (!syntheticContext && rightPan && rightPan.moved) return;
       if (mode !== "edit") return;
       // A right click on an open menu closes it (the press already did, or we do it here).
       if (closedByPress) { closedByPress = false; return; }
       if (menuOpen) { closeMenu(); return; }
-      const id = nodeIdAt(e.target);
-      menuAnchor = id;
-      menuDrop = insertionAt(e.clientX, e.clientY);
-      if (id) selectedId = id;
-      openMenu(e.clientX, e.clientY);
-      render();
+      // Fired on the press (not the release): wait for the release, the menu opens only if there is no slide.
+      if (!syntheticContext && held[2]) { pendingCtx = { x: e.clientX, y: e.clientY, target: e.target }; return; }
+      openContextAt(e.clientX, e.clientY, e.target);
     });
 
     $("undo").onclick = undo;
