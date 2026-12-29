@@ -537,6 +537,8 @@
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
     svg.setAttribute("class", "bui-plot");
+    svg.setAttribute("width", "183");
+    svg.setAttribute("height", "42");
     svg.setAttribute("preserveAspectRatio", "none"); // the chart fills its box, as in Bloxd
     const max = Math.max(1, ...values.map(Number));
     const n = values.length || 1;
@@ -548,7 +550,7 @@
         rect.setAttribute("y", h - (Number(v) / max) * h);
         rect.setAttribute("width", bw - 2);
         rect.setAttribute("height", (Number(v) / max) * h);
-        rect.setAttribute("fill", "#3e7cca");
+        rect.setAttribute("fill", "#3481e4");
         svg.appendChild(rect);
       });
     } else {
