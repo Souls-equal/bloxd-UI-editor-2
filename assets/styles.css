@@ -202,6 +202,22 @@ details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; paddin
 #screen .bui-slider-row input[type=range] { accent-color: #4d8be0; }
 #screen .bui-num { background: #1d2b42; color: #fff; border: 1px solid #6d8fc4; border-radius: 0; }
 
+/* Match the Bloxd capture: translucent dark window, monospace text, no widget frames. */
+#screen .bui-window { background: rgba(30, 37, 54, .88); border: 1px solid rgba(110, 128, 158, .55); font-family: "DejaVu Sans Mono", "Liberation Mono", Menlo, monospace; }
+#screen .bui-win-title { background: rgba(72, 86, 116, .9); border-bottom: none; font-weight: 700; font-size: 14px; padding: 6px 8px; }
+#screen .bui-win-body { padding: 6px 8px; gap: 6px; font-weight: 600; font-size: 14px; }
+/* Checkbox: a check mark only, no native box. */
+#screen .bui-inline { gap: 0; cursor: default; }
+#screen .bui-inline input[type=checkbox] { display: none; }
+#screen .bui-inline > span::before { content: "\2713"; display: inline-block; width: 16px; visibility: hidden; }
+#screen .bui-inline:has(input:checked) > span::before { visibility: visible; }
+/* Selectable: a blue tile sized to its label; unselected it is invisible. */
+#screen .bui-selectable { align-self: flex-start; display: inline-block; padding: 3px 8px; border: none; border-radius: 0; background: transparent; color: #fff; font-size: inherit; }
+#screen .bui-selectable.is-sel { background: #4a86d6; }
+/* Menu bar: separate small tiles, wrapping only when the window is too narrow. */
+#screen .bui-menubar { display: flex; flex-wrap: wrap; gap: 5px; background: transparent; padding: 0; border-radius: 0; font-size: inherit; color: #fff; }
+#screen .bui-menu { background: rgba(62, 74, 102, .8); padding: 3px 9px; font-size: 14px; color: #fff; }
+
 .bui-window { background: #2b2f3a; border: 1px solid #4a5160; border-radius: 6px; box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden; }
 .bui-win-title { background: #353b48; padding: 6px 10px; font-size: 13px; font-weight: 600; border-bottom: 1px solid #4a5160; }
 .bui-win-body { padding: 10px; display: flex; flex-direction: column; gap: 6px; color: #d8dde8; font-size: 13px; }
