@@ -219,18 +219,21 @@ details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; paddin
 /* Menu bar: separate small tiles, wrapping only when the window is too narrow. */
 #screen .bui-menubar { display: flex; flex-wrap: wrap; gap: 5px; background: transparent; padding: 0; border-radius: 0; font-size: inherit; color: #fff; }
 #screen .bui-menu { background: rgba(62, 74, 102, .8); padding: 3px 9px; font-size: 14px; color: #fff; }
-/* Colours sampled from the Bloxd capture (image-28). */
-#screen .bui-window { background: rgba(34, 46, 80, .92); border: 1px solid #202b4a; }
-#screen .bui-win-title { background: #28375d; font-weight: 700; }
-#screen .bui-selectable.is-sel { background: #3a77c5; }
-#screen .bui-menu { background: #273559; padding: 3px 10px; font-weight: 700; }
-#screen .bui-sec-head { background: #253459; padding: 4px 8px; margin: 0 -8px; font-weight: 700; color: #fff; }
+/* Colours sampled from the Bloxd render (image-29). */
+#screen .bui-window { background: rgba(15, 23, 49, .94); border: 1px solid #3a5f80; }
+#screen .bui-win-title { background: #1b274a; font-weight: 700; }
+#screen .bui-inline > span::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 8px; background: #001240; visibility: visible; text-align: center; line-height: 14px; font-size: 12px; }
+#screen .bui-inline:has(input:checked) > span::before { content: "\2713"; }
+#screen .bui-selectable { background: #001240; }
+#screen .bui-selectable.is-sel { background: #1e69e3; }
+#screen .bui-menu { background: #1b274a; padding: 3px 10px; font-weight: 700; }
+#screen .bui-sec-head { background: #1b274a; padding: 4px 8px; margin: 0 -8px; font-weight: 700; color: #fff; }
 #screen .bui-sec-body { padding-left: 0; }
-#screen .bui-btn { background: #3a77c5; color: #fff; border: none; border-radius: 0; padding: 3px 10px; font-weight: 700; text-align: center; }
-#screen .bui-btn:hover { background: #4a88d8; }
+#screen .bui-btn { background: #1e69e3; color: #fff; border: none; border-radius: 0; padding: 3px 10px; font-weight: 700; text-align: center; }
+#screen .bui-btn:hover { background: #2f7cf0; }
 #screen .bui-btn:not(.bui-arrow-btn) { align-self: flex-start; min-width: 100px; }
 #screen .bui-plot-row { display: flex; align-items: center; gap: 10px; font-weight: 700; color: #fff; }
-#screen .bui-plot { width: 183px; height: 42px; overflow: visible; display: block; }
+#screen .bui-plot { width: 183px; height: 42px; flex: 0 0 auto; max-width: none; overflow: visible; display: block; }
 #screen .bui-plot-label { font-weight: 700; }
 
 .bui-window { background: #2b2f3a; border: 1px solid #4a5160; border-radius: 6px; box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden; }
