@@ -17,6 +17,7 @@
   const CHAR = 0.6;              // uiLib measures a text as length * size * 0.6
   const LINE = 30, FIELD_H = 34, PAD = 12, GAP = 8, TITLE_H = 40;
   const FIELD_W = 220, BTN_MIN = 120, LABEL_GAP = 10, BOX = 24;
+  const MARGIN = 20;             // space kept between a window and the screen edge
   const STEP_W = 34, STEP_GAP = 6, BAR_H = 18, ROW_H = 30, SEP_H = 2;
 
   const C = {
@@ -65,7 +66,13 @@
     const out = [];
     for (const para of String(s).split("\n")) {
       let line = "";
-      for (const word of para.split(" ")) {
+      for (let word of para.split(" ")) {
+        // A word longer than a line is cut, so nothing runs off the screen.
+        while (word.length > per) {
+          if (line) { out.push(line); line = ""; }
+          out.push(word.slice(0, per));
+          word = word.slice(per);
+        }
         if (line && (line + " " + word).length > per) { out.push(line); line = word; }
         else line = line ? line + " " + word : word;
       }
@@ -242,7 +249,8 @@
         const color = n.type === "TextDisabled" ? C.dim
           : n.type === "TextColored" ? hex(val(n, "color", [255, 200, 80])) : C.text;
         if (n.type === "BulletText") s = "• " + s;
-        const lines = n.type === "TextWrapped" ? wrap(s, avail) : s.split("\n");
+        // uiLib does not wrap text: every text is cut to the width of its container.
+        const lines = wrap(s, avail);
         lines.forEach((l, i) => T(ctx, l, x, y + LINE / 2 + i * LINE, { color }));
         return { w: Math.max(0, ...lines.map((l) => tw(l))), h: lines.length * LINE };
       }
@@ -441,12 +449,15 @@
     const title = String(val(n, "title", "") || n.id);
     const kids = visible(n);
     const m = stack(kids, 0, 0, size[0] * U - 2 * PAD, sub(ctx, { dry: true }), GAP);
-    const W = Math.max(size[0] * U, m.w + 2 * PAD);
+    const W = Math.min(SCREEN[0] - 2 * MARGIN, Math.max(size[0] * U, m.w + 2 * PAD));
     const H = Math.max(size[1] * U, TITLE_H + m.h + 2 * PAD);
-    const x0 = SCREEN[0] / 2 + pos[0] * U - W / 2;
-    const y0 = SCREEN[1] / 2 - pos[1] * U - H / 2;
-    if (x0 < 0 || y0 < 0 || x0 + W > SCREEN[0] || y0 + H > SCREEN[1]) {
-      warn(ctx, n, "dépasse l'écran uiLib (1600 × 1000 px) : rapprochez-la du centre");
+    // Centred on the editor's position, then pushed back inside the screen.
+    let x0 = SCREEN[0] / 2 + pos[0] * U - W / 2;
+    let y0 = SCREEN[1] / 2 - pos[1] * U - H / 2;
+    x0 = Math.max(MARGIN, Math.min(x0, SCREEN[0] - MARGIN - W));
+    y0 = Math.max(MARGIN, Math.min(y0, SCREEN[1] - MARGIN - H));
+    if (H > SCREEN[1] - 2 * MARGIN) {
+      warn(ctx, n, "plus haute que l'écran uiLib (1000 px) : réduisez son contenu");
     }
     B(ctx, x0, y0, W, H, { color: C.win });
     B(ctx, x0, y0, W, TITLE_H, { color: C.title });

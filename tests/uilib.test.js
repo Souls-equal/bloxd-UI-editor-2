@@ -207,3 +207,20 @@ test("every editor widget draws without error", async () => {
   const calls = draw(pages, w.id);
   assert.ok(calls.length > types.length, "something is drawn for each widget");
 });
+
+test("a long text wraps inside its window; the window stays on screen", async () => {
+  const long = "Test ".repeat(200);
+  const w = win("Long texte", [node("Text", { text: long })], [0, 0], [2.42, 1.8]);
+  const { pages } = await load(project([w]));
+  const calls = draw(pages, w.id);
+  const frame = boxes(calls)[0];
+  assert.equal(frame.width, 484, "window keeps its declared width");
+  assert.ok(frame.x >= 0 && frame.x + frame.width <= 1600, "window inside the screen");
+  assert.ok(frame.y >= 0 && frame.y + frame.height <= 1000, "window inside the screen (height)");
+  const lines = calls.filter((c) => c.t === "text" && c.text.includes("Test"));
+  assert.ok(lines.length > 1, "text split into several lines");
+  for (const l of lines) {
+    assert.ok(l.text.length * 22 * 0.6 <= frame.width - 24 + 0.5, "each line fits in the window");
+    assert.ok(l.x >= frame.x && l.x <= frame.x + frame.width, "line starts inside the window");
+  }
+});
