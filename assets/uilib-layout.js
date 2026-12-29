@@ -30,7 +30,7 @@
   let C = Object.assign({}, DEFAULT_C);
   // Colours of the element being laid out: its own textColor / bgColor, when set (see widgets.js).
   // text roles take textColor, box roles take bgColor; `sel` (selected state) keeps the theme.
-  let OV = { text: "", bg: "" };
+  let OV = { text: "", bg: "", title: "" };
   const TEXT_ROLE = { text: 1, dim: 1 };
   const BOX_ROLE = { win: 1, title: 1, panel: 1, btn: 1, btnHover: 1, field: 1, track: 1, off: 1, sep: 1, fill: 1 };
   function col(role) {
@@ -40,7 +40,7 @@
   }
   function ownColours(n) {
     const ok = (v) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : "");
-    return { text: ok(val(n, "textColor", "")), bg: ok(val(n, "bgColor", "")) };
+    return { text: ok(val(n, "textColor", "")), bg: ok(val(n, "bgColor", "")), title: ok(val(n, "titleBgColor", "")) };
   }
   const ARROWS = { up: "▲", down: "▼", left: "◀", right: "▶" };
 
@@ -488,7 +488,8 @@
       warn(ctx, n, "plus haute que l'écran uiLib (1000 px) : réduisez son contenu");
     }
     B(ctx, x0, y0, W, H, { color: col("win") });
-    B(ctx, x0, y0, W, TITLE_H, { color: col("title") });
+    // The title bar has its own colour (titleBgColor); the body keeps bgColor.
+    B(ctx, x0, y0, W, TITLE_H, { color: OV.title || C.title });
     T(ctx, title, x0 + PAD, y0 + TITLE_H / 2, { align: "left" });
     stack(kids, x0 + PAD, y0 + TITLE_H + PAD, W - 2 * PAD, ctx, GAP);
     return { title };

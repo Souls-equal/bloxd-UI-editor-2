@@ -82,28 +82,34 @@
       const c = mount.children[i];
       if (!c.hasAttribute("data-node-id")) c.setAttribute("data-node-id", node.id);
     }
-    // The element's own colours and font (textColor, bgColor, fontFamily) are set as CSS variables on its
-    // element; the theme variables (--t-*) of the stylesheet read them for the element and its children.
+    // The element's own colours are set as CSS variables on its element (see applyOwnStyle).
     for (let i = before; i < mount.childElementCount; i++) {
       applyOwnStyle(node, mount.children[i]);
     }
   }
 
-  const FONT_STACKS = {
-    mono: '"DejaVu Sans Mono", "Liberation Mono", Menlo, monospace',
-    sans: "system-ui, \"Segoe UI\", Roboto, sans-serif",
-    serif: "Georgia, \"Times New Roman\", serif",
-  };
+  // Own colours in the preview. Each element declares every theme variable it reads: its own colour when set,
+  // else the theme colour. So a window's colour never reaches the buttons inside it, as in the generated script.
   const HEX = /^#[0-9a-fA-F]{6}$/;
+  const BG_VARS = ["--t-win", "--t-title", "--t-btn", "--t-field", "--t-sel", "--t-fill"];
+  // Main box role of each widget type -> its theme variable (roles without a variable are not drawn).
+  const BG_VAR_OF = { Window: "--t-win", Child: "--t-title", Section: "--t-title", Tree: "--t-title", Tab: "--t-title",
+    MenuBar: "--t-title", Button: "--t-btn", SmallButton: "--t-btn", ArrowButton: "--t-btn", ImageButton: "--t-btn",
+    Selectable: "--t-sel", Checkbox: "--t-field", RadioButton: "--t-field", InputText: "--t-field", InputInt: "--t-field",
+    InputFloat: "--t-field", Combo: "--t-field", ListBox: "--t-field", ColorEdit3: "--t-field", ColorEdit4: "--t-field",
+    ColorPicker4: "--t-field", SliderFloat: "--t-field", SliderInt: "--t-field", DragFloat: "--t-field", DragInt: "--t-field" };
+  function themeValue(v) {
+    return getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  }
   function applyOwnStyle(node, c) {
     if (!c || !c.style || !c.setAttribute) return;
     const props = node.props || {};
-    const text = typeof props.textColor === "string" && HEX.test(props.textColor) ? props.textColor : "";
-    const bg = typeof props.bgColor === "string" && HEX.test(props.bgColor) ? props.bgColor : "";
-    if (text) c.style.setProperty("--t-text", text);
-    if (bg) ["--t-win", "--t-title", "--t-btn", "--t-btn-hover", "--t-field", "--t-fill"]
-      .forEach((v) => c.style.setProperty(v, bg));
-    if (FONT_STACKS[props.fontFamily]) c.style.fontFamily = FONT_STACKS[props.fontFamily];
+    const own = (k) => (typeof props[k] === "string" && HEX.test(props[k]) ? props[k] : "");
+    const text = own("textColor");
+    const bg = own("bgColor");
+    const mainVar = BG_VAR_OF[node.type];
+    c.style.setProperty("--t-text", text || themeValue("--t-text"));
+    BG_VARS.forEach((v) => c.style.setProperty(v, v === mainVar && bg ? bg : themeValue(v)));
   }
 
   function renderNodeInner(node, mount, parentId) {
@@ -219,7 +225,11 @@
       w.style.display = "flex";
       w.style.flexDirection = "column";
     }
-    w.appendChild(el("div", "bui-win-title", String(getProp(node.props, "title") ?? labelOf(node) ?? "Fenêtre")));
+    const titleBar = el("div", "bui-win-title", String(getProp(node.props, "title") ?? labelOf(node) ?? "Fenêtre"));
+    // The title bar has its own colour (titleBgColor); empty = the theme title colour.
+    const tb = getProp(node.props, "titleBgColor");
+    if (typeof tb === "string" && HEX.test(tb)) titleBar.style.background = tb;
+    w.appendChild(titleBar);
     const body = el("div", "bui-win-body");
     if (u) body.style.flex = "1 1 auto";
     (node.children || []).forEach((c) => renderNode(c, body, node.id));
