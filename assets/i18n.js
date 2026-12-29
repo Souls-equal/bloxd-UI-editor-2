@@ -4,6 +4,21 @@
 (function (root) {
   "use strict";
   const EN = {
+  "Couleurs": "Colours",
+  "Réinitialiser": "Reset",
+  "(aperçu) : aperçu seulement · (script) : script généré seulement": "(preview): preview only · (script): generated script only",
+  "Fond de la fenêtre": "Window background",
+  "Bordure de la fenêtre (aperçu)": "Window border (preview)",
+  "Titre, section, menus": "Title, section, menus",
+  "Texte discret (script)": "Muted text (script)",
+  "Bouton survolé": "Button hover",
+  "Élément sélectionné": "Selected item",
+  "Case et champ": "Checkbox and field",
+  "Barres et remplissage": "Bars and fill",
+  "Pistes des curseurs (script)": "Slider tracks (script)",
+  "Séparateurs (script)": "Separators (script)",
+  "Désactivé (script)": "Disabled (script)",
+  "Panneau (script)": "Panel (script)",
  " : nombre attendu": " : number expected",
  " : nombres attendus": " : numbers expected",
  " : valeurs RGB entre 0 et 255": " : RGB values between 0 and 255",

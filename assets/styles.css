@@ -259,6 +259,29 @@ details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; paddin
 #screen .bui-btn:not(.bui-arrow-btn) { height: 2.6cqw; line-height: 2.6cqw; width: 9.8cqw; }
 #screen .bui-plot-row { margin-top: -0.9cqw; }
 
+/* Colours of the preview come from the project theme (gui.theme), set as --t-* variables on :root by app.js.
+   The fallbacks are the default theme (project.js, DEFAULT_THEME). */
+:root {
+  --t-win: #0f1731; --t-border: #3a5f80; --t-title: #1b274a; --t-text: #e6eefc;
+  --t-btn: #1e69e3; --t-btn-hover: #2f7cf0; --t-sel: #1e69e3; --t-field: #001240; --t-fill: #3481e4;
+}
+#screen .bui-window { background: var(--t-win); border-color: var(--t-border); }
+#screen .bui-win-title, #screen .bui-menu, #screen .bui-sec-head { background: var(--t-title); }
+#screen .bui-inline > span::before, #screen .bui-selectable { background: var(--t-field); }
+#screen .bui-selectable.is-sel { background: var(--t-sel); }
+#screen .bui-btn { background: var(--t-btn); }
+#screen .bui-btn:hover { background: var(--t-btn-hover); }
+#screen, #screen .bui-win-title, #screen .bui-win-body, #screen .bui-menu, #screen .bui-selectable,
+#screen .bui-plot-row, #screen .bui-btn, #screen .bui-sec-head, #screen .bui-inline, #screen .bui-txt { color: var(--t-text); }
+
+/* Settings: colour list */
+.theme-list { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; max-height: 46vh; overflow: auto; padding-right: 4px; }
+.theme-list label { font-size: 13px; }
+.theme-list input[type=color] { width: 44px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 4px; background: none; cursor: pointer; }
+.set-sec { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.set-sec .muted { font-size: 11px; }
+
+
 .bui-window { background: #2b2f3a; border: 1px solid #4a5160; border-radius: 6px; box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden; }
 .bui-win-title { background: #353b48; padding: 6px 10px; font-size: 13px; font-weight: 600; border-bottom: 1px solid #4a5160; }
 .bui-win-body { padding: 10px; display: flex; flex-direction: column; gap: 6px; color: #d8dde8; font-size: 13px; }

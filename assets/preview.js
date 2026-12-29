@@ -550,7 +550,7 @@
         rect.setAttribute("y", h - (Number(v) / max) * h);
         rect.setAttribute("width", bw - 2);
         rect.setAttribute("height", (Number(v) / max) * h);
-        rect.setAttribute("fill", "#3481e4");
+        rect.style.fill = "var(--t-fill, #3481e4)";
         svg.appendChild(rect);
       });
     } else {

@@ -13,11 +13,31 @@
   const uid = W.uid;
 
   // ---- defaults & migration -------------------------------------
+  // Colours of the interface (gui.theme). They drive both the generated uiLib script
+  // and the preview. A project without a theme gets these values.
+  const DEFAULT_THEME = {
+    win: "#0f1731", border: "#3a5f80", title: "#1b274a", text: "#e6eefc", dim: "#8b94a7",
+    btn: "#1e69e3", btnHover: "#2f7cf0", sel: "#1e69e3", field: "#001240",
+    fill: "#3481e4", track: "#1f232c", sep: "#4a5160", off: "#3a3f4c", panel: "#232a37",
+  };
+  const HEX = /^#[0-9a-fA-F]{6}$/;
+  // Keeps only valid "#rrggbb" values for known keys; anything else falls back to the default.
+  function cleanTheme(raw) {
+    const out = Object.assign({}, DEFAULT_THEME);
+    if (raw && typeof raw === "object") {
+      Object.keys(DEFAULT_THEME).forEach((k) => {
+        if (typeof raw[k] === "string" && HEX.test(raw[k])) out[k] = raw[k].toLowerCase();
+      });
+    }
+    return out;
+  }
+
   function defaultGui() {
     return {
       style: { fontMode: "sans", textScale: 1.2, borderSize: 1 },
       showCursor: true, canvasDist: 3.4, fov: 80, hideHud: true,
       maxBoxes: 160, cursorOriginMode: "camera",
+      theme: Object.assign({}, DEFAULT_THEME),
     };
   }
 
@@ -33,6 +53,7 @@
     }
     const gui = Object.assign(defaultGui(), input.gui || {});
     gui.style = Object.assign(defaultGui().style, (input.gui && input.gui.style) || {});
+    gui.theme = cleanTheme(input.gui && input.gui.theme);
     const project = {
       version: SCHEMA_VERSION,
       name: typeof input.name === "string" && input.name ? input.name : "Mon interface Bloxd",
@@ -300,7 +321,7 @@
   }
 
   const api = {
-    SCHEMA_VERSION, GROUPS, defaultGui, normalize, walk, findNode, findParent,
+    SCHEMA_VERSION, GROUPS, defaultGui, normalize, DEFAULT_THEME, cleanTheme, walk, findNode, findParent,
     isDescendant, cloneWithNewIds, moveNode, removeNode, wrapInContainer,
     isContainer, sanitizeName, groupOfProp, validateNode, validateProject,
     countIssues, History,
