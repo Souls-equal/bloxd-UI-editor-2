@@ -482,6 +482,12 @@
     const pos = val(n, "options.pos", [0, 0]);
     const title = String(val(n, "title", "") || n.id);
     const kids = visible(n);
+    // Visible off: the window is not drawn at all (nothing in the game).
+    if (val(n, "show", true) === false) return { title };
+    // Collapsible: a click on the title bar folds the window down to its title bar (state key `_c<id>`).
+    const collapsible = val(n, "options.collapsible", true) !== false;
+    const ckey = "_c" + sanitizeName(n.id);
+    if (collapsible && !g.state.has(ckey)) g.state.set(ckey, false);
     const m = stack(kids, 0, 0, size[0] * U - 2 * PAD, sub(ctx, { dry: true }), GAP);
     const W = Math.min(SCREEN[0] - 2 * MARGIN, Math.max(size[0] * U, m.w + 2 * PAD));
     const H = Math.max(size[1] * U, TITLE_H + m.h + 2 * PAD);
@@ -493,9 +499,12 @@
     if (H > SCREEN[1] - 2 * MARGIN) {
       warn(ctx, n, "plus haute que l'écran uiLib (1000 px) : réduisez son contenu");
     }
-    B(ctx, x0, y0, W, H, { color: col("win") });
+    // The body (its box and its children) is only drawn while the window is not folded.
+    const bodyCtx = collapsible ? sub(ctx, { cond: andCond(ctx.cond, `!data.${ckey}`) }) : ctx;
+    B(bodyCtx, x0, y0, W, H, { color: col("win") });
     // The title bar has its own colour (titleBgColor); the body keeps bgColor.
-    B(ctx, x0, y0, W, TITLE_H, { color: OV.title || C.title });
+    B(ctx, x0, y0, W, TITLE_H, Object.assign({ color: OV.title || C.title },
+      collapsible ? act(ctx, `data.${ckey} = !data.${ckey};`) : {}));
     // Close cross (on by default; projects saved before this option have no `closable`, so only `false` hides it).
     if (val(n, "closable", true) !== false) {
       const bs = TITLE_H;
@@ -504,7 +513,7 @@
       T(ctx, "×", bx + bs / 2, y0 + TITLE_H / 2, { align: "center" });
     }
     T(ctx, title, x0 + PAD, y0 + TITLE_H / 2, { align: "left" });
-    stack(kids, x0 + PAD, y0 + TITLE_H + PAD, W - 2 * PAD, ctx, GAP);
+    stack(kids, x0 + PAD, y0 + TITLE_H + PAD, W - 2 * PAD, bodyCtx, GAP);
     return { title };
   }
 

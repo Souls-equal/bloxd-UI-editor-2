@@ -177,9 +177,9 @@
     { id: "advanced",   label: "Avancé" },
   ];
 
-  const BEHAVIOR_KEYS = new Set(["state", "open", "defaultOpen", "checked", "show", "disabled",
+  const BEHAVIOR_KEYS = new Set(["state", "open", "defaultOpen", "checked", "show",
     "min", "max", "step", "speed", "value", "selected", "option", "direction", "icon",
-    "options.draggable", "options.collapsible", "options.resizable", "closable", "hint"]);
+    "options.collapsible", "closable"]);
   const TEXT_KEYS = new Set(["label", "text", "title", "tooltip", "placeholder", "menus", "items", "values", "name"]);
 
   function groupOfProp(meta, p) {
