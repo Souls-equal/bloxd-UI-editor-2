@@ -82,6 +82,28 @@
       const c = mount.children[i];
       if (!c.hasAttribute("data-node-id")) c.setAttribute("data-node-id", node.id);
     }
+    // The element's own colours and font (textColor, bgColor, fontFamily) are set as CSS variables on its
+    // element; the theme variables (--t-*) of the stylesheet read them for the element and its children.
+    for (let i = before; i < mount.childElementCount; i++) {
+      applyOwnStyle(node, mount.children[i]);
+    }
+  }
+
+  const FONT_STACKS = {
+    mono: '"DejaVu Sans Mono", "Liberation Mono", Menlo, monospace',
+    sans: "system-ui, \"Segoe UI\", Roboto, sans-serif",
+    serif: "Georgia, \"Times New Roman\", serif",
+  };
+  const HEX = /^#[0-9a-fA-F]{6}$/;
+  function applyOwnStyle(node, c) {
+    if (!c || !c.style || !c.setAttribute) return;
+    const props = node.props || {};
+    const text = typeof props.textColor === "string" && HEX.test(props.textColor) ? props.textColor : "";
+    const bg = typeof props.bgColor === "string" && HEX.test(props.bgColor) ? props.bgColor : "";
+    if (text) c.style.setProperty("--t-text", text);
+    if (bg) ["--t-win", "--t-title", "--t-btn", "--t-btn-hover", "--t-field", "--t-fill"]
+      .forEach((v) => c.style.setProperty(v, bg));
+    if (FONT_STACKS[props.fontFamily]) c.style.fontFamily = FONT_STACKS[props.fontFamily];
   }
 
   function renderNodeInner(node, mount, parentId) {
