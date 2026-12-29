@@ -519,8 +519,8 @@
     return { title };
   }
 
-  // Lays out the whole project. Returns the pages (one per top-level window), the
-  // initial value of every `data` key, and the warnings about unsupported parts.
+  // Lays out the whole project. Returns the pages (one per menu), the initial value of
+  // every `data` key, and the warnings about unsupported parts.
   function layoutProject(project) {
     const theme = (project.gui && project.gui.theme) || {};
     C = Object.assign({}, DEFAULT_C);
@@ -528,21 +528,23 @@
       if (typeof theme[k] === "string" && /^#[0-9a-fA-F]{6}$/.test(theme[k])) C[k] = theme[k];
     });
     const root = project.root || { children: [] };
-    const top = visible(root);
-    const wins = top.filter((c) => c.type === "Window");
-    const loose = top.filter((c) => c.type !== "Window");
-    const list = [];
-    if (loose.length || !wins.length) {
-      list.push({ id: "interface", type: "Window", props: { title: tr("Interface") }, children: loose });
-    }
-    wins.forEach((w) => list.push(w));
+    // Menus are the top-level nodes. A legacy top-level window counts as a menu of its own.
+    const menus = visible(root).map((m) => (m.type === "Menu" ? m
+      : { id: m.id, type: "Menu", props: { title: "" }, children: [m] }));
 
     const state = new Map();
     const warnings = [];
-    const pages = list.map((win) => {
+    const pages = menus.map((menu) => {
       const g = { items: [], state, warnings };
-      const info = layoutWindow(win, g);
-      return { id: String(win.id), title: info.title, items: g.items };
+      const kids = visible(menu);
+      const wins = kids.filter((c) => c.type === "Window");
+      const loose = kids.filter((c) => c.type !== "Window");
+      // Elements that are not in a window are drawn in an "interface" window of the menu.
+      if (loose.length || !wins.length) {
+        layoutWindow({ id: "interface-" + menu.id, type: "Window", props: { title: tr("Interface") }, children: loose }, g);
+      }
+      wins.forEach((w) => layoutWindow(w, g));
+      return { id: String(menu.id), title: String((menu.props && menu.props.title) || ""), items: g.items };
     });
     return { pages, state: Object.fromEntries(state), warnings };
   }

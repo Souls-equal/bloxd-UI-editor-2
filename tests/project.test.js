@@ -14,11 +14,14 @@ function tree() {
 test("normalize accepts v1 project (no version, no flags) and upgrades it", () => {
   const legacy = { name: "Old", root: { type: "Root", children: [{ id: "a", type: "Window", props: { title: "T" }, children: [{ id: "b", type: "Text", props: { text: "x" } }] }] } };
   const p = P.normalize(legacy);
-  assert.equal(p.version, 2);
+  assert.equal(p.version, 3);
   assert.equal(p.name, "Old");
   assert.equal(p.gui.style.fontMode, "sans");
-  assert.equal(p.root.children[0].children.length, 1);
-  assert.equal(p.root.children[0].children[0].children, undefined);
+  // The top-level window became a menu of its own, with the same id.
+  assert.equal(p.root.children[0].type, "Menu");
+  assert.equal(p.root.children[0].id, "a");
+  assert.equal(p.root.children[0].children[0].children.length, 1);
+  assert.equal(p.root.children[0].children[0].children[0].children, undefined);
 });
 
 test("normalize rejects garbage", () => {
@@ -132,8 +135,9 @@ test("History: undo/redo and coalescing of same-key edits", () => {
 
 test("v1 flat dotted prop keys are migrated to nested props", () => {
   const p = P.normalize({ root: { type: "Root", children: [{ id: "w", type: "Window", props: { title: "A", "options.size": [3, 4] } }] } });
-  assert.deepEqual(p.root.children[0].props.options.size, [3, 4]);
-  assert.equal(p.root.children[0].props["options.size"], undefined);
+  const win = p.root.children[0].children[0];
+  assert.deepEqual(win.props.options.size, [3, 4]);
+  assert.equal(win.props["options.size"], undefined);
 });
 
 test("new Window gets nested default options", () => {

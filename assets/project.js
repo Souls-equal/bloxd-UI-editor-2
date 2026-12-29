@@ -6,7 +6,7 @@
   "use strict";
   const T = (s) => (window.BUI_I18N ? window.BUI_I18N.T(s) : s);
 
-  const SCHEMA_VERSION = 2;
+  const SCHEMA_VERSION = 3;
   const W = root.BUI_WIDGETS;
   const WIDGETS = W.WIDGETS;
   const getProp = W.getProp;
@@ -45,6 +45,29 @@
     return !!(node && WIDGETS[node.type] && WIDGETS[node.type].container);
   }
 
+  // Top level: Menu nodes, each holding its Windows. Older projects had top-level Windows (one menu
+  // each) and loose elements (grouped in an "Interface" menu).
+  function makeMenu(title, children, id) {
+    const m = W.createNode("Menu");
+    m.props.title = title;
+    m.children = children;
+    if (id) m.id = id;
+    return m;
+  }
+  function toMenus(children) {
+    if (children.every((c) => c.type === "Menu")) return children;
+    const out = [];
+    let loose = null;
+    children.forEach((c) => {
+      if (c.type === "Menu") { out.push(c); return; }
+      // The menu keeps the window id: links that open this menu (goto) stay valid.
+      if (c.type === "Window") { out.push(makeMenu(String((c.props && c.props.title) || "Menu"), [c], c.id)); return; }
+      if (!loose) { loose = makeMenu(T("Interface"), []); out.push(loose); }
+      loose.children.push(c);
+    });
+    return out;
+  }
+
   // Accepts any project produced by earlier versions (v1 had no version,
   // hidden/locked flags, or a complete gui block) and returns a v2 project.
   function normalize(input) {
@@ -79,7 +102,7 @@
       }
       return out;
     };
-    project.root.children = input.root.children.map(fix);
+    project.root.children = toMenus(input.root.children.map(fix));
     return project;
   }
 
@@ -325,7 +348,7 @@
   }
 
   const api = {
-    SCHEMA_VERSION, GROUPS, defaultGui, normalize, DEFAULT_THEME, cleanTheme, walk, findNode, findParent,
+    SCHEMA_VERSION, GROUPS, defaultGui, normalize, makeMenu, toMenus, DEFAULT_THEME, cleanTheme, walk, findNode, findParent,
     isDescendant, cloneWithNewIds, moveNode, removeNode, wrapInContainer,
     isContainer, sanitizeName, groupOfProp, validateNode, validateProject,
     countIssues, History,
