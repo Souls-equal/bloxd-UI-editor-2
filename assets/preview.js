@@ -526,7 +526,8 @@
   function renderSelectable(node, mount) {
     const d = el("div", "bui-selectable" + (val(node, "selected", false) ? " is-sel" : ""));
     d.textContent = labelOf(node);
-    d.addEventListener("click", () => { setVal(node, "selected", true); rerender(); });
+    // A click toggles it, as in the generated script.
+    d.addEventListener("click", () => { setVal(node, "selected", !val(node, "selected", false)); rerender(); });
     mount.appendChild(d);
   }
 

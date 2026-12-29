@@ -184,8 +184,6 @@
     $("toolbar").classList.toggle("hidden", mode === "preview");
     $("hint").classList.toggle("hidden", mode === "preview");
     $("previewPill").classList.toggle("hidden", mode !== "preview");
-    $("modeEdit").classList.toggle("on", mode === "edit");
-    $("modePrev").classList.toggle("on", mode === "preview");
     $("undo").disabled = !history.canUndo;
     $("redo").disabled = !history.canRedo;
     renderPageSelect();
@@ -264,6 +262,8 @@
     });
     h.addEventListener("pointermove", (e) => {
       if (!st || e.pointerId !== st.id) return;
+      // The button was released where no pointerup arrived: the drag is over.
+      if (e.buttons === 0) return end(e);
       applySide(Math.round(Math.max(0, Math.min(window.innerWidth * 0.8, st.w - (e.clientX - st.x)))));
     });
     const end = (e) => {
@@ -284,6 +284,7 @@
     };
     h.addEventListener("pointerup", end);
     h.addEventListener("pointercancel", end);
+    h.addEventListener("lostpointercapture", end);
   }
 
   function onSelect(id) {
@@ -301,6 +302,7 @@
   }
 
   function setMode(next) {
+    if (next !== mode) PV.reset(); // every preview starts from the defaults, and leaving it restores them
     mode = next;
     closeMenu();
     if (mode === "preview") inspectorOpen = false;
@@ -660,6 +662,7 @@
       { label: "Copy", kbd: "Ctrl+C", off: !sel, run: copySelected },
       { label: "Paste", kbd: "Ctrl+V", off: !clipboard, run: () => pasteHere(menuDrop) },
       { label: "Duplicate", kbd: "Ctrl+D", off: !sel, run: duplicateSelected },
+      { label: "Delete", kbd: "Suppr", off: !sel, run: deleteSelected },
     ];
   }
 
@@ -1442,8 +1445,6 @@
       render();
     });
 
-    $("modeEdit").onclick = () => setMode("edit");
-    $("modePrev").onclick = () => setMode("preview");
     $("undo").onclick = undo;
     $("redo").onclick = redo;
     $("btnNew").onclick = newProjectAction;
