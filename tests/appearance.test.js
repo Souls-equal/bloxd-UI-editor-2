@@ -88,3 +88,10 @@ test("a project saved before the option gets the cross (no closable field)", () 
   const script = C.generate(P.normalize({ name: "Ancien", root: { type: "Root", children: [w] } }));
   assert.equal(script.split("uiLib.close(playerId)").length - 1, 2);
 });
+
+test("the close cross option sits in the open Behaviour group, not in Advanced", () => {
+  const meta = W.WIDGETS.Window;
+  const p = meta.props.find((x) => x.key === "closable");
+  assert.ok(p, "option exists");
+  assert.equal(P.groupOfProp(meta, p), "behavior");
+});
