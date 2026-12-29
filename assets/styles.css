@@ -325,3 +325,7 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .set-label { font-size: 13px; }
 #btnSettings svg { display: block; }
+
+/* ---- zoom badge (bottom-right, shown when the screen is zoomed) ---- */
+#zoomBadge { position: absolute; right: 8px; bottom: 8px; z-index: 20; padding: 3px 9px; border-radius: 99px;
+  font-size: 12px; background: rgba(15, 18, 24, .75); color: #dfe6f3; border: 1px solid var(--border); }
