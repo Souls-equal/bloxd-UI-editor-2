@@ -315,8 +315,9 @@
 };
   const KEY = "bui_lang";
   const SKIP = "#screen, #pageBtn, #pageBar, #inspector, #ctxMenu, #addList, #addPeek, #codeOut, #toast, #dragGhost, script, style";
-  let lang = "fr";
-  try { if (localStorage.getItem(KEY) === "en") lang = "en"; } catch (e) { /* storage unavailable */ }
+  // English by default; French only if the user chose it earlier (stored in KEY).
+  let lang = "en";
+  try { if (localStorage.getItem(KEY) === "fr") lang = "fr"; } catch (e) { /* storage unavailable */ }
   const listeners = [];
   const textOrig = new WeakMap();
   const attrOrig = new WeakMap();
