@@ -250,6 +250,14 @@ details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; paddin
 #screen .bui-plot { width: 18.2cqw; height: 5cqw; }
 /* Some base rules set their own px size (e.g. .bui-inline 13px): force the window-relative size. */
 #screen .bui-inline, #screen .bui-txt, #screen .bui-selectable, #screen .bui-btn, #screen .bui-menu, #screen .bui-sec-head, #screen .bui-plot-row { font-size: 1.8cqw; }
+/* Vertical fit measured on image-34 (Bloxd): tiles 2.8cqw high, section band 2.8cqw, buttons 9.8x2.6cqw,
+   histogram baseline 0.9cqw higher than before, first row 0.5cqw lower. */
+#screen .bui-win-body { padding: 0.3cqw 0.8cqw 0.8cqw; }
+#screen .bui-menu { padding: 0.35cqw 0.8cqw; line-height: 2.1cqw; }
+#screen .bui-sec-head { padding: 0 0.8cqw; height: 2.8cqw; line-height: 2.8cqw; margin-top: -0.6cqw; }
+#screen .bui-sec-body { padding-top: 0.9cqw; gap: 1.1cqw; }
+#screen .bui-btn:not(.bui-arrow-btn) { height: 2.6cqw; line-height: 2.6cqw; width: 9.8cqw; }
+#screen .bui-plot-row { margin-top: -0.9cqw; }
 
 .bui-window { background: #2b2f3a; border: 1px solid #4a5160; border-radius: 6px; box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden; }
 .bui-win-title { background: #353b48; padding: 6px 10px; font-size: 13px; font-weight: 600; border-bottom: 1px solid #4a5160; }
