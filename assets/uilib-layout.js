@@ -1,0 +1,482 @@
+/* Bloxd UI Editor — uiLib layout.
+ * Turns the editor's widget tree into flat uiLib primitives (ui.box, ui.text,
+ * ui.input) placed in uiLib's pixel space: 1600 x 1000, origin at the top-left.
+ * Runs in the browser and in Node (tests).
+ *
+ * Positions are computed once, when the script is generated. Values that change
+ * in game (slider values, checkboxes, combo choices...) are kept in `data` and
+ * emitted as JS expressions, so the page redraws them without re-layout.
+ * Containers grow to contain their children: nothing is ever cut or scrolled.
+ */
+(function () {
+  const { WIDGETS, getProp } = window.BUI_WIDGETS;
+
+  const U = 200;                 // px per editor unit (one unit = 20% of the 1000 px screen height)
+  const SCREEN = [1600, 1000];   // uiLib canvas
+  const FONT = 22;
+  const CHAR = 0.6;              // uiLib measures a text as length * size * 0.6
+  const LINE = 30, FIELD_H = 34, PAD = 12, GAP = 8, TITLE_H = 40;
+  const FIELD_W = 220, BTN_MIN = 120, LABEL_GAP = 10, BOX = 24;
+  const STEP_W = 34, STEP_GAP = 6, BAR_H = 18, ROW_H = 30, SEP_H = 2;
+
+  const C = {
+    win: "#2b2f3a", title: "#353b48", panel: "#232a37",
+    btn: "#3d6fb6", btnHover: "#4d80c8", field: "#1d2b42", track: "#1f232c",
+    fill: "#4d8be0", sep: "#4a5160", off: "#3a3f4c",
+    text: "#e6eefc", dim: "#8b94a7", sel: "#4d80c8",
+  };
+  const ARROWS = { up: "▲", down: "▼", left: "◀", right: "▶" };
+
+  // ---- helpers -----------------------------------------------------
+  function sanitizeName(raw) {
+    if (!raw) return "";
+    let s = String(raw).trim().replace(/[^A-Za-z0-9_]/g, "_");
+    if (!s) return "";
+    if (/^[0-9]/.test(s)) s = "_" + s;
+    return s;
+  }
+
+  function visible(n) {
+    return (n.children || []).filter((c) => !c.hidden);
+  }
+
+  function val(n, key, fallback) {
+    const v = getProp(n.props || {}, key);
+    if (v !== undefined) return v;
+    const meta = WIDGETS[n.type];
+    const d = meta ? getProp(meta.defaultProps || {}, key) : undefined;
+    return d !== undefined ? d : fallback;
+  }
+
+  function hex(c) {
+    if (typeof c === "string") return c;
+    if (Array.isArray(c)) {
+      return "#" + c.slice(0, 3)
+        .map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0"))
+        .join("");
+    }
+    return C.text;
+  }
+
+  const tw = (s, size) => String(s).length * (size || FONT) * CHAR;
+
+  function wrap(s, maxW) {
+    const per = Math.max(3, Math.floor(maxW / (FONT * CHAR)));
+    const out = [];
+    for (const para of String(s).split("\n")) {
+      let line = "";
+      for (const word of para.split(" ")) {
+        if (line && (line + " " + word).length > per) { out.push(line); line = word; }
+        else line = line ? line + " " + word : word;
+      }
+      out.push(line);
+    }
+    return out;
+  }
+
+  const sub = (ctx, patch) => Object.assign({}, ctx, patch);
+  const andCond = (a, b) => (a ? "(" + a + ") && (" + b + ")" : b);
+
+  function put(ctx, item) {
+    if (ctx.dry) return;
+    if (ctx.cond) item.cond = ctx.cond;
+    ctx.g.items.push(item);
+  }
+  const T = (ctx, text, x, y, o) => put(ctx, Object.assign({ t: "text", text, x, y, size: FONT, color: C.text }, o));
+  const B = (ctx, x, y, w, h, o) => put(ctx, Object.assign({ t: "box", x, y, w, h }, o));
+
+  // Click behaviour of a widget: its action code, or a page to open. Nothing when disabled.
+  function act(ctx, code, opens) {
+    if (ctx.off) return {};
+    const o = {};
+    if (code && String(code).trim()) o.click = String(code).trim();
+    if (opens) o.opens = String(opens);
+    return o;
+  }
+
+  // Key of the value a widget shows in `data`: its state name, or an automatic one.
+  function bind(ctx, n, init) {
+    const key = n.props && n.props.state ? sanitizeName(n.props.state) : "_w" + sanitizeName(n.id);
+    if (!ctx.g.state.has(key)) ctx.g.state.set(key, init);
+    return key;
+  }
+
+  function warn(ctx, n, msg) {
+    const label = (WIDGETS[n.type] && WIDGETS[n.type].label) || n.type;
+    const s = label + " : " + msg;
+    if (!ctx.g.warnings.includes(s)) ctx.g.warnings.push(s);
+  }
+
+  // Label written to the right of a field. Returns the width it takes.
+  function sideLabel(ctx, label, x, y, h) {
+    if (!label) return 0;
+    T(ctx, label, x, y + h / 2, { color: ctx.off ? C.dim : C.text });
+    return LABEL_GAP + tw(label);
+  }
+
+  // ---- containers --------------------------------------------------
+  function stack(kids, x, y, avail, ctx, gap) {
+    let cy = y, w = 0, any = false;
+    for (const k of kids) {
+      const s = layoutNode(k, x, cy, avail, ctx);
+      if (s.w <= 0 && s.h <= 0) continue;
+      cy += s.h + gap;
+      w = Math.max(w, s.w);
+      any = true;
+    }
+    return { w, h: any ? cy - y - gap : 0 };
+  }
+
+  function row(kids, x, y, avail, ctx, gap) {
+    const probe = kids.map((k) => layoutNode(k, 0, 0, avail, sub(ctx, { dry: true })));
+    const H = Math.max(0, ...probe.map((s) => s.h));
+    let cx = x;
+    kids.forEach((k, i) => {
+      const s = layoutNode(k, cx, y + (H - probe[i].h) / 2, avail, ctx);
+      cx += s.w + gap;
+    });
+    return { w: kids.length ? cx - x - gap : 0, h: H };
+  }
+
+  // A box that holds its children. Its size is at least `minW x minH` and grows to contain them.
+  function panel(n, x, y, avail, ctx, o) {
+    const kids = visible(n);
+    const top = o.title ? TITLE_H : 0;
+    const fixedW = o.minW > 0 ? o.minW : avail;
+    const m = stack(kids, 0, 0, fixedW - 2 * PAD, sub(ctx, { dry: true }), GAP);
+    const w = Math.max(fixedW, m.w + 2 * PAD);
+    const h = Math.max(o.minH, top + m.h + 2 * PAD);
+    B(ctx, x, y, w, h, { color: o.bg || C.panel });
+    if (o.title) {
+      B(ctx, x, y, w, TITLE_H, { color: C.title });
+      T(ctx, o.title, x + PAD, y + TITLE_H / 2, { align: "left" });
+    }
+    stack(kids, x + PAD, y + top + PAD, w - 2 * PAD, ctx, GAP);
+    return { w, h };
+  }
+
+  // ---- widgets -----------------------------------------------------
+  function layoutNode(n, x, y, avail, ctx) {
+    const kids = visible(n);
+    switch (n.type) {
+      /* containers */
+      case "Group":
+        return stack(kids, x, y, avail, ctx, GAP);
+      case "Row":
+        return row(kids, x, y, avail, ctx, val(n, "gap", 0.1) * U);
+      case "Indent": {
+        const d = val(n, "width", 0.2) * U;
+        return stack(kids, x + d, y, avail - d, ctx, GAP);
+      }
+      case "Disabled":
+        return stack(kids, x, y, avail, sub(ctx, { off: true }), GAP);
+      case "ItemWidth":
+        return stack(kids, x, y, avail, sub(ctx, { itemW: val(n, "width", 1) * U }), GAP);
+      case "StyleColor":
+      case "StyleVar":
+        warn(ctx, n, "style non appliqué (uiLib a ses propres couleurs)");
+        return stack(kids, x, y, avail, ctx, GAP);
+      case "Child": {
+        const size = val(n, "size", [0, 0.6]);
+        const bg = val(n, "bg", null);
+        return panel(n, x, y, avail, ctx, { minW: size[0] * U, minH: size[1] * U, bg: bg ? hex(bg) : null });
+      }
+      case "Window": {
+        const size = val(n, "options.size", [2.42, 1.8]);
+        return panel(n, x, y, avail, ctx, { title: String(val(n, "title", "")), minW: size[0] * U, minH: size[1] * U });
+      }
+      case "Tree":
+      case "Section": {
+        const label = String(val(n, "label", "Section"));
+        const open = !!val(n, n.type === "Tree" ? "defaultOpen" : "open", n.type === "Section");
+        const key = bind(ctx, n, open);
+        B(ctx, x, y, avail, FIELD_H, Object.assign({ color: C.title }, act(ctx, `data.${key} = !data.${key};`)));
+        T(ctx, { js: `(data.${key} ? "▾ " : "▸ ") + ${JSON.stringify(label)}` }, x + 10, y + FIELD_H / 2, {});
+        const body = stack(kids, x, y + FIELD_H + GAP, avail, sub(ctx, { cond: andCond(ctx.cond, `data.${key}`) }), GAP);
+        return { w: avail, h: FIELD_H + (body.h ? GAP + body.h : 0) };
+      }
+      case "TabBar": {
+        const key = bind(ctx, n, 0);
+        const tabs = kids.filter((c) => c.type === "Tab");
+        let bx = x;
+        tabs.forEach((t, i) => {
+          const label = String(val(t, "label", "Onglet"));
+          const w = Math.max(BTN_MIN, tw(label) + 28);
+          B(ctx, bx, y, w, FIELD_H, Object.assign({
+            color: { js: `(data.${key} === ${i} ? "${C.sel}" : "${C.btn}")` },
+          }, act(ctx, `data.${key} = ${i};`)));
+          T(ctx, label, bx + w / 2, y + FIELD_H / 2, { align: "center" });
+          bx += w + 6;
+        });
+        // Every tab is laid out from the same place; only the selected one is drawn.
+        let cH = 0, cW = 0;
+        tabs.forEach((t, i) => {
+          const c2 = sub(ctx, { cond: andCond(ctx.cond, `data.${key} === ${i}`) });
+          const s = stack(visible(t), x, y + FIELD_H + GAP, avail, c2, GAP);
+          cH = Math.max(cH, s.h);
+          cW = Math.max(cW, s.w);
+        });
+        return { w: Math.max(bx - x - 6, cW), h: FIELD_H + (cH ? GAP + cH : 0) };
+      }
+      case "Tab":
+        return stack(kids, x, y, avail, ctx, GAP);
+      case "MenuBar": {
+        let bx = x;
+        (val(n, "menus", []) || []).forEach((m) => {
+          const w = Math.max(BTN_MIN, tw(m) + 28);
+          B(ctx, bx, y, w, FIELD_H, { color: C.title });
+          T(ctx, String(m), bx + w / 2, y + FIELD_H / 2, { align: "center" });
+          bx += w + 6;
+        });
+        warn(ctx, n, "les menus déroulants ne sont pas affichés, seule la barre l'est");
+        return { w: Math.max(0, bx - x - 6), h: FIELD_H };
+      }
+
+      /* text */
+      case "Text":
+      case "TextDisabled":
+      case "TextColored":
+      case "BulletText":
+      case "TextWrapped": {
+        let s = String(val(n, "text", ""));
+        const color = n.type === "TextDisabled" ? C.dim
+          : n.type === "TextColored" ? hex(val(n, "color", [255, 200, 80])) : C.text;
+        if (n.type === "BulletText") s = "• " + s;
+        const lines = n.type === "TextWrapped" ? wrap(s, avail) : s.split("\n");
+        lines.forEach((l, i) => T(ctx, l, x, y + LINE / 2 + i * LINE, { color }));
+        return { w: Math.max(0, ...lines.map((l) => tw(l))), h: lines.length * LINE };
+      }
+      case "Tooltip":
+        warn(ctx, n, "pas d'infobulle au survol dans uiLib (ignorée)");
+        return { w: 0, h: 0 };
+      case "Bullet":
+        B(ctx, x + 4, y + LINE / 2 - 4, 8, 8, { color: C.text });
+        return { w: 16, h: LINE };
+      case "Separator":
+        B(ctx, x, y + 3, avail, SEP_H, { color: C.sep });
+        return { w: avail, h: 8 };
+      case "SeparatorText": {
+        const s = String(val(n, "label", ""));
+        T(ctx, s, x, y + LINE / 2, { color: C.dim });
+        const tx = tw(s) + LABEL_GAP;
+        B(ctx, x + tx, y + LINE / 2 - 1, Math.max(0, avail - tx), SEP_H, { color: C.sep });
+        return { w: avail, h: LINE };
+      }
+      case "Spacing":
+        return { w: 0, h: val(n, "amount", 0.035) * U };
+      case "NewLine":
+        return { w: 0, h: LINE };
+      case "Dummy": {
+        const [sw, sh] = val(n, "size", [0.2, 0.2]);
+        return { w: sw * U, h: sh * U };
+      }
+
+      /* buttons */
+      case "Button":
+      case "SmallButton":
+      case "ArrowButton":
+      case "ImageButton": {
+        let label;
+        if (n.type === "ArrowButton") label = ARROWS[val(n, "direction", "right")] || "▶";
+        else if (n.type === "ImageButton") label = String(val(n, "icon", "?"));
+        else label = String(val(n, "label", "Bouton"));
+        const w = n.type === "ArrowButton" ? FIELD_H : Math.max(BTN_MIN, tw(label) + 28);
+        const off = !!ctx.off;
+        const click = act(ctx, val(n, "onClick", ""), n.type === "Button" ? val(n, "goto", "") : "");
+        B(ctx, x, y, w, FIELD_H, Object.assign({ color: off ? C.off : C.btn, hover: off ? undefined : C.btnHover }, click));
+        T(ctx, label, x + w / 2, y + FIELD_H / 2, { align: "center", color: off ? C.dim : C.text });
+        return { w, h: FIELD_H };
+      }
+      case "InvisibleButton": {
+        const [sw, sh] = val(n, "size", [0.2, 0.2]);
+        B(ctx, x, y, sw * U, sh * U, act(ctx, val(n, "onClick", "")));
+        return { w: sw * U, h: sh * U };
+      }
+      case "ColorButton":
+        B(ctx, x, y, FIELD_H, FIELD_H, Object.assign({ color: hex(val(n, "color", [255, 255, 255])) }, act(ctx, val(n, "onClick", ""))));
+        return { w: FIELD_H, h: FIELD_H };
+
+      /* toggles */
+      case "Checkbox": {
+        const label = String(val(n, "label", ""));
+        const key = bind(ctx, n, !!val(n, "checked", false));
+        B(ctx, x, y + (LINE - BOX) / 2, BOX, BOX, Object.assign({ color: C.field }, act(ctx, `data.${key} = !data.${key};`)));
+        T(ctx, { js: `(data.${key} ? "✓" : "")` }, x + BOX / 2, y + LINE / 2, { align: "center" });
+        return { w: BOX + sideLabel(ctx, label, x + BOX + LABEL_GAP, y, LINE), h: LINE };
+      }
+      case "RadioButton": {
+        const label = String(val(n, "label", ""));
+        const opt = JSON.stringify(String(val(n, "option", "")));
+        const key = bind(ctx, n, val(n, "selected", false) ? JSON.parse(opt) : null);
+        B(ctx, x, y + (LINE - BOX) / 2, BOX, BOX, Object.assign({ color: C.field }, act(ctx, `data.${key} = ${opt};`)));
+        T(ctx, { js: `(data.${key} === ${opt} ? "●" : "")` }, x + BOX / 2, y + LINE / 2, { align: "center" });
+        return { w: BOX + sideLabel(ctx, label, x + BOX + LABEL_GAP, y, LINE), h: LINE };
+      }
+      case "Selectable": {
+        const label = String(val(n, "label", "Élément"));
+        const key = bind(ctx, n, !!val(n, "selected", false));
+        const w = Math.max(BTN_MIN, tw(label) + 28);
+        B(ctx, x, y, w, FIELD_H, Object.assign({
+          color: { js: `(data.${key} ? "${C.sel}" : "${C.field}")` },
+        }, act(ctx, `data.${key} = !data.${key};`)));
+        T(ctx, label, x + w / 2, y + FIELD_H / 2, { align: "center" });
+        return { w, h: FIELD_H };
+      }
+
+      /* values */
+      case "ProgressBar": {
+        const key = bind(ctx, n, val(n, "value", 0.4));
+        const W = ctx.itemW || FIELD_W;
+        const top = y + (LINE - BAR_H) / 2;
+        B(ctx, x, top, W, BAR_H, { color: C.track });
+        B(ctx, x, top, { js: `Math.max(1, Math.round(${W} * Math.max(0, Math.min(1, data.${key}))))` }, BAR_H, { color: C.fill });
+        return { w: W, h: LINE };
+      }
+      case "SliderFloat":
+      case "SliderInt":
+      case "DragFloat":
+      case "DragInt": {
+        const isInt = /Int$/.test(n.type);
+        const isDrag = n.type.indexOf("Drag") === 0;
+        const label = String(val(n, "label", ""));
+        const min = +val(n, "min", 0) || 0;
+        const max = +val(n, "max", isInt ? 100 : 1);
+        const step = +(isDrag ? val(n, "speed", 1) : val(n, "step", isInt ? 1 : 0.01)) || (isInt ? 1 : 0.01);
+        const key = bind(ctx, n, +val(n, "value", isInt ? 25 : 0.5) || 0);
+        const W = ctx.itemW || FIELD_W;
+        const TW = W - 2 * (STEP_W + STEP_GAP);
+        const dec = isInt ? 0 : Math.min(4, Math.max(0, Math.ceil(-Math.log10(step))));
+        const shown = isInt ? `String(Math.round(data.${key}))` : `Number(data.${key}).toFixed(${dec})`;
+        const round = (e) => (isInt ? `Math.round(${e})` : `Number((${e}).toFixed(6))`);
+        const set = (e) => `data.${key} = Math.max(${min}, Math.min(${max}, ${round(e)}));`;
+        const frac = `Math.max(0, Math.min(1, (data.${key} - ${min}) / ${max - min || 1}))`;
+        const tx = x + STEP_W + STEP_GAP;
+        B(ctx, x, y, STEP_W, FIELD_H, Object.assign({ color: C.btn }, act(ctx, set(`data.${key} - ${step}`))));
+        T(ctx, "−", x + STEP_W / 2, y + FIELD_H / 2, { align: "center" });
+        B(ctx, tx, y, TW, FIELD_H, { color: C.track });
+        B(ctx, tx, y, { js: `Math.max(1, Math.round(${TW} * ${frac}))` }, FIELD_H, { color: C.fill });
+        T(ctx, { js: shown }, tx + TW / 2, y + FIELD_H / 2, { align: "center" });
+        B(ctx, x + W - STEP_W, y, STEP_W, FIELD_H, Object.assign({ color: C.btn }, act(ctx, set(`data.${key} + ${step}`))));
+        T(ctx, "+", x + W - STEP_W / 2, y + FIELD_H / 2, { align: "center" });
+        return { w: W + sideLabel(ctx, label, x + W + LABEL_GAP, y, FIELD_H), h: FIELD_H };
+      }
+      case "InputText":
+      case "InputInt":
+      case "InputFloat": {
+        const isStr = n.type === "InputText";
+        const isInt = n.type === "InputInt";
+        const label = String(val(n, "label", ""));
+        const init = isStr ? String(val(n, "value", "")) : (+val(n, "value", 0) || 0);
+        const key = bind(ctx, n, init);
+        const W = ctx.itemW || FIELD_W;
+        const body = isStr ? `data.${key} = message;`
+          : isInt ? `const v = parseInt(message, 10);\nif (!isNaN(v)) data.${key} = v;`
+          : `const v = parseFloat(message);\nif (!isNaN(v)) data.${key} = v;`;
+        if (ctx.off) B(ctx, x, y, W, FIELD_H, { color: C.off });
+        else put(ctx, { t: "input", x, y, w: W, h: FIELD_H, color: C.field, onText: body });
+        T(ctx, { js: `String(data.${key})` }, x + 10, y + FIELD_H / 2, { color: ctx.off ? C.dim : C.text });
+        return { w: W + sideLabel(ctx, label, x + W + LABEL_GAP, y, FIELD_H), h: FIELD_H };
+      }
+      case "Combo": {
+        const items = (val(n, "items", []) || []).map(String);
+        const label = String(val(n, "label", ""));
+        const key = bind(ctx, n, +val(n, "value", 0) || 0);
+        const W = ctx.itemW || FIELD_W;
+        const click = items.length ? act(ctx, `data.${key} = (data.${key} + 1) % ${items.length};`) : {};
+        B(ctx, x, y, W, FIELD_H, Object.assign({ color: C.field }, click));
+        T(ctx, { js: `String(${JSON.stringify(items)}[data.${key}] ?? "")` }, x + 10, y + FIELD_H / 2, {});
+        return { w: W + sideLabel(ctx, label, x + W + LABEL_GAP, y, FIELD_H), h: FIELD_H };
+      }
+      case "ListBox": {
+        const items = (val(n, "items", []) || []).map(String);
+        const label = String(val(n, "label", ""));
+        const key = bind(ctx, n, +val(n, "value", 0) || 0);
+        const W = ctx.itemW || FIELD_W;
+        items.forEach((it, i) => {
+          const yy = y + i * ROW_H;
+          B(ctx, x, yy, W, ROW_H - 2, Object.assign({
+            color: { js: `(data.${key} === ${i} ? "${C.sel}" : "${C.field}")` },
+          }, act(ctx, `data.${key} = ${i};`)));
+          T(ctx, it, x + 10, yy + (ROW_H - 2) / 2, {});
+        });
+        const H = items.length * ROW_H;
+        return { w: W + sideLabel(ctx, label, x + W + LABEL_GAP, y, H), h: H };
+      }
+      case "ColorEdit3":
+      case "ColorEdit4":
+      case "ColorPicker4": {
+        const label = String(val(n, "label", ""));
+        const W = ctx.itemW || FIELD_W;
+        B(ctx, x, y, W, FIELD_H, { color: hex(val(n, "value", [255, 255, 255])) });
+        warn(ctx, n, "couleur affichée, pas de sélecteur de couleur dans uiLib");
+        return { w: W + sideLabel(ctx, label, x + W + LABEL_GAP, y, FIELD_H), h: FIELD_H };
+      }
+      case "PlotLines":
+      case "PlotHistogram": {
+        const vals = (val(n, "values", []) || []).map(Number).filter((v) => Number.isFinite(v));
+        const label = String(val(n, "label", ""));
+        const W = ctx.itemW || FIELD_W, H = 60;
+        const mx = Math.max(1e-9, ...vals.map(Math.abs));
+        const bw = vals.length ? W / vals.length : 0;
+        vals.forEach((v, i) => {
+          const bh = Math.max(2, Math.round((Math.abs(v) / mx) * H));
+          B(ctx, x + i * bw + 1, y + H - bh, Math.max(1, bw - 2), bh, { color: C.sel });
+        });
+        if (n.type === "PlotLines") warn(ctx, n, "tracé affiché en barres");
+        return { w: W + sideLabel(ctx, label, x + W + LABEL_GAP, y, H), h: H };
+      }
+
+      default:
+        warn(ctx, n, "non pris en charge par uiLib (ignoré)");
+        return stack(kids, x, y, avail, ctx, GAP);
+    }
+  }
+
+  // ---- windows and pages -------------------------------------------
+  // A top-level Window becomes one uiLib page. It is centred like the editor shows it.
+  function layoutWindow(n, g) {
+    const ctx = { g, dry: false, off: false, itemW: null, cond: null };
+    const size = val(n, "options.size", [2.42, 1.8]);
+    const pos = val(n, "options.pos", [0, 0]);
+    const title = String(val(n, "title", "") || n.id);
+    const kids = visible(n);
+    const m = stack(kids, 0, 0, size[0] * U - 2 * PAD, sub(ctx, { dry: true }), GAP);
+    const W = Math.max(size[0] * U, m.w + 2 * PAD);
+    const H = Math.max(size[1] * U, TITLE_H + m.h + 2 * PAD);
+    const x0 = SCREEN[0] / 2 + pos[0] * U - W / 2;
+    const y0 = SCREEN[1] / 2 - pos[1] * U - H / 2;
+    if (x0 < 0 || y0 < 0 || x0 + W > SCREEN[0] || y0 + H > SCREEN[1]) {
+      warn(ctx, n, "dépasse l'écran uiLib (1600 × 1000 px) : rapprochez-la du centre");
+    }
+    B(ctx, x0, y0, W, H, { color: C.win });
+    B(ctx, x0, y0, W, TITLE_H, { color: C.title });
+    T(ctx, title, x0 + PAD, y0 + TITLE_H / 2, { align: "left" });
+    stack(kids, x0 + PAD, y0 + TITLE_H + PAD, W - 2 * PAD, ctx, GAP);
+    return { title };
+  }
+
+  // Lays out the whole project. Returns the pages (one per top-level window), the
+  // initial value of every `data` key, and the warnings about unsupported parts.
+  function layoutProject(project) {
+    const root = project.root || { children: [] };
+    const top = visible(root);
+    const wins = top.filter((c) => c.type === "Window");
+    const loose = top.filter((c) => c.type !== "Window");
+    const list = [];
+    if (loose.length || !wins.length) {
+      list.push({ id: "interface", type: "Window", props: { title: "Interface" }, children: loose });
+    }
+    wins.forEach((w) => list.push(w));
+
+    const state = new Map();
+    const warnings = [];
+    const pages = list.map((win) => {
+      const g = { items: [], state, warnings };
+      const info = layoutWindow(win, g);
+      return { id: String(win.id), title: info.title, items: g.items };
+    });
+    return { pages, state: Object.fromEntries(state), warnings };
+  }
+
+  window.BUI_UILIB_LAYOUT = { layoutProject, sanitizeName, SCREEN, U };
+})();

@@ -1295,7 +1295,7 @@
       download(safeName() + ".js", CG.generate(project), "text/javascript");
       return toast(T("Script téléchargé"));
     }
-    const lib = { imgui: "imgui.js", imguitree: "imguitree.js" }[kind];
+    const lib = { uilib: "uiLib-1.2.1.js" }[kind];
     if (!lib) return;
     const a = document.createElement("a");
     a.href = "lib/" + lib;

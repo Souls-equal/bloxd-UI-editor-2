@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
   <meta name="mobile-web-app-capable" content="yes">
   <title>Bloxd UI Editor</title>
-  <link rel="stylesheet" href="assets/styles.css?v=3">
+  <link rel="stylesheet" href="assets/styles.css?v=4">
 </head>
 <body>
   <!-- L'écran entier est l'aperçu Bloxd. L'édition se fait directement dessus. -->
@@ -29,12 +29,11 @@
       <button id="btnOpen" title="Ouvrir un projet JSON">Ouvrir</button>
       <button id="btnCode" title="Voir le script Bloxd">Code</button>
       <div id="dlDrop">
-        <button id="btnDownload" title="Télécharger : projet JSON, script JS, imgui.js ou imguitree.js">Télécharger ▾</button>
+        <button id="btnDownload" title="Télécharger : projet JSON, script JS ou uiLib-1.2.1.js">Télécharger ▾</button>
         <div id="dlBar" class="pm-list" role="menu">
           <button class="page-chip" data-dl="json" role="menuitem">Projet (.json)</button>
           <button class="page-chip" data-dl="js" role="menuitem">Script Bloxd (.js)</button>
-          <button class="page-chip" data-dl="imgui" role="menuitem">imgui.js</button>
-          <button class="page-chip" data-dl="imguitree" role="menuitem">imguitree.js</button>
+                    <button class="page-chip" data-dl="uilib" role="menuitem">uiLib-1.2.1.js</button>
         </div>
       </div>
     </div>
@@ -113,7 +112,7 @@
     <div class="dlg dlg-wide">
       <div class="dlg-head">
         <b>Script Bloxd</b>
-        <span class="muted">Imports : imgui.js et imguitree.js dans le même dossier</span>
+        <span class="muted">Imports : uiLib-1.2.1.js dans le même dossier</span>
         <span class="grow"></span>
         <button id="btnCopy">Copier</button>
         <button id="codeClose" class="ico" title="Fermer (Échap)">×</button>
@@ -134,11 +133,12 @@
   <input id="fileOpen" type="file" accept=".json,application/json" class="hidden">
   <div id="toast" class="hidden" role="status"></div>
 
-  <script src="assets/i18n.js?v=3"></script>
-  <script src="assets/widgets.js?v=3"></script>
-  <script src="assets/codegen.js?v=3"></script>
-  <script src="assets/project.js?v=3"></script>
-  <script src="assets/preview.js?v=3"></script>
-  <script src="assets/app.js?v=3"></script>
+  <script src="assets/i18n.js?v=4"></script>
+  <script src="assets/widgets.js?v=4"></script>
+  <script src="assets/uilib-layout.js?v=4"></script>
+  <script src="assets/codegen.js?v=4"></script>
+  <script src="assets/project.js?v=4"></script>
+  <script src="assets/preview.js?v=4"></script>
+  <script src="assets/app.js?v=4"></script>
 </body>
 </html>

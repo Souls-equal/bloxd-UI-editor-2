@@ -4,6 +4,7 @@ global.window = global.window || {};
 const root = path.join(__dirname, "..", "assets");
 require(path.join(root, "widgets.js"));
 require(path.join(root, "project.js"));
+require(path.join(root, "uilib-layout.js"));
 require(path.join(root, "codegen.js"));
 module.exports = {
   W: window.BUI_WIDGETS,
