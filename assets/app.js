@@ -467,6 +467,22 @@
         input.oninput = () => setField(node.id, p, input.value, true);
         input.onchange = () => setField(node.id, p, input.value);
         break;
+      case "hexopt": {
+        // Empty = the theme colour. The swatch shows the theme colour until one is chosen.
+        input = el("div", "color-row");
+        const pick = el("input");
+        pick.type = "color";
+        const themed = window.BUI_PROJECT.DEFAULT_THEME.text;
+        pick.value = typeof cur === "string" && /^#[0-9a-fA-F]{6}$/.test(cur) ? cur : themed;
+        pick.oninput = () => setField(node.id, p, pick.value, true);
+        pick.onchange = () => setField(node.id, p, pick.value);
+        const clear = el("button", "bui-btn", "×");
+        clear.title = T("Revenir à la couleur du thème");
+        clear.onclick = () => setField(node.id, p, "");
+        input.appendChild(pick);
+        input.appendChild(clear);
+        break;
+      }
       case "color3":
       case "color4": {
         input = el("div", "color-row");
@@ -552,6 +568,13 @@
     const err = (msg) => { if (live) return; toast(T(p.label) + " : " + msg, true); render(); };
     switch (p.kind) {
       case "bool": value = !!raw; break;
+      case "hexopt": {
+        // "" removes the property: the element then follows the theme again.
+        if (raw === "" || raw === null || raw === undefined) { value = undefined; break; }
+        if (!/^#[0-9a-fA-F]{6}$/.test(String(raw))) return err(T("couleur attendue (#rrggbb)"));
+        value = String(raw).toLowerCase();
+        break;
+      }
       case "num": {
         if (raw === "" || raw === null) { value = undefined; break; }
         value = Number(raw);

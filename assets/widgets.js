@@ -27,6 +27,13 @@ const CATEGORIES = [
 const P_LABEL   = { key: "label",  label: "Libellé",   kind: "str", placeholder: "Texte affiché" };
 const P_TOOLTIP = { key: "tooltip", label: "Infobulle", kind: "str" };
 const P_ID      = { key: "widgetId", label: "ID widget", kind: "str", hint: "Identifiant unique (sinon auto)" };
+// Appearance, added to the widgets that draw text or a box (see APPEARANCE below).
+// Empty = the colour of the theme (project gui.theme). The font only changes the preview:
+// uiLib draws every text with the game's font.
+const P_TEXTCOLOR = { key: "textColor", label: "Couleur du texte", kind: "hexopt", hint: "Vide = couleur du thème" };
+const P_BGCOLOR   = { key: "bgColor", label: "Couleur de fond", kind: "hexopt", hint: "Vide = couleur du thème" };
+const P_FONT      = { key: "fontFamily", label: "Police (aperçu)", kind: "enum", hint: "Seul l'aperçu change : le jeu garde sa police",
+  options: [{ value: "", label: "Par défaut" }, { value: "mono", label: "Monospace" }, { value: "sans", label: "Sans-serif" }, { value: "serif", label: "Serif" }] };
 const P_STATE   = { key: "state", label: "Variable d'état", kind: "str",
   placeholder: "ex: vitesse", hint: "Nom dans l'état data[]. Vide = valeur fixe." };
 
@@ -463,5 +470,24 @@ const DESCRIPTIONS = {
   PlotLines: "Graphique en courbe", PlotHistogram: "Graphique en barres", Separator: "Ligne de séparation",
   SeparatorText: "Séparateur avec titre", Spacing: "Espace vertical", NewLine: "Saut de ligne", Dummy: "Espace de taille fixe",
 };
+
+// Which widgets get which colour. Text: the element draws text. Box: the element draws a box or a bar.
+// Invisible elements (Spacing, NewLine, Dummy, InvisibleButton, Group, Row...) have no colour to change.
+const TEXT_TYPES = new Set(["Window", "Section", "Tree", "Tab", "MenuBar", "Text", "TextDisabled", "TextWrapped",
+  "BulletText", "Bullet", "Tooltip", "Button", "SmallButton", "ArrowButton", "ImageButton", "Checkbox", "RadioButton",
+  "SliderFloat", "SliderInt", "DragFloat", "DragInt", "InputText", "InputInt", "InputFloat", "Combo", "ListBox",
+  "ColorEdit3", "ColorEdit4", "ColorPicker4", "Selectable", "PlotLines", "PlotHistogram", "SeparatorText"]);
+const BOX_TYPES = new Set(["Window", "Child", "Section", "Tree", "Tab", "MenuBar", "Button", "SmallButton", "ArrowButton",
+  "ImageButton", "Checkbox", "RadioButton", "SliderFloat", "SliderInt", "DragFloat", "DragInt", "InputText", "InputInt",
+  "InputFloat", "Combo", "ListBox", "ColorEdit3", "ColorEdit4", "ColorPicker4", "Selectable", "ProgressBar",
+  "PlotLines", "PlotHistogram", "Separator", "SeparatorText"]);
+for (const t of Object.keys(WIDGETS)) {
+  const add = [];
+  if (TEXT_TYPES.has(t)) add.push(P_TEXTCOLOR);
+  if (BOX_TYPES.has(t)) add.push(P_BGCOLOR);
+  if (TEXT_TYPES.has(t)) add.push(P_FONT);
+  // Only text-only elements keep their own text colour; the colour options go right after the other props.
+  if (add.length) WIDGETS[t].props = WIDGETS[t].props.concat(add.filter((p) => !WIDGETS[t].props.some((q) => q.key === p.key)));
+}
 
 window.BUI_WIDGETS = { CATEGORIES, WIDGETS, DESCRIPTIONS, widgetMeta, createNode, getProp, setProp, uid };

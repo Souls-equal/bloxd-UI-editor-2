@@ -28,6 +28,20 @@
     text: "#e6eefc", dim: "#8b94a7", sel: "#1e69e3",
   };
   let C = Object.assign({}, DEFAULT_C);
+  // Colours of the element being laid out: its own textColor / bgColor, when set (see widgets.js).
+  // text roles take textColor, box roles take bgColor; `sel` (selected state) keeps the theme.
+  let OV = { text: "", bg: "" };
+  const TEXT_ROLE = { text: 1, dim: 1 };
+  const BOX_ROLE = { win: 1, title: 1, panel: 1, btn: 1, btnHover: 1, field: 1, track: 1, off: 1, sep: 1, fill: 1 };
+  function col(role) {
+    if (TEXT_ROLE[role] && OV.text) return OV.text;
+    if (BOX_ROLE[role] && OV.bg) return OV.bg;
+    return C[role];
+  }
+  function ownColours(n) {
+    const ok = (v) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : "");
+    return { text: ok(val(n, "textColor", "")), bg: ok(val(n, "bgColor", "")) };
+  }
   const ARROWS = { up: "▲", down: "▼", left: "◀", right: "▶" };
 
   // ---- helpers -----------------------------------------------------
@@ -58,7 +72,7 @@
         .map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0"))
         .join("");
     }
-    return C.text;
+    return col("text");
   }
 
   const tw = (s, size) => String(s).length * (size || FONT) * CHAR;
@@ -91,7 +105,7 @@
     if (ctx.cond) item.cond = ctx.cond;
     ctx.g.items.push(item);
   }
-  const T = (ctx, text, x, y, o) => put(ctx, Object.assign({ t: "text", text, x, y, size: FONT, color: C.text }, o));
+  const T = (ctx, text, x, y, o) => put(ctx, Object.assign({ t: "text", text, x, y, size: FONT, color: col("text") }, o));
   const B = (ctx, x, y, w, h, o) => put(ctx, Object.assign({ t: "box", x, y, w, h }, o));
 
   // Click behaviour of a widget: its action code, or a page to open. Nothing when disabled.
@@ -119,7 +133,7 @@
   // Label written to the right of a field. Returns the width it takes.
   function sideLabel(ctx, label, x, y, h) {
     if (!label) return 0;
-    T(ctx, label, x, y + h / 2, { color: ctx.off ? C.dim : C.text });
+    T(ctx, label, x, y + h / 2, { color: ctx.off ? col("dim") : col("text") });
     return LABEL_GAP + tw(label);
   }
 
@@ -155,9 +169,9 @@
     const m = stack(kids, 0, 0, fixedW - 2 * PAD, sub(ctx, { dry: true }), GAP);
     const w = Math.max(fixedW, m.w + 2 * PAD);
     const h = Math.max(o.minH, top + m.h + 2 * PAD);
-    B(ctx, x, y, w, h, { color: o.bg || C.panel });
+    B(ctx, x, y, w, h, { color: o.bg || col("panel") });
     if (o.title) {
-      B(ctx, x, y, w, TITLE_H, { color: C.title });
+      B(ctx, x, y, w, TITLE_H, { color: col("title") });
       T(ctx, o.title, x + PAD, y + TITLE_H / 2, { align: "left" });
     }
     stack(kids, x + PAD, y + top + PAD, w - 2 * PAD, ctx, GAP);
@@ -166,6 +180,12 @@
 
   // ---- widgets -----------------------------------------------------
   function layoutNode(n, x, y, avail, ctx) {
+    const prev = OV;
+    OV = ownColours(n);
+    try { return layoutNodeBody(n, x, y, avail, ctx); } finally { OV = prev; }
+  }
+
+  function layoutNodeBody(n, x, y, avail, ctx) {
     const kids = visible(n);
     switch (n.type) {
       /* containers */
@@ -199,7 +219,7 @@
         const label = String(val(n, "label", "Section"));
         const open = !!val(n, n.type === "Tree" ? "defaultOpen" : "open", n.type === "Section");
         const key = bind(ctx, n, open);
-        B(ctx, x, y, avail, FIELD_H, Object.assign({ color: C.title }, act(ctx, `data.${key} = !data.${key};`)));
+        B(ctx, x, y, avail, FIELD_H, Object.assign({ color: col("title") }, act(ctx, `data.${key} = !data.${key};`)));
         T(ctx, { js: `(data.${key} ? "▾ " : "▸ ") + ${JSON.stringify(label)}` }, x + 10, y + FIELD_H / 2, {});
         const body = stack(kids, x, y + FIELD_H + GAP, avail, sub(ctx, { cond: andCond(ctx.cond, `data.${key}`) }), GAP);
         return { w: avail, h: FIELD_H + (body.h ? GAP + body.h : 0) };
@@ -212,7 +232,7 @@
           const label = String(val(t, "label", "Onglet"));
           const w = Math.max(BTN_MIN, tw(label) + 28);
           B(ctx, bx, y, w, FIELD_H, Object.assign({
-            color: { js: `(data.${key} === ${i} ? "${C.sel}" : "${C.btn}")` },
+            color: { js: `(data.${key} === ${i} ? "${col("sel")}" : "${col("btn")}")` },
           }, act(ctx, `data.${key} = ${i};`)));
           T(ctx, label, bx + w / 2, y + FIELD_H / 2, { align: "center" });
           bx += w + 6;
@@ -233,7 +253,7 @@
         let bx = x;
         (val(n, "menus", []) || []).forEach((m) => {
           const w = Math.max(BTN_MIN, tw(m) + 28);
-          B(ctx, bx, y, w, FIELD_H, { color: C.title });
+          B(ctx, bx, y, w, FIELD_H, { color: col("title") });
           T(ctx, String(m), bx + w / 2, y + FIELD_H / 2, { align: "center" });
           bx += w + 6;
         });
@@ -248,8 +268,8 @@
       case "BulletText":
       case "TextWrapped": {
         let s = String(val(n, "text", ""));
-        const color = n.type === "TextDisabled" ? C.dim
-          : n.type === "TextColored" ? hex(val(n, "color", [255, 200, 80])) : C.text;
+        const color = n.type === "TextDisabled" ? col("dim")
+          : n.type === "TextColored" ? hex(val(n, "color", [255, 200, 80])) : col("text");
         if (n.type === "BulletText") s = "• " + s;
         // uiLib does not wrap text: every text is cut to the width of its container.
         const lines = wrap(s, avail);
@@ -260,16 +280,16 @@
         warn(ctx, n, "pas d'infobulle au survol dans uiLib (ignorée)");
         return { w: 0, h: 0 };
       case "Bullet":
-        B(ctx, x + 4, y + LINE / 2 - 4, 8, 8, { color: C.text });
+        B(ctx, x + 4, y + LINE / 2 - 4, 8, 8, { color: col("text") });
         return { w: 16, h: LINE };
       case "Separator":
-        B(ctx, x, y + 3, avail, SEP_H, { color: C.sep });
+        B(ctx, x, y + 3, avail, SEP_H, { color: col("sep") });
         return { w: avail, h: 8 };
       case "SeparatorText": {
         const s = String(val(n, "label", ""));
-        T(ctx, s, x, y + LINE / 2, { color: C.dim });
+        T(ctx, s, x, y + LINE / 2, { color: col("dim") });
         const tx = tw(s) + LABEL_GAP;
-        B(ctx, x + tx, y + LINE / 2 - 1, Math.max(0, avail - tx), SEP_H, { color: C.sep });
+        B(ctx, x + tx, y + LINE / 2 - 1, Math.max(0, avail - tx), SEP_H, { color: col("sep") });
         return { w: avail, h: LINE };
       }
       case "Spacing":
@@ -293,8 +313,8 @@
         const w = n.type === "ArrowButton" ? FIELD_H : Math.max(BTN_MIN, tw(label) + 28);
         const off = !!ctx.off;
         const click = act(ctx, val(n, "onClick", ""), n.type === "Button" ? val(n, "goto", "") : "");
-        B(ctx, x, y, w, FIELD_H, Object.assign({ color: off ? C.off : C.btn, hover: off ? undefined : C.btnHover }, click));
-        T(ctx, label, x + w / 2, y + FIELD_H / 2, { align: "center", color: off ? C.dim : C.text });
+        B(ctx, x, y, w, FIELD_H, Object.assign({ color: off ? col("off") : col("btn"), hover: off ? undefined : col("btnHover") }, click));
+        T(ctx, label, x + w / 2, y + FIELD_H / 2, { align: "center", color: off ? col("dim") : col("text") });
         return { w, h: FIELD_H };
       }
       case "InvisibleButton": {
@@ -310,7 +330,7 @@
       case "Checkbox": {
         const label = String(val(n, "label", ""));
         const key = bind(ctx, n, !!val(n, "checked", false));
-        B(ctx, x, y + (LINE - BOX) / 2, BOX, BOX, Object.assign({ color: C.field }, act(ctx, `data.${key} = !data.${key};`)));
+        B(ctx, x, y + (LINE - BOX) / 2, BOX, BOX, Object.assign({ color: col("field") }, act(ctx, `data.${key} = !data.${key};`)));
         T(ctx, { js: `(data.${key} ? "✓" : "")` }, x + BOX / 2, y + LINE / 2, { align: "center" });
         return { w: BOX + sideLabel(ctx, label, x + BOX + LABEL_GAP, y, LINE), h: LINE };
       }
@@ -318,7 +338,7 @@
         const label = String(val(n, "label", ""));
         const opt = JSON.stringify(String(val(n, "option", "")));
         const key = bind(ctx, n, val(n, "selected", false) ? JSON.parse(opt) : null);
-        B(ctx, x, y + (LINE - BOX) / 2, BOX, BOX, Object.assign({ color: C.field }, act(ctx, `data.${key} = ${opt};`)));
+        B(ctx, x, y + (LINE - BOX) / 2, BOX, BOX, Object.assign({ color: col("field") }, act(ctx, `data.${key} = ${opt};`)));
         T(ctx, { js: `(data.${key} === ${opt} ? "●" : "")` }, x + BOX / 2, y + LINE / 2, { align: "center" });
         return { w: BOX + sideLabel(ctx, label, x + BOX + LABEL_GAP, y, LINE), h: LINE };
       }
@@ -327,7 +347,7 @@
         const key = bind(ctx, n, !!val(n, "selected", false));
         const w = Math.max(BTN_MIN, tw(label) + 28);
         B(ctx, x, y, w, FIELD_H, Object.assign({
-          color: { js: `(data.${key} ? "${C.sel}" : "${C.field}")` },
+          color: { js: `(data.${key} ? "${col("sel")}" : "${col("field")}")` },
         }, act(ctx, `data.${key} = !data.${key};`)));
         T(ctx, label, x + w / 2, y + FIELD_H / 2, { align: "center" });
         return { w, h: FIELD_H };
@@ -338,8 +358,8 @@
         const key = bind(ctx, n, val(n, "value", 0.4));
         const W = ctx.itemW || FIELD_W;
         const top = y + (LINE - BAR_H) / 2;
-        B(ctx, x, top, W, BAR_H, { color: C.track });
-        B(ctx, x, top, { js: `Math.max(1, Math.round(${W} * Math.max(0, Math.min(1, data.${key}))))` }, BAR_H, { color: C.fill });
+        B(ctx, x, top, W, BAR_H, { color: col("track") });
+        B(ctx, x, top, { js: `Math.max(1, Math.round(${W} * Math.max(0, Math.min(1, data.${key}))))` }, BAR_H, { color: col("fill") });
         return { w: W, h: LINE };
       }
       case "SliderFloat":
@@ -361,12 +381,12 @@
         const set = (e) => `data.${key} = Math.max(${min}, Math.min(${max}, ${round(e)}));`;
         const frac = `Math.max(0, Math.min(1, (data.${key} - ${min}) / ${max - min || 1}))`;
         const tx = x + STEP_W + STEP_GAP;
-        B(ctx, x, y, STEP_W, FIELD_H, Object.assign({ color: C.btn }, act(ctx, set(`data.${key} - ${step}`))));
+        B(ctx, x, y, STEP_W, FIELD_H, Object.assign({ color: col("btn") }, act(ctx, set(`data.${key} - ${step}`))));
         T(ctx, "−", x + STEP_W / 2, y + FIELD_H / 2, { align: "center" });
-        B(ctx, tx, y, TW, FIELD_H, { color: C.track });
-        B(ctx, tx, y, { js: `Math.max(1, Math.round(${TW} * ${frac}))` }, FIELD_H, { color: C.fill });
+        B(ctx, tx, y, TW, FIELD_H, { color: col("track") });
+        B(ctx, tx, y, { js: `Math.max(1, Math.round(${TW} * ${frac}))` }, FIELD_H, { color: col("fill") });
         T(ctx, { js: shown }, tx + TW / 2, y + FIELD_H / 2, { align: "center" });
-        B(ctx, x + W - STEP_W, y, STEP_W, FIELD_H, Object.assign({ color: C.btn }, act(ctx, set(`data.${key} + ${step}`))));
+        B(ctx, x + W - STEP_W, y, STEP_W, FIELD_H, Object.assign({ color: col("btn") }, act(ctx, set(`data.${key} + ${step}`))));
         T(ctx, "+", x + W - STEP_W / 2, y + FIELD_H / 2, { align: "center" });
         return { w: W + sideLabel(ctx, label, x + W + LABEL_GAP, y, FIELD_H), h: FIELD_H };
       }
@@ -382,9 +402,9 @@
         const body = isStr ? `data.${key} = message;`
           : isInt ? `const v = parseInt(message, 10);\nif (!isNaN(v)) data.${key} = v;`
           : `const v = parseFloat(message);\nif (!isNaN(v)) data.${key} = v;`;
-        if (ctx.off) B(ctx, x, y, W, FIELD_H, { color: C.off });
-        else put(ctx, { t: "input", x, y, w: W, h: FIELD_H, color: C.field, onText: body });
-        T(ctx, { js: `String(data.${key})` }, x + 10, y + FIELD_H / 2, { color: ctx.off ? C.dim : C.text });
+        if (ctx.off) B(ctx, x, y, W, FIELD_H, { color: col("off") });
+        else put(ctx, { t: "input", x, y, w: W, h: FIELD_H, color: col("field"), onText: body });
+        T(ctx, { js: `String(data.${key})` }, x + 10, y + FIELD_H / 2, { color: ctx.off ? col("dim") : col("text") });
         return { w: W + sideLabel(ctx, label, x + W + LABEL_GAP, y, FIELD_H), h: FIELD_H };
       }
       case "Combo": {
@@ -393,7 +413,7 @@
         const key = bind(ctx, n, +val(n, "value", 0) || 0);
         const W = ctx.itemW || FIELD_W;
         const click = items.length ? act(ctx, `data.${key} = (data.${key} + 1) % ${items.length};`) : {};
-        B(ctx, x, y, W, FIELD_H, Object.assign({ color: C.field }, click));
+        B(ctx, x, y, W, FIELD_H, Object.assign({ color: col("field") }, click));
         T(ctx, { js: `String(${JSON.stringify(items)}[data.${key}] ?? "")` }, x + 10, y + FIELD_H / 2, {});
         return { w: W + sideLabel(ctx, label, x + W + LABEL_GAP, y, FIELD_H), h: FIELD_H };
       }
@@ -405,7 +425,7 @@
         items.forEach((it, i) => {
           const yy = y + i * ROW_H;
           B(ctx, x, yy, W, ROW_H - 2, Object.assign({
-            color: { js: `(data.${key} === ${i} ? "${C.sel}" : "${C.field}")` },
+            color: { js: `(data.${key} === ${i} ? "${col("sel")}" : "${col("field")}")` },
           }, act(ctx, `data.${key} = ${i};`)));
           T(ctx, it, x + 10, yy + (ROW_H - 2) / 2, {});
         });
@@ -430,7 +450,7 @@
         const bw = vals.length ? W / vals.length : 0;
         vals.forEach((v, i) => {
           const bh = Math.max(2, Math.round((Math.abs(v) / mx) * H));
-          B(ctx, x + i * bw + 1, y + H - bh, Math.max(1, bw - 2), bh, { color: C.sel });
+          B(ctx, x + i * bw + 1, y + H - bh, Math.max(1, bw - 2), bh, { color: col("sel") });
         });
         if (n.type === "PlotLines") warn(ctx, n, "tracé affiché en barres");
         return { w: W + sideLabel(ctx, label, x + W + LABEL_GAP, y, H), h: H };
@@ -445,6 +465,12 @@
   // ---- windows and pages -------------------------------------------
   // A top-level Window becomes one uiLib page. It is centred like the editor shows it.
   function layoutWindow(n, g) {
+    const prev = OV;
+    OV = ownColours(n);
+    try { return layoutWindowBody(n, g); } finally { OV = prev; }
+  }
+
+  function layoutWindowBody(n, g) {
     const ctx = { g, dry: false, off: false, itemW: null, cond: null };
     const size = val(n, "options.size", [2.42, 1.8]);
     const pos = val(n, "options.pos", [0, 0]);
@@ -461,8 +487,8 @@
     if (H > SCREEN[1] - 2 * MARGIN) {
       warn(ctx, n, "plus haute que l'écran uiLib (1000 px) : réduisez son contenu");
     }
-    B(ctx, x0, y0, W, H, { color: C.win });
-    B(ctx, x0, y0, W, TITLE_H, { color: C.title });
+    B(ctx, x0, y0, W, H, { color: col("win") });
+    B(ctx, x0, y0, W, TITLE_H, { color: col("title") });
     T(ctx, title, x0 + PAD, y0 + TITLE_H / 2, { align: "left" });
     stack(kids, x0 + PAD, y0 + TITLE_H + PAD, W - 2 * PAD, ctx, GAP);
     return { title };
