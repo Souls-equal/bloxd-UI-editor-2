@@ -229,6 +229,12 @@
     // The title bar has its own colour (titleBgColor); empty = the theme title colour.
     const tb = getProp(node.props, "titleBgColor");
     if (typeof tb === "string" && HEX.test(tb)) titleBar.style.background = tb;
+    if (getProp(node.props, "closable") !== false) {
+      // Same cross as in the game (it closes the window there; here it only shows it).
+      titleBar.style.display = "flex";
+      titleBar.style.alignItems = "center";
+      titleBar.appendChild(el("span", "bui-win-close", "×"));
+    }
     w.appendChild(titleBar);
     const body = el("div", "bui-win-body");
     if (u) body.style.flex = "1 1 auto";

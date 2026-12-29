@@ -68,3 +68,23 @@ test("no font option exists on any widget", () => {
     assert.ok(!W.WIDGETS[t].props.some((p) => p.key === "fontFamily"), t);
   }
 });
+
+test("a window has a close cross by default, which calls uiLib.close", () => {
+  const w = { id: "w1", type: "Window", props: { title: "A", options: { pos: [0, 0], size: [3, 2] } }, children: [] };
+  const script = C.generate(P.normalize({ name: "Croix", root: { type: "Root", children: [w] } }));
+  // one call is the chat command "ui" (always there), the other is the cross
+  assert.equal(script.split("uiLib.close(playerId)").length - 1, 2, "close cross");
+});
+
+test("a window with closable = false has no close cross", () => {
+  const w = { id: "w1", type: "Window", props: { title: "A", options: { pos: [0, 0], size: [3, 2] }, closable: false }, children: [] };
+  const script = C.generate(P.normalize({ name: "Sans", root: { type: "Root", children: [w] } }));
+  assert.equal(script.split("uiLib.close(playerId)").length - 1, 1, "only the ui command closes");
+});
+
+test("a project saved before the option gets the cross (no closable field)", () => {
+  const w = { id: "w1", type: "Window", props: { title: "A", options: { pos: [0, 0], size: [3, 2] } }, children: [] };
+  delete w.props.closable;
+  const script = C.generate(P.normalize({ name: "Ancien", root: { type: "Root", children: [w] } }));
+  assert.equal(script.split("uiLib.close(playerId)").length - 1, 2);
+});

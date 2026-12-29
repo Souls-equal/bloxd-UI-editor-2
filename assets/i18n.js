@@ -193,6 +193,8 @@
  "Redimensionnable": "Resizable",
  "Regroupe des éléments sans mise en forme": "Groups elements without styling",
  "Repliable": "Collapsible",
+ "Croix pour fermer": "Close cross",
+ "Une croix × dans la barre de titre ferme la fenêtre dans le jeu": "A × cross in the title bar closes the window in the game",
  "Retour ligne": "Line break",
  "Retrait": "Indent",
  "Rien à coller : utilisez Copy d'abord": "Nothing to paste: use Copy first",

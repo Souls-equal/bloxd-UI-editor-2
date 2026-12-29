@@ -47,6 +47,7 @@ const WIDGETS = {
       { key: "options.draggable", label: "Déplaçable", kind: "bool" },
       { key: "options.collapsible", label: "Repliable", kind: "bool" },
       { key: "options.resizable", label: "Redimensionnable", kind: "bool" },
+      { key: "closable", label: "Croix pour fermer", kind: "bool", default: true, hint: "Une croix × dans la barre de titre ferme la fenêtre dans le jeu" },
       { key: "show", label: "Visible", kind: "bool", default: true },
       P_ID,
     ],
