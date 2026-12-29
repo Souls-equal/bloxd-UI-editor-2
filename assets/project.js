@@ -179,7 +179,7 @@
 
   const BEHAVIOR_KEYS = new Set(["state", "open", "defaultOpen", "checked", "show", "disabled",
     "min", "max", "step", "speed", "value", "selected", "option", "direction", "icon",
-    "options.draggable", "options.collapsible", "options.resizable", "hint"]);
+    "options.draggable", "options.collapsible", "options.resizable", "closable", "hint"]);
   const TEXT_KEYS = new Set(["label", "text", "title", "tooltip", "placeholder", "menus", "items", "values", "name"]);
 
   function groupOfProp(meta, p) {
