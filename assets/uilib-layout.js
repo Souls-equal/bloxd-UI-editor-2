@@ -490,6 +490,13 @@
     B(ctx, x0, y0, W, H, { color: col("win") });
     // The title bar has its own colour (titleBgColor); the body keeps bgColor.
     B(ctx, x0, y0, W, TITLE_H, { color: OV.title || C.title });
+    // Close cross (on by default; projects saved before this option have no `closable`, so only `false` hides it).
+    if (val(n, "closable", true) !== false) {
+      const bs = TITLE_H;
+      const bx = x0 + W - bs;
+      B(ctx, bx, y0, bs, TITLE_H, Object.assign({ color: OV.title || C.title, hover: col("btnHover") }, act(ctx, "uiLib.close(playerId)")));
+      T(ctx, "×", bx + bs / 2, y0 + TITLE_H / 2, { align: "center" });
+    }
     T(ctx, title, x0 + PAD, y0 + TITLE_H / 2, { align: "left" });
     stack(kids, x0 + PAD, y0 + TITLE_H + PAD, W - 2 * PAD, ctx, GAP);
     return { title };

@@ -444,7 +444,7 @@
       case "bool":
         input = el("input");
         input.type = "checkbox";
-        input.checked = !!cur;
+        input.checked = cur === undefined && p.default !== undefined ? !!p.default : !!cur;
         input.onchange = () => setField(node.id, p, input.checked);
         break;
       case "enum":

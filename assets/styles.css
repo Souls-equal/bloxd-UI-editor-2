@@ -409,3 +409,6 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 /* ---- zoom badge (bottom-right, shown when the screen is zoomed) ---- */
 #zoomBadge { position: absolute; right: 8px; bottom: 8px; z-index: 20; padding: 3px 9px; border-radius: 99px;
   font-size: 12px; background: rgba(15, 18, 24, .75); color: #dfe6f3; border: 1px solid var(--border); }
+
+/* Close cross of a window (preview only; the game draws its own). */
+#screen .bui-win-close { margin-left: auto; padding: 0 6px; font-size: 1.2em; line-height: 1; pointer-events: none; }
