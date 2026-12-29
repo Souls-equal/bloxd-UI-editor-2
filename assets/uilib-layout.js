@@ -20,12 +20,14 @@
   const MARGIN = 20;             // space kept between a window and the screen edge
   const STEP_W = 34, STEP_GAP = 6, BAR_H = 18, ROW_H = 30, SEP_H = 2;
 
-  const C = {
-    win: "#2b2f3a", title: "#353b48", panel: "#232a37",
-    btn: "#3d6fb6", btnHover: "#4d80c8", field: "#1d2b42", track: "#1f232c",
-    fill: "#4d8be0", sep: "#4a5160", off: "#3a3f4c",
-    text: "#e6eefc", dim: "#8b94a7", sel: "#4d80c8",
+  // Colours come from the project theme (gui.theme), see project.js: C is set on each layout.
+  const DEFAULT_C = {
+    win: "#0f1731", title: "#1b274a", panel: "#232a37",
+    btn: "#1e69e3", btnHover: "#2f7cf0", field: "#001240", track: "#1f232c",
+    fill: "#3481e4", sep: "#4a5160", off: "#3a3f4c",
+    text: "#e6eefc", dim: "#8b94a7", sel: "#1e69e3",
   };
+  let C = Object.assign({}, DEFAULT_C);
   const ARROWS = { up: "▲", down: "▼", left: "◀", right: "▶" };
 
   // ---- helpers -----------------------------------------------------
@@ -469,6 +471,11 @@
   // Lays out the whole project. Returns the pages (one per top-level window), the
   // initial value of every `data` key, and the warnings about unsupported parts.
   function layoutProject(project) {
+    const theme = (project.gui && project.gui.theme) || {};
+    C = Object.assign({}, DEFAULT_C);
+    Object.keys(DEFAULT_C).forEach((k) => {
+      if (typeof theme[k] === "string" && /^#[0-9a-fA-F]{6}$/.test(theme[k])) C[k] = theme[k];
+    });
     const root = project.root || { children: [] };
     const top = visible(root);
     const wins = top.filter((c) => c.type === "Window");
@@ -489,5 +496,5 @@
     return { pages, state: Object.fromEntries(state), warnings };
   }
 
-  window.BUI_UILIB_LAYOUT = { layoutProject, sanitizeName, SCREEN, U };
+  window.BUI_UILIB_LAYOUT = { layoutProject, sanitizeName, SCREEN, U, DEFAULT_C };
 })();

@@ -176,8 +176,46 @@
     return Math.max(60, Math.round(window.innerHeight * (coarse ? UNIT_RATIO_TOUCH : UNIT_RATIO)));
   }
 
+  // ---- theme (gui.theme) ---------------------------------------
+  const THEME_VARS = { win: "--t-win", border: "--t-border", title: "--t-title", text: "--t-text",
+    btn: "--t-btn", btnHover: "--t-btn-hover", sel: "--t-sel", field: "--t-field", fill: "--t-fill" };
+  const THEME_LABELS = {
+    win: "Fond de la fenêtre", border: "Bordure de la fenêtre (aperçu)", title: "Titre, section, menus",
+    text: "Texte", dim: "Texte discret (script)", btn: "Bouton", btnHover: "Bouton survolé",
+    sel: "Élément sélectionné", field: "Case et champ", fill: "Barres et remplissage",
+    track: "Pistes des curseurs (script)", sep: "Séparateurs (script)", off: "Désactivé (script)",
+    panel: "Panneau (script)",
+  };
+  function theme() { return project.gui.theme; }
+  function applyTheme() {
+    const st = document.documentElement.style;
+    Object.keys(THEME_VARS).forEach((k) => st.setProperty(THEME_VARS[k], theme()[k]));
+  }
+  function buildThemeList() {
+    const list = $("themeList");
+    list.innerHTML = "";
+    Object.keys(THEME_LABELS).forEach((k) => {
+      const lab = el("label", null, T(THEME_LABELS[k]));
+      const pick = el("input");
+      pick.type = "color";
+      pick.value = theme()[k];
+      pick.addEventListener("input", () => {
+        theme()[k] = pick.value;
+        applyTheme(); save(); render();
+      });
+      lab.htmlFor = pick.id = "theme_" + k;
+      list.appendChild(lab);
+      list.appendChild(pick);
+    });
+  }
+  function resetTheme() {
+    project.gui.theme = Object.assign({}, window.BUI_PROJECT.DEFAULT_THEME);
+    applyTheme(); save(); buildThemeList(); render();
+  }
+
   function render() {
     ensurePage();
+    applyTheme();
     const sideOpen = inspectorOpen && mode === "edit" && !!selectedNode();
     $("stage").classList.toggle("with-side", sideOpen);
     $("stage").classList.toggle("is-preview", mode === "preview");
@@ -1492,7 +1530,7 @@
   }
 
   // ---- settings (gear, top-left): language -----------------------
-  function openSettings() { syncLangButtons(); $("settingsDlg").classList.remove("hidden"); }
+  function openSettings() { syncLangButtons(); buildThemeList(); $("settingsDlg").classList.remove("hidden"); }
   function closeSettings() { releaseFocus($("settingsDlg")); $("settingsDlg").classList.add("hidden"); }
   function syncLangButtons() {
     const cur = window.BUI_I18N.getLanguage();
@@ -1501,6 +1539,7 @@
   function bindSettings() {
     $("btnSettings").onclick = openSettings;
     $("settingsClose").onclick = closeSettings;
+    $("themeReset").onclick = resetTheme;
     $("settingsDlg").addEventListener("mousedown", (e) => { if (e.target.id === "settingsDlg") closeSettings(); });
     document.querySelectorAll("#langSeg [data-lang]").forEach((b) => {
       b.onclick = () => { window.BUI_I18N.setLanguage(b.dataset.lang); syncLangButtons(); };
