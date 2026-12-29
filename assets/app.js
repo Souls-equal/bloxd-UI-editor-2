@@ -662,7 +662,7 @@
       { label: "Copy", kbd: "Ctrl+C", off: !sel, run: copySelected },
       { label: "Paste", kbd: "Ctrl+V", off: !clipboard, run: () => pasteHere(menuDrop) },
       { label: "Duplicate", kbd: "Ctrl+D", off: !sel, run: duplicateSelected },
-      { label: "Delete", kbd: "Suppr", off: !sel, run: deleteSelected },
+      { label: "Delete", kbd: "Suppr", off: !sel, danger: true, run: deleteSelected },
     ];
   }
 
@@ -676,6 +676,7 @@
       b.disabled = !!it.off;
       b.appendChild(el("span", null, it.label));
       if (it.kbd) b.appendChild(el("kbd", null, it.kbd));
+      if (it.danger) b.classList.add("danger");
       b.onclick = () => { closeMenu(); it.run(); };
       menu.appendChild(b);
     });
