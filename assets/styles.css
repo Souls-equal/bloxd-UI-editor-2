@@ -367,7 +367,7 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 
 /* ---- settings ---- */
 .set-dlg { width: min(420px, 100%); }
-.set-body { padding: 14px 12px; display: flex; flex-direction: column; gap: 12px; }
+.set-body { padding: 14px 12px; display: flex; flex-direction: column; gap: 12px; min-height: 0; flex: 1 1 auto; overflow-y: auto; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .set-label { font-size: 13px; }
 #btnSettings svg { display: block; }
