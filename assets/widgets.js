@@ -27,13 +27,11 @@ const CATEGORIES = [
 const P_LABEL   = { key: "label",  label: "Libellé",   kind: "str", placeholder: "Texte affiché" };
 const P_TOOLTIP = { key: "tooltip", label: "Infobulle", kind: "str" };
 const P_ID      = { key: "widgetId", label: "ID widget", kind: "str", hint: "Identifiant unique (sinon auto)" };
-// Appearance, added to the widgets that draw text or a box (see APPEARANCE below).
-// Empty = the colour of the theme (project gui.theme). The font only changes the preview:
-// uiLib draws every text with the game's font.
+// Appearance, added to the widgets that draw text or a box (see the loop below).
+// Empty = the theme colour of the element's main role (`fallback`), shown in the swatch until one is chosen.
 const P_TEXTCOLOR = { key: "textColor", label: "Couleur du texte", kind: "hexopt", hint: "Vide = couleur du thème" };
 const P_BGCOLOR   = { key: "bgColor", label: "Couleur de fond", kind: "hexopt", hint: "Vide = couleur du thème" };
-const P_FONT      = { key: "fontFamily", label: "Police (aperçu)", kind: "enum", hint: "Seul l'aperçu change : le jeu garde sa police",
-  options: [{ value: "", label: "Par défaut" }, { value: "mono", label: "Monospace" }, { value: "sans", label: "Sans-serif" }, { value: "serif", label: "Serif" }] };
+const P_TITLEBG   = { key: "titleBgColor", label: "Couleur de la barre de titre", kind: "hexopt", fallback: "title", hint: "Vide = couleur du thème" };
 const P_STATE   = { key: "state", label: "Variable d'état", kind: "str",
   placeholder: "ex: vitesse", hint: "Nom dans l'état data[]. Vide = valeur fixe." };
 
@@ -481,12 +479,26 @@ const BOX_TYPES = new Set(["Window", "Child", "Section", "Tree", "Tab", "MenuBar
   "ImageButton", "Checkbox", "RadioButton", "SliderFloat", "SliderInt", "DragFloat", "DragInt", "InputText", "InputInt",
   "InputFloat", "Combo", "ListBox", "ColorEdit3", "ColorEdit4", "ColorPicker4", "Selectable", "ProgressBar",
   "PlotLines", "PlotHistogram", "Separator", "SeparatorText"]);
+// Main theme role of the box and of the text of each element: what the swatch shows when no colour is set.
+const BOX_ROLE = {
+  Window: "win", Child: "panel", Section: "title", Tree: "title", Tab: "title", MenuBar: "title",
+  Separator: "sep", SeparatorText: "sep", ProgressBar: "track", PlotLines: "track", PlotHistogram: "track",
+  Button: "btn", SmallButton: "btn", ArrowButton: "btn", ImageButton: "btn",
+  Selectable: "field", Checkbox: "field", RadioButton: "field", InputText: "field", InputInt: "field",
+  InputFloat: "field", Combo: "field", ListBox: "field", ColorEdit3: "field", ColorEdit4: "field",
+  ColorPicker4: "field", SliderFloat: "field", SliderInt: "field", DragFloat: "field", DragInt: "field",
+};
 for (const t of Object.keys(WIDGETS)) {
   const add = [];
-  if (TEXT_TYPES.has(t)) add.push(P_TEXTCOLOR);
-  if (BOX_TYPES.has(t)) add.push(P_BGCOLOR);
-  if (TEXT_TYPES.has(t)) add.push(P_FONT);
-  // Only text-only elements keep their own text colour; the colour options go right after the other props.
+  if (TEXT_TYPES.has(t)) add.push(Object.assign({}, P_TEXTCOLOR, { fallback: t === "TextDisabled" ? "dim" : "text" }));
+  if (BOX_TYPES.has(t)) {
+    const bg = Object.assign({}, P_BGCOLOR, { fallback: BOX_ROLE[t] || "win" });
+    // A window has two zones: its body (bgColor) and its title bar (titleBgColor).
+    if (t === "Window") bg.label = "Couleur du corps";
+    add.push(bg);
+  }
+  if (t === "Window") add.push(P_TITLEBG);
+  // Keep the element's own props first; add the colour options only where they are missing.
   if (add.length) WIDGETS[t].props = WIDGETS[t].props.concat(add.filter((p) => !WIDGETS[t].props.some((q) => q.key === p.key)));
 }
 

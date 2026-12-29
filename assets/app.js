@@ -468,12 +468,12 @@
         input.onchange = () => setField(node.id, p, input.value);
         break;
       case "hexopt": {
-        // Empty = the theme colour. The swatch shows the theme colour until one is chosen.
         input = el("div", "color-row");
         const pick = el("input");
         pick.type = "color";
-        const themed = window.BUI_PROJECT.DEFAULT_THEME.text;
-        pick.value = typeof cur === "string" && /^#[0-9a-fA-F]{6}$/.test(cur) ? cur : themed;
+        // Empty: show the colour the element really uses (its theme role), not a fixed white.
+        const used = theme()[p.fallback] || theme().text;
+        pick.value = typeof cur === "string" && /^#[0-9a-fA-F]{6}$/.test(cur) ? cur : used;
         pick.oninput = () => setField(node.id, p, pick.value, true);
         pick.onchange = () => setField(node.id, p, pick.value);
         const clear = el("button", "bui-btn", "×");

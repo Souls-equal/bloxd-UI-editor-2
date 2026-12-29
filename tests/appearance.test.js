@@ -43,6 +43,28 @@ test("text-only and invisible elements declare the right colour options", () => 
   assert.ok(!keys("Spacing").includes("bgColor"), "spacing is invisible");
   for (const t of Object.keys(W.WIDGETS)) {
     const k = keys(t);
-    if (k.includes("textColor")) assert.ok(k.includes("fontFamily"), t + " shows text, so it has a font option");
+    assert.ok(!k.includes("fontFamily"), t + " has no font option (the font is always the default)");
+  }
+});
+
+test("a window has a body colour and a separate title bar colour", () => {
+  const w = { id: "w1", type: "Window", props: { title: "A", options: { pos: [0, 0], size: [3, 2] },
+    bgColor: "#112233", titleBgColor: "#445566" }, children: [] };
+  const script = C.generate(P.normalize({ name: "Fenetre", root: { type: "Root", children: [w] } }));
+  assert.ok(script.includes('"#112233"'), "body");
+  assert.ok(script.includes('"#445566"'), "title bar");
+});
+
+test("the children of a window do not inherit its colour in the script", () => {
+  const w = { id: "w1", type: "Window", props: { title: "A", options: { pos: [0, 0], size: [3, 2] }, bgColor: "#112233" },
+    children: [{ id: "b1", type: "Button", props: { label: "Go", onClick: "" } }] };
+  const script = C.generate(P.normalize({ name: "Enfant", root: { type: "Root", children: [w] } }));
+  assert.ok(script.includes('"#112233"'), "window body");
+  assert.ok(script.includes(`"${P.DEFAULT_THEME.btn}"`), "button keeps the theme colour");
+});
+
+test("no font option exists on any widget", () => {
+  for (const t of Object.keys(W.WIDGETS)) {
+    assert.ok(!W.WIDGETS[t].props.some((p) => p.key === "fontFamily"), t);
   }
 });
