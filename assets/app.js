@@ -128,6 +128,47 @@
     if (next) { project = JSON.parse(next); inspShownId = null; afterChange(); }
   }
 
+  // ---- zoom of the screen (mouse wheel, two-finger pinch) --------
+  // The canvas is scaled around a point; the editor keeps working in client coordinates.
+  const ZOOM_MIN = 0.5, ZOOM_MAX = 4;
+  let view = { z: 1, tx: 0, ty: 0 };
+  function applyView() {
+    const s = $("screen");
+    s.style.transformOrigin = "0 0";
+    s.style.transform = view.z === 1 && !view.tx && !view.ty ? "" : "translate(" + view.tx + "px, " + view.ty + "px) scale(" + view.z + ")";
+    const badge = $("zoomBadge");
+    badge.classList.toggle("hidden", view.z === 1 && !view.tx && !view.ty);
+    badge.textContent = Math.round(view.z * 100) + " %";
+    renderGizmo();
+  }
+  // Scale by `factor` keeping the point (cx, cy) of the viewport fixed.
+  function zoomAt(cx, cy, factor) {
+    const nz = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, view.z * factor));
+    const k = nz / view.z;
+    view = { z: nz, tx: cx - (cx - view.tx) * k, ty: cy - (cy - view.ty) * k };
+    applyView();
+  }
+  function resetView() { view = { z: 1, tx: 0, ty: 0 }; applyView(); }
+  function bindZoom() {
+    $("zoomBadge").onclick = resetView;
+    window.addEventListener("wheel", (e) => {
+      // Panels and dialogs keep their own scrolling.
+      if (e.target.closest && e.target.closest("#inspector, #addDlg, #codeDlg, #settingsDlg, #ctxMenu, #pageBar, #dlBar, #toolbar, textarea, input, select")) return;
+      e.preventDefault();
+      const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      // The sidebar lets clicks through its empty areas, so its wheel scrolling is forwarded here.
+      const insp = $("inspector"), body = $("inspBody");
+      if (insp && body && !insp.classList.contains("hidden")) {
+        const r = insp.getBoundingClientRect();
+        if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+          body.scrollTop += px;
+          return;
+        }
+      }
+      zoomAt(e.clientX, e.clientY, Math.exp(-px * 0.002));
+    }, { passive: false });
+  }
+
   // ---- rendering --------------------------------------------------
   // Touch screens get bigger windows so that their text stays readable.
   function unitPx() {
@@ -942,7 +983,7 @@
     if (!node) return;
     const target = $("screen").querySelector('[data-node-id="' + node.id + '"]');
     if (!target) return;
-    const U = unitPx();
+    const U = unitPx() * view.z;
     const r = target.getBoundingClientRect();
     // Geometry comes from the properties (exact); a Child with no fixed width uses its rendered width.
     let cx = 0, cy = 0, w, hh;
@@ -1038,6 +1079,7 @@
   const TOUCH_MOVE_PX = 10;
   const TOUCH_UI = "#ctxMenu, #toolbar, #inspector, #addDlg, #codeDlg, #pageDrop, #dlDrop, #settingsDlg";
   let touch = null;                 // the finger being tracked
+  let pinch = null;                 // two-finger zoom of the screen (edit mode)
   let twoFingerExitUntil = 0;       // after a two-finger exit, the lifting fingers must not click
   let chordTouch = null;            // identifier of the second finger used for the chord
   let syntheticContext = false;     // the contextmenu we fire ourselves
@@ -1076,6 +1118,18 @@
         setMode("edit");
         return;
       }
+      // Two fingers on the screen (edit mode) zoom it; the gesture replaces any single-finger one.
+      if (mode === "edit" && e.touches.length === 2 && e.target.closest && e.target.closest("#screen")) {
+        if (touch) { clearTimeout(touch.timer); if (touch.intercept) fire("mouseup", document, touch.x, touch.y, 0); touch = null; }
+        chordTouch = null;
+        swallowClick = true;
+        const a = e.touches[0], b = e.touches[1];
+        pinch = { d0: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1,
+          c0x: (a.clientX + b.clientX) / 2, c0y: (a.clientY + b.clientY) / 2, z0: view.z, tx0: view.tx, ty0: view.ty };
+        e.preventDefault();
+        return;
+      }
+      if (pinch) { e.preventDefault(); return; }
       // A tap on an item of the open menu is a click on that item (never a chord).
       // (the browser sends no click for it while the first finger is down, so the item is clicked here).
       if (menuOpen && e.target && e.target.closest && e.target.closest("#ctxMenu")) {
@@ -1125,6 +1179,19 @@
     }, { capture: true, passive: false });
 
     window.addEventListener("touchmove", (e) => {
+      if (pinch) {
+        e.preventDefault();
+        if (e.touches.length < 2) return;
+        const a = e.touches[0], b = e.touches[1];
+        const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
+        const cx = (a.clientX + b.clientX) / 2, cy = (a.clientY + b.clientY) / 2;
+        const nz = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, pinch.z0 * d / pinch.d0));
+        const k = nz / pinch.z0;
+        // The point under the middle of the fingers stays there while they move and spread.
+        view = { z: nz, tx: cx - (pinch.c0x - pinch.tx0) * k, ty: cy - (pinch.c0y - pinch.ty0) * k };
+        applyView();
+        return;
+      }
       if (!touch) return;
       const t = touchOf(e.changedTouches, touch.id);
       if (!t) return;
@@ -1150,6 +1217,11 @@
     }, true);
 
     const endTouch = (e, cancelled) => {
+      if (pinch && e.touches.length < 2) {
+        pinch = null;
+        setTimeout(() => { swallowClick = false; }, 0);
+        return;
+      }
       if (Date.now() < twoFingerExitUntil) e.preventDefault();
       if (chordTouch !== null) {
         const c = touchOf(e.changedTouches, chordTouch);
@@ -1455,6 +1527,7 @@
     bindSideResize();
     loadSide();
     bindGizmo();
+    bindZoom();
     refreshLanguage();
   }
 

@@ -158,6 +158,7 @@
  "Ouvrir un projet JSON": "Open a JSON project",
  "Panneau enfant": "Child panel",
  "Paramètres": "Settings",
+ "Réinitialiser le zoom": "Reset zoom",
  "Pas": "Step",
  "Pastille de couleur cliquable": "Clickable color swatch",
  "Petit bouton": "Small button",
