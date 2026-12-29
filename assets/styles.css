@@ -197,88 +197,6 @@ details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; paddin
   #addPeek { display: none; }
 }
 
-/* ===== Bloxd-style rendering (used by assets/preview.js) ===== */
-/* Closer to the in-game ImGui look (flat, square, blue): applies to the preview only. */
-#screen .bui-window { background: rgba(22, 36, 60, .92); border: 1px solid #6d8fc4; border-radius: 0; box-shadow: none; margin: 0; }
-#screen .bui-win-title { background: #3b5f9c; padding: 3px 8px; font-size: 13px; font-weight: 600; color: #fff; border-bottom: 1px solid #6d8fc4; }
-#screen .bui-win-body { padding: 6px; gap: 5px; background: transparent; color: #fff; }
-#screen .bui-btn { background: #3d6fb6; color: #fff; border: 1px solid #6d8fc4; border-radius: 0; padding: 4px 10px; }
-#screen .bui-btn:hover { background: #4d80c8; }
-#screen .bui-field-label { color: #e6eefc; font-size: 12px; }
-#screen .bui-slider-row input[type=range] { accent-color: #4d8be0; }
-#screen .bui-num { background: #1d2b42; color: #fff; border: 1px solid #6d8fc4; border-radius: 0; }
-
-/* Match the Bloxd capture: translucent dark window, monospace text, no widget frames. */
-#screen .bui-window { background: rgba(30, 37, 54, .88); border: 1px solid rgba(110, 128, 158, .55); font-family: "DejaVu Sans Mono", "Liberation Mono", Menlo, monospace; }
-#screen .bui-win-title { background: rgba(72, 86, 116, .9); border-bottom: none; font-weight: 700; font-size: 14px; padding: 6px 8px; }
-#screen .bui-win-body { padding: 6px 8px; gap: 6px; font-weight: 600; font-size: 14px; }
-/* Checkbox: a check mark only, no native box. */
-#screen .bui-inline { gap: 0; cursor: default; }
-#screen .bui-inline input[type=checkbox] { display: none; }
-#screen .bui-inline > span::before { content: "\2713"; display: inline-block; width: 16px; visibility: hidden; }
-#screen .bui-inline:has(input:checked) > span::before { visibility: visible; }
-/* Selectable: a blue tile sized to its label; unselected it is invisible. */
-#screen .bui-selectable { align-self: flex-start; display: inline-block; padding: 3px 8px; border: none; border-radius: 0; background: transparent; color: #fff; font-size: inherit; }
-#screen .bui-selectable.is-sel { background: #4a86d6; }
-/* Menu bar: separate small tiles, wrapping only when the window is too narrow. */
-#screen .bui-menubar { display: flex; flex-wrap: wrap; gap: 5px; background: transparent; padding: 0; border-radius: 0; font-size: inherit; color: #fff; }
-#screen .bui-menu { background: rgba(62, 74, 102, .8); padding: 3px 9px; font-size: 14px; color: #fff; }
-/* Colours sampled from the Bloxd render (image-29). */
-#screen .bui-window { background: rgba(15, 23, 49, .94); border: 1px solid #3a5f80; }
-#screen .bui-win-title { background: #1b274a; font-weight: 700; }
-#screen .bui-inline > span::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 8px; background: #001240; visibility: visible; text-align: center; line-height: 14px; font-size: 12px; }
-#screen .bui-inline:has(input:checked) > span::before { content: "\2713"; }
-#screen .bui-selectable { background: #001240; }
-#screen .bui-selectable.is-sel { background: #1e69e3; }
-#screen .bui-menu { background: #1b274a; padding: 3px 10px; font-weight: 700; }
-#screen .bui-sec-head { background: #1b274a; padding: 4px 8px; margin: 0 -8px; font-weight: 700; color: #fff; }
-#screen .bui-sec-body { padding-left: 0; }
-#screen .bui-btn { background: #1e69e3; color: #fff; border: none; border-radius: 0; padding: 3px 10px; font-weight: 700; text-align: center; }
-#screen .bui-btn:hover { background: #2f7cf0; }
-#screen .bui-btn:not(.bui-arrow-btn) { align-self: flex-start; min-width: 100px; }
-#screen .bui-plot-row { display: flex; align-items: center; gap: 10px; font-weight: 700; color: #fff; }
-#screen .bui-plot { width: 183px; height: 42px; flex: 0 0 auto; max-width: none; overflow: visible; display: block; }
-#screen .bui-plot-label { font-weight: 700; }
-/* Sizes in % of the window width (cqw), measured on the Bloxd render (image-31, window 996px = 100cqw):
-   text 1.1cqw per character, row pitch 3.4cqw, buttons 10x3cqw, histogram 18.2x5cqw. */
-#screen .bui-window { container-type: inline-size; }
-#screen .bui-win-title { font-size: 1.8cqw; padding: 0.5cqw 0.9cqw; line-height: 2.3cqw; }
-#screen .bui-win-body { font-size: 1.8cqw; padding: 0.8cqw; gap: 1.3cqw; line-height: 2.1cqw; }
-#screen .bui-inline > span::before { width: 2cqw; height: 2cqw; margin-right: 1cqw; line-height: 2cqw; font-size: 1.5cqw; }
-#screen .bui-selectable { padding: 0.2cqw 0.8cqw; line-height: 1.8cqw; }
-#screen .bui-menubar { gap: 0.7cqw; }
-#screen .bui-menu { font-size: 1.8cqw; padding: 0.1cqw 0.8cqw; line-height: 2.1cqw; }
-#screen .bui-sec-head { font-size: 1.8cqw; padding: 0.3cqw 0.8cqw; line-height: 2.1cqw; }
-#screen .bui-btn:not(.bui-arrow-btn) { width: 10cqw; min-width: 0; height: 3cqw; padding: 0; line-height: 3cqw; font-size: 1.8cqw; }
-#screen .bui-plot-row { gap: 1cqw; font-size: 1.8cqw; }
-#screen .bui-plot { width: 18.2cqw; height: 5cqw; }
-/* Some base rules set their own px size (e.g. .bui-inline 13px): force the window-relative size. */
-#screen .bui-inline, #screen .bui-txt, #screen .bui-selectable, #screen .bui-btn, #screen .bui-menu, #screen .bui-sec-head, #screen .bui-plot-row { font-size: 1.8cqw; }
-/* Vertical fit measured on image-34 (Bloxd): tiles 2.8cqw high, section band 2.8cqw, buttons 9.8x2.6cqw,
-   histogram baseline 0.9cqw higher than before, first row 0.5cqw lower. */
-#screen .bui-win-body { padding: 0.3cqw 0.8cqw 0.8cqw; }
-#screen .bui-menu { padding: 0.35cqw 0.8cqw; line-height: 2.1cqw; }
-#screen .bui-sec-head { padding: 0 0.8cqw; height: 2.8cqw; line-height: 2.8cqw; margin-top: -0.6cqw; }
-#screen .bui-sec-body { padding-top: 0.9cqw; gap: 1.1cqw; }
-#screen .bui-btn:not(.bui-arrow-btn) { height: 2.6cqw; line-height: 2.6cqw; width: 9.8cqw; }
-#screen .bui-plot-row { margin-top: -0.9cqw; }
-
-/* Colours of the preview come from the project theme (gui.theme), set as --t-* variables on :root by app.js.
-   The fallbacks are the default theme (project.js, DEFAULT_THEME). */
-:root {
-  --t-win: #0f1731; --t-border: #3a5f80; --t-title: #1b274a; --t-text: #e6eefc;
-  --t-btn: #1e69e3; --t-btn-hover: #2f7cf0; --t-sel: #1e69e3; --t-field: #001240; --t-fill: #3481e4;
-}
-#screen .bui-window { background: var(--t-win); border-color: var(--t-border); }
-#screen .bui-win-title, #screen .bui-menu, #screen .bui-sec-head { background: var(--t-title); }
-#screen .bui-inline > span::before, #screen .bui-selectable { background: var(--t-field); }
-#screen .bui-selectable.is-sel { background: var(--t-sel); }
-#screen .bui-btn { background: var(--t-btn); }
-#screen .bui-btn:hover { background: var(--t-btn-hover); }
-#screen, #screen .bui-win-title, #screen .bui-win-body, #screen .bui-menu, #screen .bui-selectable,
-#screen .bui-plot-row, #screen .bui-btn, #screen .bui-sec-head, #screen .bui-inline, #screen .bui-txt { color: var(--t-text); }
-
-/* Settings: colour list */
 .theme-list { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; max-height: 46vh; overflow: auto; padding-right: 4px; }
 .theme-list label { font-size: 13px; }
 .theme-list input[type=color] { width: 44px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 4px; background: none; cursor: pointer; }
@@ -286,61 +204,105 @@ details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; paddin
 .set-sec .muted { font-size: 11px; }
 
 
-.bui-window { background: #2b2f3a; border: 1px solid #4a5160; border-radius: 6px; box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden; }
-.bui-win-title { background: #353b48; padding: 6px 10px; font-size: 13px; font-weight: 600; border-bottom: 1px solid #4a5160; }
-.bui-win-body { padding: 10px; display: flex; flex-direction: column; gap: 6px; color: #d8dde8; font-size: 13px; }
-.bui-panel { border: 1px solid #3a3f4c; border-radius: 5px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
-.bui-group { display: flex; flex-direction: column; gap: 6px; }
-.bui-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.bui-indent { display: flex; flex-direction: column; gap: 6px; }
-.bui-disabled.is-off { opacity: .45; }
-#stage.is-preview .bui-disabled.is-off { pointer-events: none; } /* design mode: children stay selectable */
-.bui-itemwidth { display: flex; flex-direction: column; gap: 6px; }
-.bui-txt { line-height: 1.4; }
-.bui-dim { color: #7c849a; }
-.bui-wrap { max-width: 100%; }
-.bui-bullet { color: var(--accent); }
-.bui-sep { height: 1px; background: #3a3f4c; margin: 4px 0; }
-.bui-sep-txt { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; margin: 4px 0; }
-.bui-sep-txt::after { content: ""; flex: 1; height: 1px; background: #3a3f4c; }
-.bui-spacing { height: 14px; }
-.bui-newline { height: 2px; }
-.bui-dummy { background: rgba(255,255,255,.04); border: 1px dashed #3a3f4c; border-radius: 4px; }
-.bui-btn { background: #3b4252; color: #e8ecf4; border: 1px solid #4a5160; border-radius: 5px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
-.bui-btn:hover { background: #46506a; }
-.bui-small-btn { padding: 3px 10px; font-size: 12px; }
-.bui-arrow-btn { width: 30px; padding: 6px 0; }
-.bui-color-btn { border: none; }
-.bui-invisible { background: transparent; border: 1px dashed #3a3f4c; color: var(--muted); }
-.bui-inline { display: flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; }
-.bui-progress { height: 10px; background: #1f232c; border-radius: 5px; overflow: hidden; border: 1px solid #3a3f4c; }
-.bui-progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #8b5cf6); }
-.bui-field-label { font-size: 12px; color: #aab2c4; }
-.bui-slider-row { display: flex; align-items: center; gap: 8px; }
-.bui-slider-row input[type=range] { flex: 1; accent-color: var(--accent); }
-.bui-num { width: 64px !important; }
-.bui-text { width: 100%; padding: 6px 8px; border-radius: 5px; border: 1px solid #3a3f4c; background: #1f232c; color: #e8ecf4; font-size: 13px; }
-.bui-color { height: 32px; }
-.bui-color4 { display: flex; align-items: center; gap: 8px; }
-.bui-select { width: 100%; padding: 6px; border-radius: 5px; border: 1px solid #3a3f4c; background: #1f232c; color: #e8ecf4; }
-.bui-listbox { height: auto; }
-.bui-selectable { padding: 6px 10px; border-radius: 5px; border: 1px solid #3a3f4c; cursor: pointer; font-size: 13px; }
-.bui-selectable.is-sel { background: rgba(74,158,255,.2); border-color: var(--accent); }
-.bui-tree-head, .bui-sec-head { cursor: pointer; font-weight: 600; font-size: 13px; padding: 4px 0; }
-.bui-tree-body, .bui-sec-body { padding-left: 14px; display: flex; flex-direction: column; gap: 6px; }
-.bui-arrow { color: var(--accent); font-size: 10px; }
-.bui-tabbar { border: 1px solid #3a3f4c; border-radius: 6px; overflow: hidden; }
-.bui-tab-bar { display: flex; background: #23262f; }
-.bui-tab-btn { flex: 1; background: transparent; border: none; border-right: 1px solid #3a3f4c; color: var(--muted); padding: 7px; cursor: pointer; font-size: 12px; }
-.bui-tab-btn.is-active { background: #2b2f3a; color: var(--text); }
-/* Design mode: a tooltip has no place of its own; its content is framed. */
-.bui-tip-design { border: 1px dashed var(--muted); border-radius: 4px; padding: 4px 6px; margin: 2px 0; }
-.bui-tab-panel { padding: 10px; display: flex; flex-direction: column; gap: 6px; }
-.bui-menubar { display: flex; gap: 14px; background: #23262f; padding: 5px 10px; border-radius: 5px; font-size: 12px; color: #aab2c4; }
-.bui-empty { color: var(--muted); text-align: center; padding: 40px; }
+/* ===== Preview: Bloxd look (assets/preview.js) =====
+ * Same geometry as the in-game layout (assets/uilib-layout.js): sizes are uiLib pixels scaled by --k
+ * (screen pixels per uiLib pixel, set on #screen). Square corners, bold monospace text, theme colours. */
+#screen { --k: 1; color: var(--t-text); font-family: "DejaVu Sans Mono", "Liberation Mono", Menlo, Consolas, monospace;
+  font-weight: 700; font-size: calc(22 * var(--k) * 1px); line-height: calc(30 * var(--k) * 1px); }
+#screen, #screen * { border-radius: 0; box-sizing: border-box; }
+#screen .bui-window { display: flex; flex-direction: column; min-width: 160px; background: var(--t-win);
+  border: 1px solid var(--t-border); box-shadow: none; margin: 0; color: var(--t-text); }
+#screen .bui-win-title { display: flex; align-items: center; height: calc(40 * var(--k) * 1px); padding: 0 calc(12 * var(--k) * 1px);
+  background: var(--t-title); color: var(--t-text); white-space: nowrap; overflow: hidden; }
+#screen .bui-win-close { margin-left: auto; flex: 0 0 auto; width: calc(40 * var(--k) * 1px); height: calc(40 * var(--k) * 1px);
+  display: flex; align-items: center; justify-content: center; pointer-events: none; }
+#screen .bui-win-body { display: flex; flex-direction: column; gap: calc(8 * var(--k) * 1px); padding: calc(12 * var(--k) * 1px); }
+#screen .bui-group, #screen .bui-indent, #screen .bui-itemwidth, #screen .bui-passthrough, #screen .bui-stylecolor,
+#screen .bui-disabled, #screen .bui-tab-panel, #screen .bui-tree, #screen .bui-section, #screen .bui-tree-body,
+#screen .bui-sec-body, #screen .bui-tabbar { display: flex; flex-direction: column; gap: calc(8 * var(--k) * 1px); }
+#screen .bui-row { display: flex; flex-direction: row; align-items: center; flex-wrap: nowrap; }
+#screen .bui-panel { display: flex; flex-direction: column; gap: calc(8 * var(--k) * 1px); padding: calc(12 * var(--k) * 1px);
+  background: var(--t-panel); border: 0; }
+#screen .bui-disabled.is-off { opacity: .45; }
+#stage.is-preview #screen .bui-disabled.is-off { pointer-events: none; }
 
-/* window geometry comes from inline styles (see preview.js renderWindow) */
-#screen .bui-window { min-width: 160px; }
+/* text */
+#screen .bui-txt { line-height: calc(30 * var(--k) * 1px); white-space: nowrap; color: var(--t-text); }
+#screen .bui-wrap { white-space: normal; }
+#screen .bui-dim { color: var(--t-dim); }
+#screen .bui-bullet-row { position: relative; flex: 0 0 auto; width: calc(16 * var(--k) * 1px); height: calc(30 * var(--k) * 1px); }
+#screen .bui-bullet-row::before { content: ""; position: absolute; left: calc(4 * var(--k) * 1px); top: 50%; margin-top: calc(-4 * var(--k) * 1px);
+  width: calc(8 * var(--k) * 1px); height: calc(8 * var(--k) * 1px); background: var(--t-text); }
+#screen .bui-sep { height: calc(8 * var(--k) * 1px); background: linear-gradient(var(--t-sep), var(--t-sep)) no-repeat;
+  background-position: 0 calc(3 * var(--k) * 1px); background-size: 100% calc(2 * var(--k) * 1px); }
+#screen .bui-sep-txt { display: flex; align-items: center; gap: calc(10 * var(--k) * 1px); height: calc(30 * var(--k) * 1px);
+  color: var(--t-dim); white-space: nowrap; }
+#screen .bui-sep-txt::after { content: ""; flex: 1 1 auto; height: calc(2 * var(--k) * 1px); background: var(--t-sep); }
+#screen .bui-newline { height: calc(30 * var(--k) * 1px); }
+#screen .bui-dummy { border: 1px dashed var(--t-dim); }
+#screen .bui-tip-design { border: 1px dashed var(--t-dim); padding: calc(4 * var(--k) * 1px); }
+
+/* buttons: height 34, at least 120 wide, the label centred (uiLib FIELD_H / BTN_MIN) */
+#screen .bui-btn, #screen .bui-selectable, #screen .bui-tab-btn, #screen .bui-menu {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; align-self: flex-start;
+  height: calc(34 * var(--k) * 1px); min-width: calc(120 * var(--k) * 1px); padding: 0 calc(14 * var(--k) * 1px);
+  border: 0; font: inherit; font-weight: 700; white-space: nowrap; color: var(--t-text); cursor: pointer; }
+#screen .bui-btn { background: var(--t-btn); }
+#screen .bui-btn:hover { background: var(--t-btn-hover); }
+#screen .bui-arrow-btn, #screen .bui-color-btn { width: calc(34 * var(--k) * 1px); min-width: 0; padding: 0; }
+#screen .bui-invisible { background: transparent; border: 1px dashed var(--t-dim); color: var(--t-dim); }
+#screen .bui-selectable { background: var(--t-field); }
+#screen .bui-selectable.is-sel { background: var(--t-sel); }
+#screen .bui-menubar { display: flex; flex-direction: row; align-items: center; gap: calc(6 * var(--k) * 1px); }
+#screen .bui-menu { background: var(--t-title); cursor: default; }
+#screen .bui-tab-bar { display: flex; flex-direction: row; align-items: center; gap: calc(6 * var(--k) * 1px); }
+#screen .bui-tab-btn { background: var(--t-btn); }
+#screen .bui-tab-btn.is-active { background: var(--t-sel); }
+
+/* toggles: a box with its mark, the label to the right (uiLib BOX 24, LINE 30) */
+#screen .bui-inline { position: relative; display: flex; align-items: center; gap: calc(10 * var(--k) * 1px);
+  height: calc(30 * var(--k) * 1px); cursor: pointer; white-space: nowrap; }
+#screen .bui-cbox { position: relative; flex: 0 0 auto; width: calc(24 * var(--k) * 1px); height: calc(24 * var(--k) * 1px);
+  display: flex; align-items: center; justify-content: center; background: var(--t-field); color: var(--t-text); }
+#screen .bui-cbox input { position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+#screen .bui-lbl { color: var(--t-text); }
+
+/* controls with a label on their right (uiLib LABEL_GAP 10) */
+#screen .bui-frow { display: flex; flex-direction: row; align-items: center; gap: calc(10 * var(--k) * 1px); max-width: 100%; }
+#screen .bui-side { color: var(--t-text); white-space: nowrap; }
+#screen .bui-field, #screen .bui-swatch, #screen .bui-list, #screen .bui-plot, #screen .bui-progress-track, #screen .bui-ctrl {
+  width: var(--itemw, calc(220 * var(--k) * 1px)); }
+#screen .bui-field { flex: 0 0 auto; height: calc(34 * var(--k) * 1px); padding: 0 calc(10 * var(--k) * 1px); display: flex; align-items: center;
+  background: var(--t-field); color: var(--t-text); border: 0; font: inherit; font-weight: 700; outline: none; text-align: left;
+  white-space: nowrap; overflow: hidden; }
+#screen input.bui-field { display: block; }
+#screen .bui-combo { cursor: pointer; }
+#screen .bui-swatch { position: relative; flex: 0 0 auto; height: calc(34 * var(--k) * 1px); }
+#screen .bui-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+#screen .bui-list { flex: 0 0 auto; display: flex; flex-direction: column; gap: calc(2 * var(--k) * 1px); }
+#screen .bui-listrow { display: flex; align-items: center; height: calc(28 * var(--k) * 1px); padding: 0 calc(10 * var(--k) * 1px);
+  background: var(--t-field); color: var(--t-text); cursor: pointer; white-space: nowrap; overflow: hidden; }
+#screen .bui-listrow.is-sel { background: var(--t-sel); }
+#screen .bui-plot { flex: 0 0 auto; display: flex; align-items: flex-end; height: calc(60 * var(--k) * 1px); }
+#screen .bui-bar { flex: 1 1 0; min-height: 0; margin: 0 calc(1 * var(--k) * 1px); background: var(--t-sel); }
+
+/* sliders: − and + step the value, the track fills and shows the value (uiLib STEP_W 34, STEP_GAP 6) */
+#screen .bui-ctrl { flex: 0 0 auto; display: flex; flex-direction: row; align-items: stretch; gap: calc(6 * var(--k) * 1px);
+  height: calc(34 * var(--k) * 1px); }
+#screen .bui-step { flex: 0 0 auto; width: calc(34 * var(--k) * 1px); height: 100%; padding: 0; border: 0; font: inherit; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; background: var(--t-btn); color: var(--t-text); cursor: pointer; }
+#screen .bui-step:hover { background: var(--t-btn-hover); }
+#screen .bui-track { position: relative; flex: 1 1 auto; height: 100%; background: var(--t-track); overflow: hidden; }
+#screen .bui-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--t-fill); }
+#screen .bui-val { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--t-text); }
+#screen .bui-progress { display: flex; align-items: center; height: calc(30 * var(--k) * 1px); }
+#screen .bui-progress-track { position: relative; height: calc(18 * var(--k) * 1px); background: var(--t-track); }
+#screen .bui-progress-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--t-fill); }
+
+/* section and tree headers: a full-width title-coloured box (uiLib FIELD_H) */
+#screen .bui-sec-head { display: flex; align-items: center; height: calc(34 * var(--k) * 1px); padding: 0 calc(10 * var(--k) * 1px);
+  background: var(--t-title); color: var(--t-text); cursor: pointer; white-space: nowrap; }
+#screen .bui-arrow { margin-right: 0; }
 
 /* ===== Menus bar, gizmo, drag & drop ===== */
 .page-chip.drop-target { outline: 2px solid #7dff9c; background: #2f6b47; }
@@ -414,8 +376,6 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 #zoomBadge { position: absolute; right: 8px; bottom: 8px; z-index: 20; padding: 3px 9px; border-radius: 99px;
   font-size: 12px; background: rgba(15, 18, 24, .75); color: #dfe6f3; border: 1px solid var(--border); }
 
-/* Close cross of a window (preview only; the game draws its own). */
-#screen .bui-win-close { margin-left: auto; padding: 0 6px; font-size: 1.2em; line-height: 1; pointer-events: none; }
 
 /* Window options: hidden (Visible off) is dimmed in the editor and absent in the preview. */
 #screen .bui-window.is-hidden { opacity: .35; }
