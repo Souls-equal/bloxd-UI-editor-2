@@ -716,8 +716,21 @@
     return w ? { parent: w, index: w.children.length } : { parent: menu, index: menu.children.length };
   }
 
+  // A new window never stacks exactly on a window of its menu: when its position is taken, it is
+  // shifted diagonally (a free position). Otherwise the window below could not be selected or moved.
+  function freeWindowPos(node, menu) {
+    const base = getProp(node.props, "options.pos") || [0, 0];
+    const same = (a, b) => Math.abs(a[0] - b[0]) < 0.01 && Math.abs(a[1] - b[1]) < 0.01;
+    const taken = (p) => (menu.children || []).some((c) => c !== node && c.type === "Window"
+      && same(getProp(c.props, "options.pos") || [0, 0], p));
+    let pos = [base[0], base[1]];
+    for (let n = 1; n <= 20 && taken(pos); n++) pos = [base[0] + 0.3 * n, base[1] - 0.3 * n];
+    setProp(node.props, "options.pos", pos);
+  }
+
   function insertAt(node, where) {
     if (!where) return toast(T("Aucun emplacement pour cet élément"), true);
+    if (node.type === "Window" && where.parent.type === "Menu") freeWindowPos(node, where.parent);
     commit(() => {
       where.parent.children = where.parent.children || [];
       where.parent.children.splice(where.index, 0, node);
