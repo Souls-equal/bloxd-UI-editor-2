@@ -134,6 +134,10 @@ details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; paddin
 .grp-body { display: flex; flex-direction: column; gap: 9px; padding: 6px 0 2px; }
 .fld { display: flex; flex-direction: column; gap: 3px; }
 .fld-label { font-size: 12px; color: #aab2c4; }
+/* Checkbox fields: box first, label after, on one line. */
+.fld.fld-check { flex-direction: row; align-items: center; gap: 8px; }
+.fld.fld-check input[type=checkbox] { order: 0; margin: 0; }
+.fld.fld-check .fld-label { order: 1; }
 .fld input[type=text], .fld input[type=number], .fld select, .fld textarea { width: 100%; }
 .fld input[type=color] { width: 44px; height: 30px; padding: 2px; }
 .fld-err { font-size: 11px; color: #ffb4ae; min-height: 0; }
