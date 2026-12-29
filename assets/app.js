@@ -190,6 +190,11 @@
   function applyTheme() {
     const st = document.documentElement.style;
     Object.keys(THEME_VARS).forEach((k) => st.setProperty(THEME_VARS[k], theme()[k]));
+    // Roles the preview also uses (panel, slider track, separator, dim text).
+    st.setProperty("--t-panel", theme().panel);
+    st.setProperty("--t-track", theme().track);
+    st.setProperty("--t-sep", theme().sep);
+    st.setProperty("--t-dim", theme().dim);
   }
   function buildThemeList() {
     const list = $("themeList");

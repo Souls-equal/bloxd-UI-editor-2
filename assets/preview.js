@@ -91,9 +91,9 @@
   // Own colours in the preview. Each element declares every theme variable it reads: its own colour when set,
   // else the theme colour. So a window's colour never reaches the buttons inside it, as in the generated script.
   const HEX = /^#[0-9a-fA-F]{6}$/;
-  const BG_VARS = ["--t-win", "--t-title", "--t-btn", "--t-field", "--t-sel", "--t-fill"];
+  const BG_VARS = ["--t-win", "--t-title", "--t-btn", "--t-field", "--t-sel", "--t-fill", "--t-panel"];
   // Main box role of each widget type -> its theme variable (roles without a variable are not drawn).
-  const BG_VAR_OF = { Window: "--t-win", Child: "--t-title", Section: "--t-title", Tree: "--t-title", Tab: "--t-title",
+  const BG_VAR_OF = { Window: "--t-win", Child: "--t-panel", Section: "--t-title", Tree: "--t-title", Tab: "--t-title",
     MenuBar: "--t-title", Button: "--t-btn", SmallButton: "--t-btn", ArrowButton: "--t-btn", ImageButton: "--t-btn",
     Selectable: "--t-sel", Checkbox: "--t-field", RadioButton: "--t-field", InputText: "--t-field", InputInt: "--t-field",
     InputFloat: "--t-field", Combo: "--t-field", ListBox: "--t-field", ColorEdit3: "--t-field", ColorEdit4: "--t-field",
@@ -123,9 +123,15 @@
     });
   }
 
-  function renderNodeInner(node, mount, parentId) {
-    const meta = WIDGETS[node.type];
+  // ---- sizes ---------------------------------------------------------
+  // Every size is a uiLib pixel (the 1600 x 1000 canvas of uiLib-layout.js) scaled to the screen: the preview
+  // then has the same geometry as the in-game layout. K() is the screen pixels per uiLib pixel.
+  const L = { U: 200, GAP: 8, PAD: 12, TITLE: 40, FIELD_H: 34, LINE: 30, FIELD_W: 220, BTN_MIN: 120,
+    LABEL_GAP: 10, BOX: 24, STEP_W: 34, STEP_GAP: 6, BAR_H: 18, ROW_H: 30, SEP_H: 2, PLOT_H: 60 };
+  function K() { return currentOpts && currentOpts.unit ? currentOpts.unit / L.U : 1; }
+  function px(n) { return n * K() + "px"; }
 
+  function renderNodeInner(node, mount, parentId) {
     switch (node.type) {
       case "Window": return renderWindow(node, mount, currentOpts);
       case "Child": case "Panel": return renderChild(node, mount);
@@ -145,30 +151,20 @@
       case "Text": return void mount.appendChild(el("div", "bui-txt", String(getProp(node.props, "text") ?? "")));
       case "TextColored": {
         const d = el("div", "bui-txt", String(getProp(node.props, "text") ?? ""));
-        d.style.color = rgb(getProp(node.props, "color") || [255, 255, 255]);
+        d.style.color = rgb(getProp(node.props, "color") || [255, 200, 80]);
         mount.appendChild(d);
         break;
       }
-      case "TextDisabled": {
-        const d = el("div", "bui-txt bui-dim", String(getProp(node.props, "text") ?? ""));
-        mount.appendChild(d);
-        break;
-      }
-      case "TextWrapped": {
-        const d = el("div", "bui-txt bui-wrap", String(getProp(node.props, "text") ?? ""));
-        mount.appendChild(d);
-        break;
-      }
+      case "TextDisabled": mount.appendChild(el("div", "bui-txt bui-dim", String(getProp(node.props, "text") ?? ""))); break;
+      case "TextWrapped": mount.appendChild(el("div", "bui-txt bui-wrap", String(getProp(node.props, "text") ?? ""))); break;
       case "BulletText": {
-        const d = el("div", "bui-txt");
-        d.appendChild(el("span", "bui-bullet", "•"));
-        d.appendChild(document.createTextNode(" " + String(getProp(node.props, "text") ?? "")));
+        const d = el("div", "bui-txt", "• " + String(getProp(node.props, "text") ?? ""));
         mount.appendChild(d);
         break;
       }
-      case "Bullet": mount.appendChild(el("div", "bui-txt", "•")); break;
+      case "Bullet": mount.appendChild(el("div", "bui-bullet-row")); break;
       case "Tooltip": {
-        // Design mode only: the tooltip has no place of its own, so its children show in a dashed frame.
+        // Design mode only: the game does not draw tooltips, so their children show in a dashed frame here.
         if (!designMode()) break;
         const t = el("div", "bui-tip-design");
         (node.children || []).forEach((ch) => renderNode(ch, t, node.id));
@@ -183,13 +179,18 @@
         mount.appendChild(d);
         break;
       }
-      case "Spacing": mount.appendChild(el("div", "bui-spacing")); break;
+      case "Spacing": {
+        const d = el("div", "bui-spacing");
+        d.style.height = px((getProp(node.props, "amount") ?? 0.035) * L.U);
+        mount.appendChild(d);
+        break;
+      }
       case "NewLine": mount.appendChild(el("div", "bui-newline")); break;
       case "Dummy": {
         const s = getProp(node.props, "size") || [0.2, 0.2];
         const d = el("div", "bui-dummy");
-        d.style.width = s[0] * 120 + "px";
-        d.style.height = s[1] * 120 + "px";
+        d.style.width = px(s[0] * L.U);
+        d.style.height = px(s[1] * L.U);
         mount.appendChild(d);
         break;
       }
@@ -201,22 +202,27 @@
       case "Checkbox": return renderCheckbox(node, mount);
       case "RadioButton": return renderRadio(node, mount, parentId);
       case "ProgressBar": return renderProgress(node, mount);
-      case "SliderFloat": case "SliderInt":
-      case "DragFloat": case "DragInt":
-      case "InputInt": case "InputFloat":
-        return renderSlider(node, mount);
-      case "InputText": return renderInputText(node, mount);
-      case "ColorEdit3": return renderColor3(node, mount);
-      case "ColorEdit4": case "ColorPicker4": return renderColor4(node, mount);
+      case "SliderFloat": case "SliderInt": case "DragFloat": case "DragInt": return renderSlider(node, mount);
+      case "InputText": case "InputInt": case "InputFloat": return renderInput(node, mount);
+      case "ColorEdit3": case "ColorEdit4": case "ColorPicker4": return renderColor(node, mount);
       case "Combo": case "Select": return renderCombo(node, mount);
       case "ListBox": return renderListBox(node, mount);
       case "Selectable": return renderSelectable(node, mount);
-      case "PlotLines": return renderPlot(node, mount, false);
-      case "PlotHistogram": return renderPlot(node, mount, true);
+      case "PlotLines": case "PlotHistogram": return renderPlot(node, mount);
     }
   }
 
   function labelOf(node) { return String(getProp(node.props, "label") ?? ""); }
+
+  // A control and its label written to its right, as in the game (see sideLabel in uilib-layout.js).
+  function frame(node, mount, control) {
+    const wrap = el("div", "bui-frow");
+    wrap.appendChild(control);
+    const lbl = labelOf(node);
+    if (lbl) wrap.appendChild(el("span", "bui-side", lbl));
+    mount.appendChild(wrap);
+    return wrap;
+  }
 
   // ---- containers --------------------------------------------------
   function renderWindow(node, mount, opts) {
@@ -233,8 +239,6 @@
       w.style.top = "calc(50% - " + pos[1] * u + "px)";
       w.style.transform = "translate(-50%, -50%)";
       w.style.minHeight = size[1] * u + "px";
-      w.style.display = "flex";
-      w.style.flexDirection = "column";
     }
     const titleBar = el("div", "bui-win-title", String(getProp(node.props, "title") ?? labelOf(node) ?? "Fenêtre"));
     // The title bar has its own colour (titleBgColor); empty = the theme title colour.
@@ -242,8 +246,6 @@
     if (typeof tb === "string" && HEX.test(tb)) titleBar.style.background = tb;
     if (getProp(node.props, "closable") !== false) {
       // Same cross as in the game (it closes the window there; here it only shows it).
-      titleBar.style.display = "flex";
-      titleBar.style.alignItems = "center";
       titleBar.appendChild(el("span", "bui-win-close", "×"));
     }
     w.appendChild(titleBar);
@@ -275,14 +277,11 @@
 
   function renderChild(node, mount) {
     const c = el("div", "bui-panel");
-    const u = (currentOpts && currentOpts.unit) || 0;
-    const size = getProp(node.props, "size");
-    if (u && Array.isArray(size)) {
-      if (size[0] > 0) c.style.minWidth = size[0] * u + "px";
-      c.style.minHeight = size[1] * u + "px";
-    }
+    const size = getProp(node.props, "size") || [0, 0.6];
+    c.style.minWidth = px(size[0] * L.U);
+    c.style.minHeight = px(size[1] * L.U);
     const bg = getProp(node.props, "bg");
-    if (bg) c.style.background = rgba(bg);
+    if (bg) c.style.background = typeof bg === "string" ? bg : rgba(bg);
     (node.children || []).forEach((ch) => renderNode(ch, c, node.id));
     mount.appendChild(c);
   }
@@ -295,15 +294,14 @@
 
   function renderRow(node, mount) {
     const r = el("div", "bui-row");
-    const gap = getProp(node.props, "gap");
-    if (gap) r.style.gap = gap * 60 + "px";
+    r.style.gap = px((getProp(node.props, "gap") ?? 0.1) * L.U);
     (node.children || []).forEach((ch) => renderNode(ch, r, node.id));
     mount.appendChild(r);
   }
 
   function renderIndent(node, mount) {
     const i = el("div", "bui-indent");
-    i.style.paddingLeft = (getProp(node.props, "width") || 0.2) * 120 + "px";
+    i.style.paddingLeft = px((getProp(node.props, "width") ?? 0.2) * L.U);
     (node.children || []).forEach((ch) => renderNode(ch, i, node.id));
     mount.appendChild(i);
   }
@@ -315,16 +313,16 @@
     mount.appendChild(d);
   }
 
+  // Width of the value widgets in the children of an ItemWidth (uiLib: itemW, else FIELD_W).
   function renderItemWidth(node, mount) {
     const d = el("div", "bui-itemwidth");
-    d.style.width = (getProp(node.props, "width") || 1) * 200 + "px";
+    d.style.setProperty("--itemw", px((getProp(node.props, "width") ?? 1) * L.U));
     (node.children || []).forEach((ch) => renderNode(ch, d, node.id));
     mount.appendChild(d);
   }
 
   function renderStyleColor(node, mount) {
     const d = el("div", "bui-stylecolor");
-    d.style.color = rgb(getProp(node.props, "value") || [255, 255, 255]);
     (node.children || []).forEach((ch) => renderNode(ch, d, node.id));
     mount.appendChild(d);
   }
@@ -342,42 +340,43 @@
     return node.id === id || (node.children || []).some((c) => containsId(c, id));
   }
 
-  function renderTree(node, mount) {
-    let open = node._open !== undefined ? node._open : !!getProp(node.props, "defaultOpen");
-    const wrap = el("div", "bui-tree");
-    const head = el("div", "bui-tree-head");
-    const arrow = el("span", "bui-arrow", open ? "▼" : "▶");
+  // A header that folds its children (uiLib: a full-width box in the title colour, the arrow before its label).
+  function foldable(node, cls, open) {
+    const wrap = el("div", cls);
+    const head = el("div", "bui-sec-head");
+    const arrow = el("span", "bui-arrow", open ? "▾" : "▸");
     head.appendChild(arrow);
     head.appendChild(el("span", null, " " + labelOf(node)));
     wrap.appendChild(head);
-    const body = el("div", "bui-tree-body");
-    if (open || designMode()) (node.children || []).forEach((c) => renderNode(c, body, node.id));
-    wrap.appendChild(body);
-    head.addEventListener("click", () => {
+    const body = el("div", "bui-sec-body");
+    body.style.display = open || designMode() ? "" : "none";
+    return { wrap, head, arrow, body };
+  }
+
+  function renderTree(node, mount) {
+    let open = node._open !== undefined ? node._open : !!getProp(node.props, "defaultOpen");
+    const f = foldable(node, "bui-tree", open);
+    if (open || designMode()) (node.children || []).forEach((c) => renderNode(c, f.body, node.id));
+    f.wrap.appendChild(f.body);
+    f.head.addEventListener("click", () => {
       open = !open; node._open = open;
-      arrow.textContent = open ? "▼" : "▶";
-      body.style.display = open ? "" : "none";
+      f.arrow.textContent = open ? "▾" : "▸";
+      f.body.style.display = open ? "" : "none";
     });
-    mount.appendChild(wrap);
+    mount.appendChild(f.wrap);
   }
 
   function renderSection(node, mount) {
     let open = node._open !== undefined ? node._open : getProp(node.props, "open") !== false;
-    if (open === undefined) open = true;
-    const wrap = el("div", "bui-section");
-    const head = el("div", "bui-sec-head");
-    head.appendChild(el("span", "bui-arrow", open ? "▼" : "▶"));
-    head.appendChild(el("span", null, " " + labelOf(node)));
-    wrap.appendChild(head);
-    const body = el("div", "bui-sec-body");
-    if (open || designMode()) (node.children || []).forEach((c) => renderNode(c, body, node.id));
-    wrap.appendChild(body);
-    head.addEventListener("click", () => {
+    const f = foldable(node, "bui-section", open);
+    if (open || designMode()) (node.children || []).forEach((c) => renderNode(c, f.body, node.id));
+    f.wrap.appendChild(f.body);
+    f.head.addEventListener("click", () => {
       open = !open; node._open = open;
-      head.querySelector(".bui-arrow").textContent = open ? "▼" : "▶";
-      body.style.display = open ? "" : "none";
+      f.arrow.textContent = open ? "▾" : "▸";
+      f.body.style.display = open ? "" : "none";
     });
-    mount.appendChild(wrap);
+    mount.appendChild(f.wrap);
   }
 
   function renderTabBar(node, mount) {
@@ -433,12 +432,10 @@
       const dir = { up: "▲", down: "▼", left: "◀", right: "▶" }[getProp(node.props, "direction")] || "▶";
       b = el("button", "bui-btn bui-arrow-btn", dir);
     } else if (node.type === "ImageButton") {
-      b = el("button", "bui-btn", String(getProp(node.props, "icon") ?? "🖼"));
+      b = el("button", "bui-btn", String(getProp(node.props, "icon") ?? "?"));
     } else if (node.type === "ColorButton") {
       b = el("button", "bui-btn bui-color-btn");
-      b.style.background = rgb(getProp(node.props, "color") || [255, 80, 80]);
-    } else if (node.type === "SmallButton") {
-      b = el("button", "bui-btn bui-small-btn", labelOf(node));
+      b.style.background = rgb(getProp(node.props, "color") || [255, 255, 255]);
     } else {
       b = el("button", "bui-btn", labelOf(node) || "Bouton");
     }
@@ -452,143 +449,119 @@
     mount.appendChild(b);
   }
 
-  // ---- value widgets ----------------------------------------------
-  function renderCheckbox(node, mount) {
+  // ---- toggles -----------------------------------------------------
+  // A box with its mark (✓ or ●) and the label to its right. The real input sits over the box.
+  function toggleBox(node, mount, type, checked, mark, onChange) {
     const row = el("label", "bui-inline");
-    const cb = el("input");
-    cb.type = "checkbox";
-    cb.checked = !!val(node, "checked", false);
-    cb.addEventListener("change", () => {
-      setVal(node, "checked", cb.checked); rerender();
-    });
-    row.appendChild(cb);
-    row.appendChild(el("span", null, " " + labelOf(node)));
+    const box = el("span", "bui-cbox", checked ? mark : "");
+    const input = el("input");
+    input.type = type;
+    input.checked = checked;
+    if (type === "radio") input.name = "radio_" + (node.id || "g");
+    input.addEventListener("change", () => onChange(input.checked));
+    box.appendChild(input);
+    row.appendChild(box);
+    const lbl = labelOf(node);
+    if (lbl) row.appendChild(el("span", "bui-lbl", lbl));
     mount.appendChild(row);
   }
 
+  function renderCheckbox(node, mount) {
+    toggleBox(node, mount, "checkbox", !!val(node, "checked", false), "✓", (on) => {
+      setVal(node, "checked", on); rerender();
+    });
+  }
+
   function renderRadio(node, mount, parentId) {
-    const row = el("label", "bui-inline");
-    const r = el("input");
-    r.type = "radio";
-    r.name = "radio_" + (parentId || "g");
-    r.checked = !!val(node, "selected", false);
-    r.addEventListener("change", () => { setVal(node, "selected", true); rerender(); });
-    row.appendChild(r);
-    row.appendChild(el("span", null, " " + labelOf(node)));
-    mount.appendChild(row);
+    toggleBox(node, mount, "radio", !!val(node, "selected", false), "●", () => {
+      setVal(node, "selected", true); rerender();
+    });
   }
 
   function renderProgress(node, mount) {
     const frac = Math.max(0, Math.min(1, Number(val(node, "value", 0)) || 0));
     const wrap = el("div", "bui-progress");
+    const track = el("div", "bui-progress-track");
     const fill = el("div", "bui-progress-fill");
     fill.style.width = frac * 100 + "%";
-    wrap.appendChild(fill);
+    track.appendChild(fill);
+    wrap.appendChild(track);
     mount.appendChild(wrap);
   }
 
+  // ---- value widgets (same numbers as uiLib-layout.js) -----------------
   function isFloat(node) { return /Float/.test(node.type); }
   function isInt(node) { return /Int/.test(node.type) && !isFloat(node); }
 
+  // Slider and drag widgets: "−" and "+" step the value, the track shows the fraction and the value.
   function renderSlider(node, mount) {
-    const lbl = labelOf(node);
-    if (lbl) mount.appendChild(el("div", "bui-field-label", lbl));
-    const row = el("div", "bui-slider-row");
-    const range = el("input");
-    range.type = "range";
-    const min = Number(getProp(node.props, "min") ?? 0);
-    const max = Number(getProp(node.props, "max") ?? (isFloat(node) ? 1 : 100));
-    const step = Number(getProp(node.props, "step") ?? (isFloat(node) ? 0.01 : 1));
-    range.min = min; range.max = max; range.step = step;
-    range.value = Number(val(node, "value", 0)) || 0;
-    const num = el("input", "bui-num");
-    num.type = "number"; num.step = step; num.value = range.value;
-    const sync = (v) => {
-      let nv = Number(v);
-      if (isInt(node)) nv = Math.round(nv);
-      setVal(node, "value", nv); num.value = nv; range.value = nv;
+    const intLike = /Int$/.test(node.type);
+    const isDrag = node.type.indexOf("Drag") === 0;
+    const min = +getProp(node.props, "min") || 0;
+    const max = getProp(node.props, "max") ?? (intLike ? 100 : 1);
+    const step = +(isDrag ? (getProp(node.props, "speed") ?? 1) : (getProp(node.props, "step") ?? (intLike ? 1 : 0.01))) || (intLike ? 1 : 0.01);
+    const v = +val(node, "value", intLike ? 25 : 0.5) || 0;
+    const dec = intLike ? 0 : Math.min(4, Math.max(0, Math.ceil(-Math.log10(step))));
+    const set = (x) => {
+      const nv = Math.max(min, Math.min(max, x));
+      setVal(node, "value", intLike ? Math.round(nv) : Number(nv.toFixed(6)));
+      rerender();
     };
-    range.addEventListener("input", () => { sync(range.value); rerender(); });
-    num.addEventListener("change", () => { sync(num.value); rerender(); });
-    row.appendChild(range);
-    row.appendChild(num);
-    mount.appendChild(row);
+    const ctrl = el("div", "bui-ctrl");
+    const minus = el("button", "bui-step", "−");
+    const track = el("div", "bui-track");
+    const fill = el("div", "bui-fill");
+    fill.style.width = Math.max(0, Math.min(1, (v - min) / ((+max - min) || 1))) * 100 + "%";
+    const shown = el("span", "bui-val", intLike ? String(Math.round(v)) : v.toFixed(dec));
+    const plus = el("button", "bui-step", "+");
+    minus.addEventListener("click", () => set(v - step));
+    plus.addEventListener("click", () => set(v + step));
+    track.appendChild(fill);
+    track.appendChild(shown);
+    ctrl.appendChild(minus);
+    ctrl.appendChild(track);
+    ctrl.appendChild(plus);
+    frame(node, mount, ctrl);
   }
 
-  function renderInputText(node, mount) {
-    const lbl = labelOf(node);
-    if (lbl) mount.appendChild(el("div", "bui-field-label", lbl));
-    const inp = el("input", "bui-text");
+  // InputText / InputInt / InputFloat: a field; the value is kept as typed (numbers are parsed).
+  function renderInput(node, mount) {
+    const isStr = node.type === "InputText";
+    const inp = el("input", "bui-field");
     inp.type = "text";
-    inp.placeholder = String(getProp(node.props, "hint") ?? "");
-    inp.value = String(val(node, "value", "") ?? "");
-    inp.addEventListener("change", () => { setVal(node, "value", inp.value); rerender(); });
-    mount.appendChild(inp);
-  }
-
-  function renderColor3(node, mount) {
-    const lbl = labelOf(node);
-    if (lbl) mount.appendChild(el("div", "bui-field-label", lbl));
-    const input = el("input", "bui-color");
-    input.type = "color";
-    input.value = hexOf(val(node, "value", [255, 255, 255]));
-    input.addEventListener("input", () => {
-      setVal(node, "value", rgbOf(input.value));
+    inp.value = String(val(node, "value", isStr ? "" : 0) ?? "");
+    inp.addEventListener("change", () => {
+      if (isStr) { setVal(node, "value", inp.value); rerender(); return; }
+      const n = node.type === "InputInt" ? parseInt(inp.value, 10) : parseFloat(inp.value);
+      if (!isNaN(n)) setVal(node, "value", n);
       rerender();
     });
-    mount.appendChild(input);
+    frame(node, mount, inp);
   }
 
-  function renderColor4(node, mount) {
-    const wrap = el("div", "bui-color4");
-    const input = el("input", "bui-color");
-    input.type = "color";
-    const cur = val(node, "value", [255, 255, 255, 1]);
-    input.value = hexOf(cur);
-    const alpha = el("input", "bui-num");
-    alpha.type = "number"; alpha.min = 0; alpha.max = 1; alpha.step = 0.05;
-    alpha.value = (cur && cur[3] !== undefined) ? cur[3] : 1;
-    input.addEventListener("input", () => {
-      const base = rgbOf(input.value);
-      setVal(node, "value", [base[0], base[1], base[2], Number(alpha.value)]);
-      rerender();
-    });
-    alpha.addEventListener("change", () => {
-      const base = rgbOf(input.value);
-      setVal(node, "value", [base[0], base[1], base[2], Number(alpha.value)]);
-      rerender();
-    });
-    wrap.appendChild(input);
-    wrap.appendChild(alpha);
-    mount.appendChild(wrap);
-  }
-
+  // Combo: a field showing the current item; a click moves to the next one, as in the game.
   function renderCombo(node, mount) {
-    const lbl = labelOf(node);
-    if (lbl) mount.appendChild(el("div", "bui-field-label", lbl));
-    const sel = el("select", "bui-select");
-    const items = getProp(node.props, "items") || [];
-    items.forEach((it, i) => {
-      const o = el("option", null, String(it));
-      o.value = i;
-      sel.appendChild(o);
+    const items = (getProp(node.props, "items") || []).map(String);
+    const cur = Number(val(node, "value", 0)) || 0;
+    const field = el("div", "bui-field bui-combo", items.length ? String(items[cur] ?? "") : "");
+    field.addEventListener("click", () => {
+      if (!items.length) return;
+      setVal(node, "value", (cur + 1) % items.length); rerender();
     });
-    sel.value = Number(val(node, "value", 0)) || 0;
-    sel.addEventListener("change", () => { setVal(node, "value", Number(sel.value)); rerender(); });
-    mount.appendChild(sel);
+    frame(node, mount, field);
   }
 
+  // ListBox: one full-width row per item, the selected row in the selection colour. Clicking picks it.
   function renderListBox(node, mount) {
-    const sel = el("select", "bui-select bui-listbox");
-    sel.size = Math.max(2, Math.min(6, (getProp(node.props, "items") || []).length));
-    const items = getProp(node.props, "items") || [];
+    const items = (getProp(node.props, "items") || []).map(String);
+    const cur = Number(val(node, "value", 0)) || 0;
+    const list = el("div", "bui-list");
     items.forEach((it, i) => {
-      const o = el("option", null, String(it));
-      o.value = i; sel.appendChild(o);
+      const r = el("div", "bui-listrow" + (i === cur ? " is-sel" : ""), it);
+      r.addEventListener("click", () => { setVal(node, "value", i); rerender(); });
+      list.appendChild(r);
     });
-    sel.value = Number(val(node, "value", 0)) || 0;
-    sel.addEventListener("change", () => { setVal(node, "value", Number(sel.value)); rerender(); });
-    mount.appendChild(sel);
+    frame(node, mount, list);
   }
 
   function renderSelectable(node, mount) {
@@ -599,44 +572,34 @@
     mount.appendChild(d);
   }
 
-  function renderPlot(node, mount, bars) {
-    const values = val(node, "values", []) || [];
-    const w = 220, h = 60;
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-    svg.setAttribute("class", "bui-plot");
-    svg.setAttribute("width", "183");
-    svg.setAttribute("height", "42");
-    svg.setAttribute("preserveAspectRatio", "none"); // the chart fills its box, as in Bloxd
-    const max = Math.max(1, ...values.map(Number));
-    const n = values.length || 1;
-    if (bars) {
-      values.forEach((v, i) => {
-        const bw = w / n;
-        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-        rect.setAttribute("x", i * bw + 1);
-        rect.setAttribute("y", h - (Number(v) / max) * h);
-        rect.setAttribute("width", bw - 2);
-        rect.setAttribute("height", (Number(v) / max) * h);
-        rect.style.fill = "var(--t-fill, #3481e4)";
-        svg.appendChild(rect);
-      });
-    } else {
-      const pts = values.map((v, i) =>
-        `${(i / (n - 1 || 1)) * w},${h - (Number(v) / max) * h}`).join(" ");
-      const poly = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
-      poly.setAttribute("points", pts);
-      poly.setAttribute("fill", "none");
-      poly.setAttribute("stroke", "#4a9eff");
-      poly.setAttribute("stroke-width", "2");
-      svg.appendChild(poly);
-    }
-    // Bloxd draws the label beside the chart, on the same row.
-    const row = el("div", "bui-plot-row");
-    row.appendChild(svg);
-    const lbl = labelOf(node);
-    if (lbl) row.appendChild(el("span", "bui-plot-label", lbl));
-    mount.appendChild(row);
+  // Colour: a plain block in the colour; the native picker sits over it. The alpha, if any, is kept.
+  function renderColor(node, mount) {
+    const cur = val(node, "value", [255, 255, 255]);
+    const sw = el("div", "bui-swatch");
+    sw.style.background = hexOf(cur);
+    const input = el("input");
+    input.type = "color";
+    input.value = hexOf(cur);
+    input.addEventListener("input", () => {
+      const base = rgbOf(input.value);
+      setVal(node, "value", cur && cur[3] !== undefined ? [...base, cur[3]] : base);
+      rerender();
+    });
+    sw.appendChild(input);
+    frame(node, mount, sw);
+  }
+
+  // Plot: vertical bars in the selection colour, as Bloxd draws both kinds.
+  function renderPlot(node, mount) {
+    const values = (val(node, "values", []) || []).map(Number).filter((v) => Number.isFinite(v));
+    const plot = el("div", "bui-plot");
+    const mx = Math.max(1e-9, ...values.map(Math.abs));
+    values.forEach((v) => {
+      const bar = el("div", "bui-bar");
+      bar.style.height = Math.max(2, Math.round((Math.abs(v) / mx) * L.PLOT_H)) * K() + "px";
+      plot.appendChild(bar);
+    });
+    frame(node, mount, plot);
   }
 
   // ---- color helpers ----------------------------------------------
@@ -694,6 +657,7 @@
     opts = opts || {};
     current = { mount, root, opts };
     currentOpts = opts;
+    mount.style.setProperty("--k", String(K()));
     if (doReset) { data = {}; live = {}; }
     seedMissing(root);
     mount.innerHTML = "";
