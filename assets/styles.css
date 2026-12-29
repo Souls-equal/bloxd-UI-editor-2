@@ -235,6 +235,21 @@ details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; paddin
 #screen .bui-plot-row { display: flex; align-items: center; gap: 10px; font-weight: 700; color: #fff; }
 #screen .bui-plot { width: 183px; height: 42px; flex: 0 0 auto; max-width: none; overflow: visible; display: block; }
 #screen .bui-plot-label { font-weight: 700; }
+/* Sizes in % of the window width (cqw), measured on the Bloxd render (image-31, window 996px = 100cqw):
+   text 1.1cqw per character, row pitch 3.4cqw, buttons 10x3cqw, histogram 18.2x5cqw. */
+#screen .bui-window { container-type: inline-size; }
+#screen .bui-win-title { font-size: 1.8cqw; padding: 0.5cqw 0.9cqw; line-height: 2.3cqw; }
+#screen .bui-win-body { font-size: 1.8cqw; padding: 0.8cqw; gap: 1.3cqw; line-height: 2.1cqw; }
+#screen .bui-inline > span::before { width: 2cqw; height: 2cqw; margin-right: 1cqw; line-height: 2cqw; font-size: 1.5cqw; }
+#screen .bui-selectable { padding: 0.2cqw 0.8cqw; line-height: 1.8cqw; }
+#screen .bui-menubar { gap: 0.7cqw; }
+#screen .bui-menu { font-size: 1.8cqw; padding: 0.1cqw 0.8cqw; line-height: 2.1cqw; }
+#screen .bui-sec-head { font-size: 1.8cqw; padding: 0.3cqw 0.8cqw; line-height: 2.1cqw; }
+#screen .bui-btn:not(.bui-arrow-btn) { width: 10cqw; min-width: 0; height: 3cqw; padding: 0; line-height: 3cqw; font-size: 1.8cqw; }
+#screen .bui-plot-row { gap: 1cqw; font-size: 1.8cqw; }
+#screen .bui-plot { width: 18.2cqw; height: 5cqw; }
+/* Some base rules set their own px size (e.g. .bui-inline 13px): force the window-relative size. */
+#screen .bui-inline, #screen .bui-txt, #screen .bui-selectable, #screen .bui-btn, #screen .bui-menu, #screen .bui-sec-head, #screen .bui-plot-row { font-size: 1.8cqw; }
 
 .bui-window { background: #2b2f3a; border: 1px solid #4a5160; border-radius: 6px; box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden; }
 .bui-win-title { background: #353b48; padding: 6px 10px; font-size: 13px; font-weight: 600; border-bottom: 1px solid #4a5160; }
