@@ -34,10 +34,10 @@ function project(children) {
 // ---- running the generated script --------------------------------
 async function load(proj) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "uilib-test-"));
-  fs.copyFileSync(LIB, path.join(dir, "uiLib-1.2.1.js"));
+  fs.copyFileSync(LIB, path.join(dir, "ui.js"));
   fs.writeFileSync(path.join(dir, "index.js"), C.generate(proj));
   for (const k of CALLBACKS) globalThis[k] = undefined;
-  const lib = await import(pathToFileURL(path.join(dir, "uiLib-1.2.1.js")).href);
+  const lib = await import(pathToFileURL(path.join(dir, "ui.js")).href);
   const pages = {};
   const orig = lib.uiLib.page;
   lib.uiLib.page = (name, fn, opts) => { pages[name] = fn; return orig(name, fn, opts); };
@@ -72,7 +72,7 @@ function clickText(calls, label) {
 
 test("the script imports uiLib and uses no ImGui any more", () => {
   const code = C.generate(project([win("A", [node("Text", { text: "Bonjour" })])]));
-  assert.match(code, /import \{ uiLib \} from "\.\/uiLib-1\.2\.1\.js";/);
+  assert.match(code, /import \{ uiLib \} from "\.\/ui\.js";/);
   assert.match(code, /uiLib\.setup\(\{ quality: 3 \}\);/);
   assert.doesNotMatch(code, /imgui|ImGui/i);
   for (const cb of ["tick", "onPlayerClick", "onPlayerChat", "playerCommand"]) assert.match(code, new RegExp(cb + " = "));

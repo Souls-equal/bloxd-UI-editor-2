@@ -1,11 +1,12 @@
 /* Bloxd UI Editor — Code generator.
  * Turns the editor's UI tree into a Bloxd World Code entry file (index.js) that
- * uses the uiLib library (uiLib-1.2.1.js, next to it). Layout comes from
+ * uses the uiLib library (ui.js, next to it: the uiLib file). Layout comes from
  * uilib-layout.js; this file only writes the calls.
  */
 (function () {
   const { layoutProject, sanitizeName, SCREEN } = window.BUI_UILIB_LAYOUT;
-  const LIB_FILE = "uiLib-1.2.1.js";
+  // Name the generated script imports the library under (the file is named ui.js in the game).
+  const LIB_FILE = "ui.js";
   const LIB_VERSION = "1.2.1";
   const IND = "  ";
 
