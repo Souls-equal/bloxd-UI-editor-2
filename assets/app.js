@@ -100,7 +100,7 @@
     const meta = WIDGETS[node.type];
     const p = node.props || {};
     const txt = p.title || p.label || p.text || p.widgetId;
-    return txt ? String(txt) : (meta ? T(meta.label) : node.type);
+    return txt ? T(String(txt)) : (meta ? T(meta.label) : node.type);
   }
 
   // ---- change tracking -------------------------------------------
@@ -547,7 +547,7 @@
       default:
         input = el("input");
         input.type = "text";
-        input.value = cur === undefined || cur === null ? "" : String(cur);
+        input.value = cur === undefined || cur === null ? "" : T(String(cur));
         input.placeholder = T(p.placeholder || "");
         input.oninput = () => setField(node.id, p, input.value, true);
         input.onchange = () => setField(node.id, p, input.value);
