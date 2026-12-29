@@ -185,7 +185,7 @@
   function groupOfProp(meta, p) {
     const sub = p.key.indexOf("options.") === 0 ? p.key.slice(8) : p.key;
     if (p.key === "widgetId") return "general";
-    if (p.kind === "color3" || p.kind === "color4" || p.kind === "hexopt" || sub === "bg" || sub === "noBorder" || p.key === "options.noBorder") return "appearance";
+    if (p.kind === "color3" || p.kind === "color4" || p.kind === "hexopt" || p.key === "bgAlpha" || sub === "bg" || sub === "noBorder" || p.key === "options.noBorder") return "appearance";
     if (p.kind === "code" || /^on[A-Z]/.test(sub)) return "behavior";
     if (/^(size|pos|width|height|gap|dimensions|indent|amount)$/i.test(sub)) return "position";
     if (p.key === "options.size" || p.key === "options.pos") return "position";
@@ -205,6 +205,10 @@
     const err = (key, msg) => issues.push({ level: "error", key, msg });
     const warn = (key, msg) => issues.push({ level: "warn", key, msg });
     const isNum = (v) => typeof v === "number" && isFinite(v);
+    const alpha = getProp(node.props, "bgAlpha");
+    if (typeof alpha === "number" && alpha > 0 && alpha < 1) {
+      warn("bgAlpha", T("Transparence partielle : le jeu affiche la couleur opaque (uiLib ne gère que 0 ou 1)."));
+    }
 
     for (const p of meta.props) {
       const v = getProp(node.props, p.key);

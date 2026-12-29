@@ -95,3 +95,32 @@ test("the close cross option sits in the open Behaviour group, not in Advanced",
   assert.ok(p, "option exists");
   assert.equal(P.groupOfProp(meta, p), "behavior");
 });
+
+test("opacity 0 removes the window body fill, the title bar keeps its colour", () => {
+  const w = { id: "w1", type: "Window", props: { title: "A", options: { pos: [0, 0], size: [3, 2] },
+    bgColor: "#112233", bgAlpha: 0, titleBgColor: "#445566" }, children: [] };
+  const script = C.generate(P.normalize({ name: "Transparent", root: { type: "Root", children: [w] } }));
+  assert.ok(!script.includes('"#112233"'), "body has no fill");
+  assert.ok(script.includes('"#445566"'), "title bar keeps its colour");
+});
+
+test("a button at opacity 0 has no fill but stays clickable", () => {
+  const script = C.generate(project([
+    { id: "b1", type: "Button", props: { label: "Flottant", onClick: "data.x = 1", bgAlpha: 0 } },
+  ]));
+  assert.ok(script.includes("data.x = 1"), "click kept");
+  assert.ok(!script.includes(`"${P.DEFAULT_THEME.btn}"`), "no button fill");
+});
+
+test("a partial opacity is flagged: the game draws it opaque", () => {
+  const b = { id: "b1", type: "Button", props: { label: "Semi", onClick: "", bgAlpha: 0.5 } };
+  const issues = P.validateNode(b);
+  assert.ok(issues.some((i) => i.level === "warn" && i.key === "bgAlpha"), "warning on bgAlpha");
+});
+
+test("opacity is an appearance option, with its default of 1", () => {
+  const meta = W.WIDGETS.Button;
+  const p = meta.props.find((x) => x.key === "bgAlpha");
+  assert.equal(P.groupOfProp(meta, p), "appearance");
+  assert.equal(p.default, 1);
+});

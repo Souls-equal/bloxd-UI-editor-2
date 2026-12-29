@@ -31,6 +31,10 @@ const P_ID      = { key: "widgetId", label: "ID widget", kind: "str", hint: "Ide
 // Empty = the theme colour of the element's main role (`fallback`), shown in the swatch until one is chosen.
 const P_TEXTCOLOR = { key: "textColor", label: "Couleur du texte", kind: "hexopt", hint: "Vide = couleur du thème" };
 const P_BGCOLOR   = { key: "bgColor", label: "Couleur de fond", kind: "hexopt", hint: "Vide = couleur du thème" };
+// Opacity of the box colour: 0 = no background (the element floats). uiLib has no partial transparency:
+// values between 0 and 1 are drawn opaque in game, and the editor warns about it.
+const P_BGALPHA   = { key: "bgAlpha", label: "Opacité du fond (0 = transparent)", kind: "num", min: 0, max: 1, step: 0.05, default: 1,
+  hint: "0 : pas de fond, les boutons flottent. Entre 0 et 1 : le jeu affiche la couleur opaque." };
 const P_TITLEBG   = { key: "titleBgColor", label: "Couleur de la barre de titre", kind: "hexopt", fallback: "title", hint: "Vide = couleur du thème" };
 const P_STATE   = { key: "state", label: "Variable d'état", kind: "str",
   placeholder: "ex: vitesse", hint: "Nom dans l'état data[]. Vide = valeur fixe." };
@@ -496,7 +500,7 @@ for (const t of Object.keys(WIDGETS)) {
     const bg = Object.assign({}, P_BGCOLOR, { fallback: BOX_ROLE[t] || "win" });
     // A window has two zones: its body (bgColor) and its title bar (titleBgColor).
     if (t === "Window") bg.label = "Couleur du corps";
-    add.push(bg);
+    add.push(bg, P_BGALPHA);
   }
   if (t === "Window") add.push(P_TITLEBG);
   // Keep the element's own props first; add the colour options only where they are missing.

@@ -98,6 +98,12 @@
     Selectable: "--t-sel", Checkbox: "--t-field", RadioButton: "--t-field", InputText: "--t-field", InputInt: "--t-field",
     InputFloat: "--t-field", Combo: "--t-field", ListBox: "--t-field", ColorEdit3: "--t-field", ColorEdit4: "--t-field",
     ColorPicker4: "--t-field", SliderFloat: "--t-field", SliderInt: "--t-field", DragFloat: "--t-field", DragInt: "--t-field" };
+  // "#rrggbb" + alpha -> rgba(); anything else is returned unchanged.
+  function withAlpha(c, a) {
+    if (!HEX.test(c)) return c;
+    const n = parseInt(c.slice(1), 16);
+    return "rgba(" + (n >> 16 & 255) + ", " + (n >> 8 & 255) + ", " + (n & 255) + ", " + a + ")";
+  }
   function themeValue(v) {
     return getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   }
@@ -108,8 +114,13 @@
     const text = own("textColor");
     const bg = own("bgColor");
     const mainVar = BG_VAR_OF[node.type];
+    const a = Math.max(0, Math.min(1, Number(props.bgAlpha === undefined ? 1 : props.bgAlpha)));
     c.style.setProperty("--t-text", text || themeValue("--t-text"));
-    BG_VARS.forEach((v) => c.style.setProperty(v, v === mainVar && bg ? bg : themeValue(v)));
+    BG_VARS.forEach((v) => {
+      let val = v === mainVar && bg ? bg : themeValue(v);
+      if (v === mainVar && a < 1) val = a === 0 ? "transparent" : withAlpha(val, a);
+      c.style.setProperty(v, val);
+    });
   }
 
   function renderNodeInner(node, mount, parentId) {
