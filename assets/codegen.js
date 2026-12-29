@@ -9,6 +9,8 @@
   const LIB_FILE = "ui.js";
   const LIB_VERSION = "1.2.1";
   const IND = "  ";
+  // Texts of the generated script follow the interface language (see i18n.js).
+  const tr = (s) => (window.BUI_I18N ? window.BUI_I18N.T(s) : s);
 
   const num = (v) => String(Math.round(v * 10) / 10);
 
@@ -65,7 +67,7 @@
   }
 
   function generate(project) {
-    const name = project.name || "Mon interface Bloxd";
+    const name = project.name || tr("Mon interface Bloxd");
     const laid = layoutProject(project);
     const first = laid.pages[0].id;
 
@@ -76,16 +78,16 @@
 
     return `// ============================================================
 //  ${name}
-//  Généré par Bloxd UI Editor (uiLib ${LIB_VERSION})
-//  Fichier requis : ${LIB_FILE} à côté de ce fichier (World Code, plusieurs fichiers).
-//  Colle ce script dans index.js, puis tape /ui en jeu.
-${notes ? "//\n//  Non pris en charge par uiLib :\n" + notes + "\n" : ""}// ============================================================
+//  ${tr("Généré par Bloxd UI Editor")} (uiLib ${LIB_VERSION})
+//  ${tr("Fichier requis :")} ${LIB_FILE} ${tr("à côté de ce fichier (World Code, plusieurs fichiers).")}
+//  ${tr("Colle ce script dans index.js, puis tape /ui en jeu.")}
+${notes ? "//\n//  " + tr("Non pris en charge par uiLib :") + "\n" + notes + "\n" : ""}// ============================================================
 
 import { uiLib } from "./${LIB_FILE}";
 
 uiLib.setup({ quality: ${quality(project)} });
 
-// Values shown and changed by the interface, one set per player.
+// ${tr("Valeurs affichées et modifiées par l'interface, un jeu par joueur.")}
 const appState = {};
 function dataOf(playerId) {
   if (!appState[playerId]) {

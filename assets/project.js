@@ -56,7 +56,7 @@
     gui.theme = cleanTheme(input.gui && input.gui.theme);
     const project = {
       version: SCHEMA_VERSION,
-      name: typeof input.name === "string" && input.name ? input.name : "Mon interface Bloxd",
+      name: typeof input.name === "string" && input.name ? input.name : (window.BUI_I18N ? window.BUI_I18N.T("Mon interface Bloxd") : "Mon interface Bloxd"),
       gui,
       root: { type: "Root", children: [] },
     };

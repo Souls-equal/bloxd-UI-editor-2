@@ -5,6 +5,7 @@
  */
 (function () {
   const { WIDGETS, getProp } = window.BUI_WIDGETS;
+  const T = (s) => (window.BUI_I18N ? window.BUI_I18N.T(s) : s);
   const { sanitizeName } = window.BUI_CODEGEN;
 
   let data = {};
@@ -57,7 +58,8 @@
   function el(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
-    if (text !== undefined) e.textContent = text;
+    // Default texts (exact match with the dictionary) follow the language; typed texts are unchanged.
+    if (text !== undefined) e.textContent = typeof text === "string" ? T(text) : text;
     return e;
   }
 
@@ -66,7 +68,7 @@
     try {
       new Function("data", code)(data);
     } catch (e) {
-      console.warn("Aperçu — action ignorée :", e);
+      console.warn(window.BUI_I18N ? window.BUI_I18N.T("Aperçu — action ignorée :") : "Aperçu — action ignorée :", e);
     }
   }
 
@@ -212,7 +214,7 @@
     }
   }
 
-  function labelOf(node) { return String(getProp(node.props, "label") ?? ""); }
+  function labelOf(node) { return T(String(getProp(node.props, "label") ?? "")); }
 
   // A control and its label written to its right, as in the game (see sideLabel in uilib-layout.js).
   function frame(node, mount, control) {
@@ -240,7 +242,7 @@
       w.style.transform = "translate(-50%, -50%)";
       w.style.minHeight = size[1] * u + "px";
     }
-    const titleBar = el("div", "bui-win-title", String(getProp(node.props, "title") ?? labelOf(node) ?? "Fenêtre"));
+    const titleBar = el("div", "bui-win-title", String(getProp(node.props, "title") ?? labelOf(node) ?? T("Fenêtre")));
     // The title bar has its own colour (titleBgColor); empty = the theme title colour.
     const tb = getProp(node.props, "titleBgColor");
     if (typeof tb === "string" && HEX.test(tb)) titleBar.style.background = tb;
@@ -437,7 +439,7 @@
       b = el("button", "bui-btn bui-color-btn");
       b.style.background = rgb(getProp(node.props, "color") || [255, 255, 255]);
     } else {
-      b = el("button", "bui-btn", labelOf(node) || "Bouton");
+      b = el("button", "bui-btn", labelOf(node) || T("Bouton"));
     }
     if (node.type === "InvisibleButton") b.classList.add("bui-invisible");
     b.addEventListener("click", () => {

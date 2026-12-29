@@ -10,6 +10,8 @@
  */
 (function () {
   const { WIDGETS, getProp } = window.BUI_WIDGETS;
+  // Texts of the generated script and its warnings follow the interface language (see i18n.js).
+  const tr = (s) => (window.BUI_I18N ? window.BUI_I18N.T(s) : s);
 
   const U = 200;                 // px per editor unit (one unit = 20% of the 1000 px screen height)
   const SCREEN = [1600, 1000];   // uiLib canvas
@@ -209,7 +211,7 @@
         return stack(kids, x, y, avail, sub(ctx, { itemW: val(n, "width", 1) * U }), GAP);
       case "StyleColor":
       case "StyleVar":
-        warn(ctx, n, "style non appliqué (uiLib a ses propres couleurs)");
+        warn(ctx, n, tr("style non appliqué (uiLib a ses propres couleurs)"));
         return stack(kids, x, y, avail, ctx, GAP);
       case "Child": {
         const size = val(n, "size", [0, 0.6]);
@@ -263,7 +265,7 @@
           T(ctx, String(m), bx + w / 2, y + FIELD_H / 2, { align: "center" });
           bx += w + 6;
         });
-        warn(ctx, n, "les menus déroulants ne sont pas affichés, seule la barre l'est");
+        warn(ctx, n, tr("les menus déroulants ne sont pas affichés, seule la barre l'est"));
         return { w: Math.max(0, bx - x - 6), h: FIELD_H };
       }
 
@@ -283,7 +285,7 @@
         return { w: Math.max(0, ...lines.map((l) => tw(l))), h: lines.length * LINE };
       }
       case "Tooltip":
-        warn(ctx, n, "pas d'infobulle au survol dans uiLib (ignorée)");
+        warn(ctx, n, tr("pas d'infobulle au survol dans uiLib (ignorée)"));
         return { w: 0, h: 0 };
       case "Bullet":
         B(ctx, x + 4, y + LINE / 2 - 4, 8, 8, { color: col("text") });
@@ -315,7 +317,7 @@
         let label;
         if (n.type === "ArrowButton") label = ARROWS[val(n, "direction", "right")] || "▶";
         else if (n.type === "ImageButton") label = String(val(n, "icon", "?"));
-        else label = String(val(n, "label", "Bouton"));
+        else label = String(val(n, "label", tr("Bouton")));
         const w = n.type === "ArrowButton" ? FIELD_H : Math.max(BTN_MIN, tw(label) + 28);
         const off = !!ctx.off;
         const click = act(ctx, val(n, "onClick", ""), n.type === "Button" ? val(n, "goto", "") : "");
@@ -349,7 +351,7 @@
         return { w: BOX + sideLabel(ctx, label, x + BOX + LABEL_GAP, y, LINE), h: LINE };
       }
       case "Selectable": {
-        const label = String(val(n, "label", "Élément"));
+        const label = String(val(n, "label", tr("Élément")));
         const key = bind(ctx, n, !!val(n, "selected", false));
         const w = Math.max(BTN_MIN, tw(label) + 28);
         B(ctx, x, y, w, FIELD_H, Object.assign({
@@ -444,7 +446,7 @@
         const label = String(val(n, "label", ""));
         const W = ctx.itemW || FIELD_W;
         B(ctx, x, y, W, FIELD_H, { color: hex(val(n, "value", [255, 255, 255])) });
-        warn(ctx, n, "couleur affichée, pas de sélecteur de couleur dans uiLib");
+        warn(ctx, n, tr("couleur affichée, pas de sélecteur de couleur dans uiLib"));
         return { w: W + sideLabel(ctx, label, x + W + LABEL_GAP, y, FIELD_H), h: FIELD_H };
       }
       case "PlotLines":
@@ -458,12 +460,12 @@
           const bh = Math.max(2, Math.round((Math.abs(v) / mx) * H));
           B(ctx, x + i * bw + 1, y + H - bh, Math.max(1, bw - 2), bh, { color: col("sel") });
         });
-        if (n.type === "PlotLines") warn(ctx, n, "tracé affiché en barres");
+        if (n.type === "PlotLines") warn(ctx, n, tr("tracé affiché en barres"));
         return { w: W + sideLabel(ctx, label, x + W + LABEL_GAP, y, H), h: H };
       }
 
       default:
-        warn(ctx, n, "non pris en charge par uiLib (ignoré)");
+        warn(ctx, n, tr("non pris en charge par uiLib (ignoré)"));
         return stack(kids, x, y, avail, ctx, GAP);
     }
   }
@@ -497,7 +499,7 @@
     x0 = Math.max(MARGIN, Math.min(x0, SCREEN[0] - MARGIN - W));
     y0 = Math.max(MARGIN, Math.min(y0, SCREEN[1] - MARGIN - H));
     if (H > SCREEN[1] - 2 * MARGIN) {
-      warn(ctx, n, "plus haute que l'écran uiLib (1000 px) : réduisez son contenu");
+      warn(ctx, n, tr("plus haute que l'écran uiLib (1000 px) : réduisez son contenu"));
     }
     // The body (its box and its children) is only drawn while the window is not folded.
     const bodyCtx = collapsible ? sub(ctx, { cond: andCond(ctx.cond, `!data.${ckey}`) }) : ctx;
@@ -531,7 +533,7 @@
     const loose = top.filter((c) => c.type !== "Window");
     const list = [];
     if (loose.length || !wins.length) {
-      list.push({ id: "interface", type: "Window", props: { title: "Interface" }, children: loose });
+      list.push({ id: "interface", type: "Window", props: { title: tr("Interface") }, children: loose });
     }
     wins.forEach((w) => list.push(w));
 
