@@ -1,7 +1,7 @@
 /* Bloxd UI Editor — colour palettes (pure logic, no DOM).
  * A palette is 5 colours, from the lightest to the darkest. Applying one sets the theme roles
- * (gui.theme); the text colours are then chosen for contrast on the surfaces, and every colour
- * stays editable afterwards in Settings > Colours.
+ * (gui.theme). The text is always light; a text role keeps its colour when the palette colour is
+ * too light for it. Every colour stays editable afterwards in Settings > Colours.
  * Exposes window.BUI_PALETTES (and module.exports when loaded by Node tests).
  */
 (function (root) {
@@ -30,10 +30,12 @@
     win: 4, title: 3, panel: 3, btn: 2, btnHover: 1, sel: 1, field: 3,
     fill: 1, track: 3, sep: 2, off: 3, border: 2,
   };
-  // Roles a text can sit on: the text must be readable on each of them.
-  const SURFACES = ["win", "title", "panel", "btn", "btnHover", "sel", "field", "fill", "off"];
-  const TEXT_CHOICES = ["#e6eefc", "#111827"];
-  const DIM_CHOICES = ["#8b94a7", "#4a5160", "#c4cbd9", "#2a2f3a"];
+  // Roles that carry text: they take a palette colour only when the light text reads on it.
+  const TEXT_ROLES = ["win", "title", "panel", "btn", "btnHover", "sel", "field", "off"];
+  // The text is always light, so it stays readable in Bloxd (dark text becomes unreadable there).
+  const TEXT = "#e6eefc";
+  const DIM = "#c4cbd9";
+  const MIN_CONTRAST = 4.5;
 
   const HEX = /^#[0-9a-fA-F]{6}$/;
   function lum(hex) {
@@ -45,31 +47,32 @@
     const x = lum(a), y = lum(b);
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   }
-  // The candidate with the best worst-case contrast over the surfaces.
-  function best(candidates, surfaces) {
-    let pick = candidates[0], score = -1;
-    candidates.forEach((c) => {
-      const s = Math.min(...surfaces.map((h) => contrast(c, h)));
-      if (s > score) { score = s; pick = c; }
-    });
-    return pick;
-  }
 
-  // The theme (every key of gui.theme) for a 5-colour palette.
-  function themeFromPalette(colours) {
+  // The theme (every key of gui.theme) for a 5-colour palette. `base` is the current theme: a text
+  // role whose palette colour is too light for the light text keeps its base colour.
+  // Returns the theme and the list of roles that kept their base colour.
+  function themeFromPalette(colours, base) {
     if (!Array.isArray(colours) || colours.length !== 5 || !colours.every((c) => HEX.test(c))) {
       throw new Error("a palette has 5 colours (#rrggbb)");
     }
     const low = colours.map((c) => c.toLowerCase());
     const theme = {};
-    Object.keys(ROLE_SLOT).forEach((role) => { theme[role] = low[ROLE_SLOT[role]]; });
-    const surfaces = SURFACES.map((r) => theme[r]);
-    theme.text = best(TEXT_CHOICES, surfaces);
-    theme.dim = best(DIM_CHOICES.filter((c) => c !== theme.text), surfaces);
-    return theme;
+    const kept = [];
+    Object.keys(ROLE_SLOT).forEach((role) => {
+      const c = low[ROLE_SLOT[role]];
+      if (TEXT_ROLES.includes(role) && contrast(TEXT, c) < MIN_CONTRAST) {
+        theme[role] = (base && base[role]) || c;
+        kept.push(role);
+      } else {
+        theme[role] = c;
+      }
+    });
+    theme.text = TEXT;
+    theme.dim = DIM;
+    return { theme, kept };
   }
 
-  const api = { PRESETS, ROLE_SLOT, themeFromPalette, contrast };
+  const api = { PRESETS, ROLE_SLOT, TEXT_ROLES, TEXT, MIN_CONTRAST, themeFromPalette, contrast };
   root.BUI_PALETTES = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
