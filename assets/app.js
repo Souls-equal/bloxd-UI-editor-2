@@ -280,6 +280,9 @@
       selectedId: mode === "edit" ? selectedId : null,
       onSelect: mode === "edit" ? onSelect : null,
       onAction: onAction,
+      // Closing every window of the preview leaves the preview (which resets it).
+      onAllClosed: mode === "preview" ? () => setMode("edit") : null,
+      onWindowClosed: () => render(),
     });
     // Rendering empties the screen: the scene frame is put back in it, then placed.
     screen.appendChild(sceneFrameEl);
