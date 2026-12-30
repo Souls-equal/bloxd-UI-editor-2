@@ -240,6 +240,57 @@
     st.setProperty("--t-sep", theme().sep);
     st.setProperty("--t-dim", theme().dim);
   }
+  // ---- palettes: 5 colours applied to the theme, then editable as usual ----
+  const PAL_CUSTOM_KEY = "bui_palettes_custom";
+  const readCustomPalettes = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem(PAL_CUSTOM_KEY) || "[]");
+      return Array.isArray(v) ? v.filter((p) => Array.isArray(p) && p.length === 5) : [];
+    } catch (e) { return []; }
+  };
+  function applyPalette(colours) {
+    project.gui.theme = window.BUI_PALETTES.themeFromPalette(colours);
+    applyTheme(); save(); buildThemeList(); buildPalettes(); render();
+  }
+  function paletteRow(colours, label, onDelete) {
+    const row = el("div", "pal-item");
+    row.title = colours.join(" ");
+    row.appendChild(el("span", null, label));
+    const chips = el("span", "pal-chips");
+    colours.forEach((c) => {
+      const chip = el("span");
+      chip.style.background = c;
+      chips.appendChild(chip);
+    });
+    row.appendChild(chips);
+    row.addEventListener("click", (e) => { if (!e.target.classList.contains("pal-del")) applyPalette(colours); });
+    if (onDelete) {
+      const del = el("button", "pal-del", "×");
+      del.title = T("Supprimer cette palette");
+      del.addEventListener("click", (e) => { e.stopPropagation(); onDelete(); });
+      row.appendChild(del);
+    }
+    return row;
+  }
+  function buildPalettes() {
+    const list = $("paletteList");
+    list.innerHTML = "";
+    window.BUI_PALETTES.PRESETS.forEach((colours, i) => list.appendChild(paletteRow(colours, T("Palette") + " " + (i + 1))));
+    readCustomPalettes().forEach((colours, i, all) => {
+      list.appendChild(paletteRow(colours, T("Ma palette") + " " + (i + 1), () => {
+        const rest = readCustomPalettes().filter((_, j) => j !== i);
+        try { localStorage.setItem(PAL_CUSTOM_KEY, JSON.stringify(rest)); } catch (e) { /* storage unavailable */ }
+        buildPalettes();
+      }));
+    });
+  }
+  function saveCustomPalette() {
+    const colours = [0, 1, 2, 3, 4].map((i) => $("palC" + i).value);
+    const all = readCustomPalettes();
+    all.push(colours);
+    try { localStorage.setItem(PAL_CUSTOM_KEY, JSON.stringify(all)); } catch (e) { toast(T("Sauvegarde automatique impossible (stockage plein)"), true); return; }
+    buildPalettes();
+  }
   function buildThemeList() {
     const list = $("themeList");
     list.innerHTML = "";
@@ -1713,7 +1764,7 @@
   function syncGridButtons() {
     document.querySelectorAll("#gridSeg [data-grid]").forEach((b) => b.classList.toggle("on", +b.dataset.grid === viewOpts.grid));
   }
-  function openSettings() { syncLangButtons(); buildThemeList(); showSettingsTab("general"); $("settingsDlg").classList.remove("hidden"); }
+  function openSettings() { syncLangButtons(); buildThemeList(); buildPalettes(); showSettingsTab("general"); $("settingsDlg").classList.remove("hidden"); }
   function closeSettings() { releaseFocus($("settingsDlg")); $("settingsDlg").classList.add("hidden"); }
   function syncLangButtons() {
     const cur = window.BUI_I18N.getLanguage();
@@ -1731,6 +1782,7 @@
     box.checked = !!viewOpts.borders;
     box.onchange = () => { viewOpts.borders = box.checked; saveViewOpts(); updateSceneHelpers(); };
     syncGridButtons();
+    $("palSave").onclick = saveCustomPalette;
     document.querySelectorAll("#gridSeg [data-grid]").forEach((b) => {
       b.onclick = () => { viewOpts.grid = +b.dataset.grid; saveViewOpts(); syncGridButtons(); updateSceneHelpers(); };
     });
