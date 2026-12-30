@@ -25,7 +25,7 @@ const CATEGORIES = [
 
 // Common shared property snippets --------------------------------
 const P_LABEL   = { key: "label",  label: "Libellé",   kind: "str", placeholder: "Texte affiché" };
-const P_TOOLTIP = { key: "tooltip", label: "Infobulle", kind: "str" };
+const P_TOOLTIP = { key: "tooltip", label: "Infobulle au survol", kind: "str", hint: "Texte affiché au survol (bouton, case, sélection, bouton couleur)" };
 const P_ID      = { key: "widgetId", label: "ID widget", kind: "str", hint: "Identifiant unique (sinon auto)" };
 // Appearance, added to the widgets that draw text or a box (see the loop below).
 // Empty = the theme colour of the element's main role (`fallback`), shown in the swatch until one is chosen.
@@ -209,7 +209,7 @@ const WIDGETS = {
   SmallButton: {
     category: "buttons", label: "Petit bouton", icon: "▪️", container: false,
     defaultProps: { label: "Ok", onClick: "" },
-    props: [P_LABEL, { key: "onClick", label: "Action (code)", kind: "code" }, P_ID],
+    props: [P_LABEL, { key: "onClick", label: "Action (code)", kind: "code" }, P_TOOLTIP, P_ID],
   },
   ArrowButton: {
     category: "buttons", label: "Bouton flèche", icon: "➤", container: false,
@@ -217,7 +217,7 @@ const WIDGETS = {
     props: [
       { key: "direction", label: "Direction", kind: "enum", options: [
         { value: "up" }, { value: "down" }, { value: "left" }, { value: "right" } ] },
-      { key: "onClick", label: "Action (code)", kind: "code" }, P_ID,
+      { key: "onClick", label: "Action (code)", kind: "code" }, P_TOOLTIP, P_ID,
     ],
   },
   InvisibleButton: {
@@ -230,13 +230,13 @@ const WIDGETS = {
     category: "buttons", label: "Bouton image", icon: "🖼️", container: false,
     defaultProps: { icon: "e", onClick: "" },
     props: [ { key: "icon", label: "Icône (texte)", kind: "str" },
-      { key: "onClick", label: "Action (code)", kind: "code" }, P_ID ],
+      { key: "onClick", label: "Action (code)", kind: "code" }, P_TOOLTIP, P_ID ],
   },
   ColorButton: {
     category: "buttons", label: "Bouton couleur", icon: "🟥", container: false,
     defaultProps: { color: [255, 80, 80], onClick: "" },
     props: [ { key: "color", label: "Couleur", kind: "color3" },
-      { key: "onClick", label: "Action (code)", kind: "code" }, P_ID ],
+      { key: "onClick", label: "Action (code)", kind: "code" }, P_TOOLTIP, P_ID ],
   },
 
   /* ---------------- Values & inputs ---------------- */
@@ -244,13 +244,13 @@ const WIDGETS = {
     category: "values", label: "Case à cocher", icon: "☑️", container: false,
     defaultProps: { label: "Activé", checked: false }, valueKey: "checked", stateful: true,
     props: [P_LABEL, { key: "checked", label: "Coché", kind: "bool", default: false },
-      P_STATE, P_ID],
+      P_STATE, P_TOOLTIP, P_ID],
   },
   RadioButton: {
     category: "values", label: "Bouton radio", icon: "🔘", container: false,
     defaultProps: { label: "Option", option: "opt", selected: false }, valueKey: "selected",
     props: [P_LABEL, { key: "option", label: "Valeur option", kind: "str" },
-      { key: "selected", label: "Sélectionné", kind: "bool", default: false }, P_ID],
+      { key: "selected", label: "Sélectionné", kind: "bool", default: false }, P_TOOLTIP, P_ID],
   },
   ProgressBar: {
     category: "values", label: "Barre de progression", icon: "📊", container: false,
@@ -347,7 +347,7 @@ const WIDGETS = {
   Selectable: {
     category: "values", label: "Sélectionnable", icon: "👆", container: false,
     defaultProps: { label: "Élément", selected: false }, valueKey: "selected",
-    props: [P_LABEL, { key: "selected", label: "Sélectionné", kind: "bool", default: false }, P_ID],
+    props: [P_LABEL, { key: "selected", label: "Sélectionné", kind: "bool", default: false }, P_TOOLTIP, P_ID],
   },
   PlotLines: {
     category: "values", label: "Courbe", icon: "📈", container: false,
