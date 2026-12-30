@@ -67,7 +67,10 @@ const CODE = `# The generated script
 - A property with a state variable (state) is read and written as data.<name>.
 - A button's onClick code runs with data in scope. Widget ids are constants bound to data.__w.<id>.
 - Changing an element from code: \`hello.textColor = "red";\`, \`hello.text = "Hi";\`, \`panel1.visible = false;\`.
-- Opening /ui in game opens the interface; closing the last window closes it.
+- Opening: by default /ui opens the first menu, and /ui again closes it. Each menu has an open command (property command, without /; empty = none) and open code (property openCode).
+- Open code: callbacks defined there (e.g. onPlayerPressedButton, onPlayerJoin) are merged with the generated ones and run before them. playerId is the first argument of the callback; openMenu(playerId) opens this menu; in playerCommand, return true skips the generated commands.
+- Another menu: uiLib.open(playerId, \"<menu id>\"); the id is in the generated script (uiLib.page).
+- Closing the last open window closes the interface.
 - Anything uiLib cannot draw (tooltips, colour pickers...) is skipped and listed by code_warnings.
 `;
 
