@@ -762,6 +762,8 @@
     imState.opts = opts;
     currentOpts = opts;
     imStyle = (options.gui ? options.gui("preview") : {}).style || {};
+    // Edit mode's click-to-select would take every click before the buttons: it is switched off here.
+    setSelection(mount, null);
     // The edit view (uiLib nodes) is removed; the scene frame and the ImGui layer stay.
     Array.from(mount.children).forEach((c) => {
       if (c.id !== "sceneFrame" && !c.classList.contains("bui-im-layer")) c.remove();
