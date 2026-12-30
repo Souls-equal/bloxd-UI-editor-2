@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "bloxd-ui-editor": { "command": "node", "args": ["mcp/server.js"] }
+  }
+}

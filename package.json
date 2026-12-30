@@ -4,6 +4,7 @@
   "private": true,
   "description": "Éditeur visuel d'interfaces ImGui pour Bloxd.io",
   "scripts": {
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "mcp": "node mcp/server.js"
   }
 }
