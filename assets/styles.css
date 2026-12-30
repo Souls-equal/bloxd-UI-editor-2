@@ -163,10 +163,11 @@ details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; paddin
 .ctx-sep { height: 1px; background: var(--border); margin: 4px 2px; }
 
 /* ---- add element dialog ---- */
-.modal { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .5); display: grid; place-items: center; padding: 16px; }
+/* The track is bounded by the screen: a long line of code scrolls inside the dialog instead of widening it. */
+.modal { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .5); display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 16px; }
 .dlg { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow);
   width: min(620px, 100%); max-height: 84vh; display: flex; flex-direction: column; }
-.dlg-wide { width: min(900px, 100%); }
+.dlg-wide { width: min(900px, 100%); max-width: 100%; min-width: 0; }
 .dlg-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .dlg-head input[type=search] { flex: 1; min-width: 160px; }
 .dlg-body { display: grid; grid-template-columns: 1fr 200px; min-height: 0; flex: 1; }
@@ -413,4 +414,10 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 .docs h3 { margin: 12px 0 0; font-size: 14px; }
 .docs p, .docs li { font-size: 13px; line-height: 1.5; margin: 0; }
 .docs ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
+.docs-els { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.doc-el { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; display: flex; flex-direction: column; gap: 4px; }
+.doc-el h4 { margin: 0; font-size: 13px; }
+.doc-el h4 code { font-weight: normal; opacity: .7; margin-left: 4px; }
+.doc-el p { margin: 0; font-size: 12px; line-height: 1.4; }
+.doc-props { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.45; }
 .docs pre { margin: 4px 0; padding: 8px 10px; border-radius: 6px; background: rgba(0, 0, 0, .35); color: #e6eefc; font-size: 12px; overflow-x: auto; }
