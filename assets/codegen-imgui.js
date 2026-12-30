@@ -441,6 +441,11 @@ ${stateLines}
   },
 });
 
+// The ImGui instance of a player (menu code can use g.isOpen and g.close()).
+function guiOf(playerId) {
+  return ui.gui(playerId);
+}
+
 ${openCode}${closeCode}
 ${commandCode}
 
