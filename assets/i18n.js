@@ -370,6 +370,7 @@
  "Zone cliquable invisible": "Invisible clickable area",
  "Zone à fond optionnel, taille fixe": "Optional background area, fixed size",
  "code JavaScript invalide : ": "invalid JavaScript code: ",
+  "Télécharger : projet JSON, script JS ou bibliothèque du moteur": "Download: project JSON, Bloxd script JS or the engine library",
   "Moteur de l'interface": "Interface engine",
   "Changer de moteur recharge l'éditeur et commence un nouveau projet. L'ancien projet est gardé en sauvegarde.": "Changing the engine reloads the editor and starts a new project. The previous project is kept in a backup.",
   "Changer de moteur recharge l'éditeur et commence un nouveau projet. Votre projet actuel est gardé en sauvegarde. Continuer ?": "Changing the engine reloads the editor and starts a new project. Your current project is kept in a backup. Continue?",

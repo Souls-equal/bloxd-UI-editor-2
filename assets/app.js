@@ -1548,24 +1548,44 @@
       download(safeName() + ".js", CG.generate(project), "text/javascript");
       return toast(T("Script téléchargé"));
     }
-    const lib = { uilib: "uiLib-1.2.1.js" }[kind];
-    if (!lib) return;
+  }
+
+  // The library files of the project's engine (uiLib-1.2.1.js, or imgui.js and imguitree.js), served from lib/.
+  function downloadLib(src, name) {
     const a = document.createElement("a");
-    a.href = "lib/" + lib;
-    a.download = lib;
+    a.href = src;
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    toast(lib + T(" téléchargé"));
+    toast(name + T(" téléchargé"));
+  }
+  function renderDownloadLibs() {
+    const box = $("dlBar");
+    box.querySelectorAll("[data-dl=\"lib\"]").forEach((b) => b.remove());
+    CG.libraryFiles(project).forEach((f) => {
+      const b = document.createElement("button");
+      b.className = "page-chip";
+      b.setAttribute("role", "menuitem");
+      b.dataset.dl = "lib";
+      b.dataset.src = f.src;
+      b.dataset.name = f.name;
+      b.textContent = f.name;
+      box.appendChild(b);
+    });
   }
 
   function bindDownloadDrop() {
-    $("btnDownload").onclick = () => $("dlDrop").classList.toggle("open");
+    $("btnDownload").onclick = () => {
+      renderDownloadLibs();
+      $("dlDrop").classList.toggle("open");
+    };
     $("dlBar").addEventListener("click", (e) => {
       const b = e.target.closest && e.target.closest("[data-dl]");
       if (!b) return;
       $("dlDrop").classList.remove("open");
-      downloadFile(b.dataset.dl);
+      if (b.dataset.dl === "lib") downloadLib(b.dataset.src, b.dataset.name);
+      else downloadFile(b.dataset.dl);
     });
     // Any press elsewhere (left or right button) closes the list.
     window.addEventListener("mousedown", (e) => {
