@@ -415,7 +415,8 @@
   function renderTree(node, mount) {
     let open = node._open !== undefined ? node._open : !!getProp(node.props, "defaultOpen");
     const f = foldable(node, "bui-tree", open);
-    if (open || designMode()) (node.children || []).forEach((c) => renderNode(c, f.body, node.id));
+    // Children are always built (hidden while folded), so they can be shown when the header is opened.
+    (node.children || []).forEach((c) => renderNode(c, f.body, node.id));
     f.wrap.appendChild(f.body);
     f.head.addEventListener("click", () => {
       open = !open; node._open = open;
@@ -428,7 +429,8 @@
   function renderSection(node, mount) {
     let open = node._open !== undefined ? node._open : getProp(node.props, "open") !== false;
     const f = foldable(node, "bui-section", open);
-    if (open || designMode()) (node.children || []).forEach((c) => renderNode(c, f.body, node.id));
+    // Children are always built (hidden while folded), so they can be shown when the header is opened.
+    (node.children || []).forEach((c) => renderNode(c, f.body, node.id));
     f.wrap.appendChild(f.body);
     f.head.addEventListener("click", () => {
       open = !open; node._open = open;
