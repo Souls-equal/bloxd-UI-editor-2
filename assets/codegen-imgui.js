@@ -342,8 +342,8 @@
 //  ${tr("Colle ce script dans index.js, puis tape /ui en jeu.")}
 ${notes ? "//\n//  " + tr("Non pris en charge par ImGui :") + "\n" + notes + "\n" : ""}// ============================================================
 
-const ImGui = require("./imgui.js");
-const ImGuiTree = require("./imguitree.js");
+import { ImGui } from "./imgui.js";
+import { ImGuiTree } from "./imguitree.js";
 const { h, render } = ImGuiTree;
 
 // Interface settings (theme colours included).

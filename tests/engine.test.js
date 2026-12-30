@@ -24,3 +24,23 @@ test("Settings > General offers both engines", () => {
   assert.ok(html.includes('data-engine="uilib"'));
   assert.ok(html.includes('data-engine="imgui"'));
 });
+
+// World Code loads the ImGui files as ES modules (like ui.js): named exports, no require.
+test("the ImGui files are ES modules and the generated script imports them by name", () => {
+  const root = path.join(__dirname, "..");
+  const imgui = fs.readFileSync(path.join(root, "lib", "imgui.js"), "utf8");
+  const tree = fs.readFileSync(path.join(root, "lib", "imguitree.js"), "utf8");
+  assert.match(imgui, /^export \{ ImGui \};\s*$/m);
+  assert.match(tree, /^export \{ ImGuiTree \};\s*$/m);
+  assert.ok(!/module\.exports/.test(imgui + tree));
+  const project = P.normalize({ root: { children: [] }, gui: { engine: "imgui" } });
+  const script = C.generate(project);
+  assert.ok(script.includes('import { ImGui } from "./imgui.js";'));
+  assert.ok(script.includes('import { ImGuiTree } from "./imguitree.js";'));
+  assert.ok(!script.includes("require("));
+});
+
+test("the first menu of a new project opens with /ui", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "assets", "app.js"), "utf8");
+  assert.ok(src.includes('first.props.command = "ui"'));
+});
