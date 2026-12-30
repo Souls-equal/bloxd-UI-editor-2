@@ -168,7 +168,6 @@ test("a window that cannot be closed keeps the ui open", () => {
 });
 
 // Every theme colour that the game uses must reach the generated script, and changing one changes the script.
-// `border` is preview only (labelled "(aperçu)" in Settings), so it is the one exception.
 test("each game colour of the theme reaches the generated script", () => {
   const keys = Object.keys(P.DEFAULT_THEME);
   const theme = {};

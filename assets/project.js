@@ -16,7 +16,7 @@
   // Colours of the interface (gui.theme). They drive both the generated uiLib script
   // and the preview. A project without a theme gets these values.
   const DEFAULT_THEME = {
-    win: "#0f1731", border: "#3a5f80", title: "#1b274a", text: "#e6eefc", dim: "#8b94a7",
+    win: "#0f1731", title: "#1b274a", text: "#e6eefc", dim: "#8b94a7",
     btn: "#1e69e3", btnHover: "#2f7cf0", sel: "#1e69e3", field: "#001240",
     fill: "#3481e4", track: "#1f232c", sep: "#4a5160", off: "#3a3f4c", panel: "#232a37",
   };

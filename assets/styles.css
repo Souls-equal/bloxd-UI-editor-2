@@ -215,7 +215,7 @@ details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; paddin
   font-weight: 700; font-size: calc(22 * var(--k) * 1px); line-height: calc(30 * var(--k) * 1px); }
 #screen, #screen * { border-radius: 0; box-sizing: border-box; }
 #screen .bui-window { display: flex; flex-direction: column; min-width: 160px; background: var(--t-win);
-  border: 1px solid var(--t-border); box-shadow: none; margin: 0; color: var(--t-text); }
+  border: 1px solid #3a5f80; box-shadow: none; margin: 0; color: var(--t-text); }
 #screen .bui-win-title { display: flex; align-items: center; height: calc(40 * var(--k) * 1px); padding: 0 calc(12 * var(--k) * 1px);
   background: var(--t-title); color: var(--t-text); white-space: nowrap; overflow: hidden; }
 #screen .bui-win-close { margin-left: auto; flex: 0 0 auto; width: calc(40 * var(--k) * 1px); height: calc(40 * var(--k) * 1px);
@@ -227,7 +227,8 @@ details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; paddin
 #screen .bui-row { display: flex; flex-direction: row; align-items: center; flex-wrap: nowrap; }
 #screen .bui-panel { display: flex; flex-direction: column; gap: calc(8 * var(--k) * 1px); padding: calc(12 * var(--k) * 1px);
   background: var(--t-panel); border: 0; }
-#screen .bui-disabled.is-off { opacity: .45; }
+/* Disabled (as in the game): the buttons and fields take the Disabled colour, their text is dim. */
+#screen .bui-disabled.is-off .bui-btn, #screen .bui-disabled.is-off .bui-field, #screen .bui-disabled.is-off .bui-selectable { background: var(--t-off); color: var(--t-dim); }
 #stage.is-preview #screen .bui-disabled.is-off { pointer-events: none; }
 
 /* text */

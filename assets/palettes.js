@@ -28,7 +28,7 @@
   // Which palette colour (index 0 = lightest) each theme role takes.
   const ROLE_SLOT = {
     win: 4, title: 3, panel: 3, btn: 2, btnHover: 1, sel: 1, field: 3,
-    fill: 1, track: 3, sep: 2, off: 3, border: 2,
+    fill: 1, track: 3, sep: 2, off: 3,
   };
   // Roles that carry text: they take a palette colour only when the light text reads on it.
   const TEXT_ROLES = ["win", "title", "panel", "btn", "btnHover", "sel", "field", "off"];
