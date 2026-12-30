@@ -7,22 +7,18 @@
 (function (root) {
   "use strict";
 
-  // The predefined palettes, in the order of the list.
+  // The predefined palettes, from the lightest to the darkest colour, in the order of the list.
+  // Palettes that look 90% alike or more were left out.
   const PRESETS = [
-    ["#D3DDF1", "#B0BDD5", "#93A8BD", "#6B90A3", "#52767D"],
-    ["#CBEFFB", "#B3D9ED", "#9FBDDC", "#8EA8CD", "#7183B6"],
-    ["#C7E7EE", "#ADC9DA", "#8BA9BF", "#65809A", "#4E627D"],
-    ["#D2DCF5", "#AEC1DA", "#859DB8", "#6392A7", "#4C7B83"],
-    ["#2D77B0", "#2B468F", "#312370", "#2F114F", "#340533"],
-    ["#C0C2FF", "#8688ED", "#5368D2", "#2438A8", "#1A217C"],
-    ["#B240A5", "#5E248B", "#281878", "#0D125E", "#00223A"],
-    ["#D2DAEA", "#B3BFD0", "#92A6B7", "#748999", "#54757B"],
-    ["#73D2F3", "#58D5E8", "#47D5D8", "#2DB9A8", "#159577"],
-    ["#1E79BD", "#1F338F", "#2B1B73", "#320B59", "#34003A"],
-    ["#D0EEF7", "#B8D4E6", "#A1BCD5", "#8FA5C8", "#7789B6"],
-    ["#D4E5E8", "#BAC9D0", "#9AA7B4", "#728293", "#5B6276"],
-    ["#914F93", "#573984", "#3B2B69", "#1A1E4D", "#002538"],
-    ["#70CAEF", "#53D3E8", "#49DAD8", "#22AFA1", "#0B9074"],
+    ["#d1dbe4", "#a3b7ca", "#7593af", "#476f95", "#194a7a"],
+    ["#f50538", "#b6042a", "#79021c", "#3d010e", "#000000"],
+    ["#e88bb3", "#b17aa2", "#7b6992", "#445881", "#0d4771"],
+    ["#5e87f5", "#4e69c3", "#3d4b91", "#2d2c5e", "#1d0e2c"],
+    ["#af92b5", "#8b7991", "#6f597a", "#624b6e", "#503d5c"],
+    ["#f29f05", "#f28705", "#bf5b04", "#8c4820", "#592c1c"],
+    ["#f68aa2", "#cf6d93", "#a85183", "#813474", "#5a1765"],
+    ["#e9fc19", "#c4e21a", "#a0c81c", "#7bad1d", "#56931f"],
+    ["#ffffff", "#bdc2cd", "#7e879e", "#3f4c6e", "#00113e"],
   ];
 
   // Which palette colour (index 0 = lightest) each theme role takes.
