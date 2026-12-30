@@ -501,20 +501,30 @@
     if (H > SCREEN[1] - 2 * MARGIN) {
       warn(ctx, n, tr("plus haute que l'écran uiLib (1000 px) : réduisez son contenu"));
     }
+    // Closable (the default): the cross hides this window only (state key `_x<id>`). Closing the last
+    // open window of the menu closes the ui, like a second /ui. Projects saved before the option have no `closable`.
+    const closable = val(n, "closable", true) !== false;
+    const xkey = "_x" + sanitizeName(n.id);
+    if (closable && !g.state.has(xkey)) g.state.set(xkey, false);
+    const outer = closable ? sub(ctx, { cond: andCond(ctx.cond, `!data.${xkey}`) }) : ctx;
     // The body (its box and its children) is only drawn while the window is not folded.
-    const bodyCtx = collapsible ? sub(ctx, { cond: andCond(ctx.cond, `!data.${ckey}`) }) : ctx;
+    const bodyCtx = collapsible ? sub(outer, { cond: andCond(outer.cond, `!data.${ckey}`) }) : outer;
     B(bodyCtx, x0, y0, W, H, { color: col("win") });
     // The title bar has its own colour (titleBgColor); the body keeps bgColor.
-    B(ctx, x0, y0, W, TITLE_H, Object.assign({ color: OV.title || C.title },
-      collapsible ? act(ctx, `data.${ckey} = !data.${ckey};`) : {}));
+    B(outer, x0, y0, W, TITLE_H, Object.assign({ color: OV.title || C.title },
+      collapsible ? act(outer, `data.${ckey} = !data.${ckey};`) : {}));
     // Close cross (on by default; projects saved before this option have no `closable`, so only `false` hides it).
-    if (val(n, "closable", true) !== false) {
+    if (closable) {
       const bs = TITLE_H;
       const bx = x0 + W - bs;
-      B(ctx, bx, y0, bs, TITLE_H, Object.assign({ color: OV.title || C.title, hover: col("btnHover") }, act(ctx, "uiLib.close(playerId)")));
-      T(ctx, "×", bx + bs / 2, y0 + TITLE_H / 2, { align: "center" });
+      const others = g.pageWins || [];
+      // Closing the last open window of the menu closes the ui; otherwise only this window goes.
+      const allClosable = others.length > 0 && others.every((w) => w.closable);
+      const code = `data.${xkey} = true;` + (allClosable ? ` if (${others.map((w) => `data.${w.key}`).join(" && ")}) uiLib.close(playerId);` : "");
+      B(outer, bx, y0, bs, TITLE_H, Object.assign({ color: OV.title || C.title, hover: col("btnHover") }, act(outer, code)));
+      T(outer, "×", bx + bs / 2, y0 + TITLE_H / 2, { align: "center" });
     }
-    T(ctx, title, x0 + PAD, y0 + TITLE_H / 2, { align: "left" });
+    T(outer, title, x0 + PAD, y0 + TITLE_H / 2, { align: "left" });
     stack(kids, x0 + PAD, y0 + TITLE_H + PAD, W - 2 * PAD, bodyCtx, GAP);
     return { title };
   }
@@ -534,19 +544,25 @@
 
     const state = new Map();
     const warnings = [];
+    const windowKeys = [];
     const pages = menus.map((menu) => {
       const g = { items: [], state, warnings };
       const kids = visible(menu);
       const wins = kids.filter((c) => c.type === "Window");
       const loose = kids.filter((c) => c.type !== "Window");
       // Elements that are not in a window are drawn in an "interface" window of the menu.
-      if (loose.length || !wins.length) {
-        layoutWindow({ id: "interface-" + menu.id, type: "Window", props: { title: tr("Interface") }, children: loose }, g);
-      }
+      const looseWin = loose.length || !wins.length
+        ? { id: "interface-" + menu.id, type: "Window", props: { title: tr("Interface") }, children: loose } : null;
+      // The shown windows of the menu: closing the last of them closes the ui.
+      g.pageWins = [].concat(looseWin ? [looseWin] : [], wins)
+        .filter((w) => val(w, "show", true) !== false)
+        .map((w) => ({ key: "_x" + sanitizeName(w.id), closable: val(w, "closable", true) !== false }));
+      g.pageWins.forEach((w) => { if (w.closable && !windowKeys.includes(w.key)) windowKeys.push(w.key); });
+      if (looseWin) layoutWindow(looseWin, g);
       wins.forEach((w) => layoutWindow(w, g));
       return { id: String(menu.id), title: String((menu.props && menu.props.title) || ""), items: g.items };
     });
-    return { pages, state: Object.fromEntries(state), warnings };
+    return { pages, state: Object.fromEntries(state), warnings, windowKeys };
   }
 
   window.BUI_UILIB_LAYOUT = { layoutProject, sanitizeName, SCREEN, U, DEFAULT_C };
