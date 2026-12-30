@@ -81,6 +81,7 @@
   function newMenu(title, children) {
     const m = createNode("Menu");
     m.props.title = title;
+    m.props.command = ""; // a new menu has no chat command until one is typed (/ui stays with the first menu)
     m.children = children || [createNode("Window")];
     return m;
   }
@@ -365,10 +366,10 @@
     const list = pages();
     const cur = list.findIndex((c) => c.id === pageId);
     $("pageBtn").textContent = displayName(list[cur] || list[0]) + " \u25BE";
-    // Right click on the menu (its button or an item of the list) renames it.
+    // Right click on a menu (its button or an item of the list) opens the menu's properties.
     const curNode = list[cur] || list[0];
     if (curNode) {
-      $("pageBtn").oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); renameMenuAction(curNode); };
+      $("pageBtn").oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); openMenuProps(curNode); };
     }
     // The selected menu is the button itself; the others are listed in the dropdown.
     list.forEach((c, i) => {
@@ -376,7 +377,7 @@
       const b = el("button", "page-chip", displayName(c));
       b.dataset.pageId = c.id;
       b.title = T("Afficher ce menu (ou y déposer un élément)");
-      b.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); renameMenuAction(c); };
+      b.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); openMenuProps(c); };
       b.onclick = () => {
         pageId = c.id; selectedId = null; inspectorOpen = false;
         $("pageDrop").classList.remove("open");
@@ -391,15 +392,11 @@
     bar.appendChild(add);
   }
 
-  // Asks for a new name of a menu (its title); right click on the menu opens it.
-  function renameMenuAction(menu) {
+  // The properties of a whole menu: its name, its opening command and code (the inspector of the Menu node).
+  function openMenuProps(menu) {
     $("pageDrop").classList.remove("open");
-    const name = window.prompt(T("Nouveau nom du menu"), (menu.props && menu.props.title) || "");
-    if (name === null) return;
-    const title = name.trim();
-    if (!title) return;
-    commit(() => { menu.props.title = title; });
-    render();
+    pageId = menu.id;
+    onSelect(menu.id);
   }
 
   // Asks for the name of a new menu, then shows it (its window is created with it).

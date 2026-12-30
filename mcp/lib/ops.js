@@ -86,6 +86,7 @@ function helpers(E) {
   function newMenu(project, title, withWindow) {
     const m = W.createNode("Menu");
     m.props.title = title || T("Menu") + " " + (menus(project).length + 1);
+    m.props.command = ""; // a new menu has no chat command until one is set (/ui stays with the first menu)
     m.children = withWindow === false ? [] : [W.createNode("Window")];
     return m;
   }

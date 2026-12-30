@@ -118,12 +118,56 @@ test("the properties panel body can shrink and scroll (Advanced stays reachable)
   assert.match(css, /#inspector :is\([^)]*summary[^)]*\)[^{]*\{ pointer-events: auto; \}/);
 });
 
-test("menu names in the dropdown have no number, and a right click renames the menu", () => {
+test("menu names in the dropdown have no number; a right click opens the menu's properties", () => {
   const fs = require("fs");
   const path = require("path");
   const app = fs.readFileSync(path.join(__dirname, "..", "assets", "app.js"), "utf8");
   assert.doesNotMatch(app, /\(cur \+ 1\) \+ " "/);
   assert.doesNotMatch(app, /\(i \+ 1\) \+ " " \+ displayName/);
-  assert.match(app, /function renameMenuAction\(menu\)/);
-  assert.match(app, /oncontextmenu = \(e\) => \{ e\.preventDefault\(\); e\.stopPropagation\(\); renameMenuAction\(c\)/);
+  assert.match(app, /function openMenuProps\(menu\)/);
+  assert.match(app, /oncontextmenu = \(e\) => \{ e\.preventDefault\(\); e\.stopPropagation\(\); openMenuProps\(c\)/);
+});
+
+function menuScript(menus) {
+  const { C } = require("./helpers");
+  const root = menus.map((m) => m);
+  return C.generate(P.normalize({ name: "m", root: { type: "Root", children: root } }));
+}
+function menuNode(title, props) {
+  const m = W.createNode("Menu");
+  m.props.title = title;
+  m.props.command = "";
+  Object.assign(m.props, props || {});
+  const win = W.createNode("Window");
+  m.children.push(win);
+  return m;
+}
+
+test("the first menu opens with /ui by default; a menu can get its own command", () => {
+  const a = menuNode("Accueil");
+  a.props.command = "ui";
+  const b = menuNode("Options", { command: "options" });
+  const out = menuScript([a, b]);
+  assert.match(out, /command\.trim\(\) === "ui"/);
+  assert.match(out, /command\.trim\(\) === "options"/);
+});
+
+test("opening code runs before the generated command and can stop it with return true", () => {
+  const a = menuNode("Accueil", { command: "ui" });
+  const b = menuNode("Options", { command: "", openCode: 'if (command === "shop") { openMenu(playerId); return true; }' });
+  const out = menuScript([a, b]);
+  const codeAt = out.indexOf('command === "shop"');
+  const cmdAt = out.indexOf('command.trim() === "ui"');
+  assert.ok(codeAt > 0 && cmdAt > codeAt, "code first, then the command");
+  assert.match(out, /\}\)\(playerId, command, \(pid\) => \{ resetWindows\(pid\); uiLib\.open\(pid, "[^"]+"\); \}\) === true\) return true;/);
+});
+
+test("a command used by two menus is kept for the first one only, with a warning", () => {
+  const { C } = require("./helpers");
+  const a = menuNode("A", { command: "ui" });
+  const b = menuNode("B", { command: "ui" });
+  const out = menuScript([a, b]);
+  assert.equal(out.split('command.trim() === "ui"').length - 1, 1);
+  assert.match(out, /déjà utilisée/);
+  void C;
 });

@@ -46,7 +46,11 @@ const WIDGETS = {
   Menu: {
     category: "menus", label: "Menu", icon: "📑", container: true,
     defaultProps: { title: "Menu" },
-    props: [{ key: "title", label: "Nom", kind: "str" }],
+    props: [
+      { key: "title", label: "Nom", kind: "str" },
+      { key: "command", label: "Commande d'ouverture", kind: "str", default: "ui", hint: "Tapée dans le chat, sans /. Vide = pas de commande. Par défaut le premier menu s'ouvre avec /ui." },
+      { key: "openCode", label: "Code d'ouverture", kind: "code", hint: "JS exécuté avant la commande. openMenu(playerId) ouvre ce menu. return true = la commande générée n'est pas appelée." },
+    ],
   },
 
   /* ---------------- Containers ---------------- */

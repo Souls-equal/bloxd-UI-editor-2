@@ -65,6 +65,12 @@
     return (n.children || []).filter((c) => !c.hidden);
   }
 
+  // The chat command that opens a menu (without the slash). A project saved before the option: the first menu has /ui.
+  function menuCommand(menu, index) {
+    const p = menu.props || {};
+    const c = p.command !== undefined ? String(p.command) : (index === 0 ? "ui" : "");
+    return c.trim().replace(/^\//, "").trim();
+  }
   function val(n, key, fallback) {
     const v = getProp(n.props || {}, key);
     if (v !== undefined) return v;
@@ -597,7 +603,7 @@
     const state = new Map();
     const warnings = [];
     const windowKeys = [];
-    const pages = menus.map((menu) => {
+    const pages = menus.map((menu, pageIndex) => {
       const g = { items: [], state, warnings };
       const kids = visible(menu);
       const wins = kids.filter((c) => c.type === "Window");
@@ -612,7 +618,16 @@
       g.pageWins.forEach((w) => { if (w.closable && !windowKeys.includes(w.key)) windowKeys.push(w.key); });
       if (looseWin) layoutWindow(looseWin, g);
       wins.forEach((w) => layoutWindow(w, g));
-      return { id: String(menu.id), title: String((menu.props && menu.props.title) || ""), items: g.items };
+      return { id: String(menu.id), title: String((menu.props && menu.props.title) || ""), items: g.items,
+        command: menuCommand(menu, pageIndex), openCode: String((menu.props && menu.props.openCode) || "") };
+    });
+    // Chat commands: letters, digits, _ and -, each used by one menu only.
+    const usedCommands = {};
+    pages.forEach((pg) => {
+      if (!pg.command) return;
+      if (!/^[A-Za-z0-9_-]+$/.test(pg.command)) warnings.push(tr("commande « ") + pg.command + tr(" » : lettres, chiffres, _ et - seulement (ignorée)"));
+      else if (usedCommands[pg.command]) warnings.push(tr("commande « ") + pg.command + tr(" » déjà utilisée par un autre menu (ignorée pour « ") + pg.title + tr(" »)"));
+      else usedCommands[pg.command] = true;
     });
     const widgetIds = collectLiveIds(root, warnings);
     return { pages, state: Object.fromEntries(state), warnings, windowKeys, widgetIds };
