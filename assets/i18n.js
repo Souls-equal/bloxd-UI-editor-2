@@ -126,7 +126,7 @@
   "Commande d'ouverture": "Open command",
   "Tapée dans le chat, sans /. Vide = pas de commande. Par défaut le premier menu s'ouvre avec /ui.": "Typed in chat, without /. Empty = no command. By default the first menu opens with /ui.",
   "Code d'ouverture": "Open code",
-  "JS exécuté avant la commande. openMenu(playerId) ouvre ce menu. return true = la commande générée n'est pas appelée.": "JS run before the command. openMenu(playerId) opens this menu. return true = the generated command is not run.",
+  "Callbacks du menu (ex. onPlayerJoin, onPlayerPressedButton), fusionnés avec ceux du script. Ils s'exécutent avant les génériques. openMenu(playerId) ouvre ce menu. Dans playerCommand, return true = la commande générée n'est pas appelée.": "Menu callbacks (e.g. onPlayerJoin, onPlayerPressedButton), merged with the script's. They run before the generic ones. openMenu(playerId) opens this menu. In playerCommand, return true = the generated command is not run.",
   "Créer un nouveau menu": "Create a new menu",
  "Aucun emplacement pour cet élément": "No place for this element",
  "Aucun élément ne correspond.": "No element matches.",
