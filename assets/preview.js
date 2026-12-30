@@ -742,6 +742,7 @@
   // The preview reads the same setup({ gui, state, app }) as the generated script (codegen-imgui previewSetup):
   // app(state) gives the tree of h(...) nodes, drawn here. A click or a change runs the same callbacks, then redraws.
   let imState = null; // { data, opts } kept across redraws until the preview is reset
+  let imStyle = {}; // the style of the generated gui(): window, title, text and button colours
 
   function renderImgui(mount, options, opts) {
     const fresh = options.state("preview");
@@ -759,6 +760,7 @@
     }
     imState.opts = opts;
     currentOpts = opts;
+    imStyle = (options.gui ? options.gui("preview") : {}).style || {};
     options.__data = imState.data;
     options.__onClose = () => { if (imState.opts.onAllClosed) imState.opts.onAllClosed(); };
     const draw = () => {
@@ -780,11 +782,11 @@
     e.style.transform = "translate(-50%, -50%)";
     e.style.left = "calc(50% + " + px(pos[0] * L.U) + ")";
     e.style.top = "calc(50% - " + px(pos[1] * L.U) + ")";
-    e.style.background = "#0f1731";
+    e.style.background = imStyle.windowBg || "#0f1731";
     e.style.border = "1px solid #3a5f80";
     e.style.borderRadius = "4px";
     e.style.padding = px(L.PAD);
-    e.style.color = "#e6eefc";
+    e.style.color = imStyle.text || "#e6eefc";
   }
 
   function ihText(n) {
@@ -823,7 +825,7 @@
         const head = el("div", "bui-ih-title");
         head.style.display = "flex";
         head.style.justifyContent = "space-between";
-        head.style.background = "#1b274a";
+        head.style.background = imStyle.titleBg || "#1b274a";
         head.style.margin = px(-L.PAD);
         head.style.padding = px(6) + " " + px(L.PAD);
         head.appendChild(el("span", null, String(p.title ?? "")));
@@ -862,11 +864,46 @@
       }
       case "Button": case "SmallButton": {
         const b = el("button", "bui-ih-btn", String(p.label ?? ""));
+        b.style.background = "var(--ih-btn, " + (imStyle.button || "#1e69e3") + ")";
+        b.style.color = imStyle.text || "#ffffff";
         b.addEventListener("click", (e) => { e.stopPropagation(); if (p.onClick) p.onClick(); draw(); });
         mount.appendChild(b);
         return;
       }
       case "Separator": mount.appendChild(el("hr")); return;
+      case "StyleColor": {
+        // A colour scope: text colour on the text, button colour on the buttons inside.
+        const wrap = el("div", "bui-ih-scope");
+        if (p.name === "text" && p.value) wrap.style.color = String(p.value);
+        if ((p.name === "button" || p.name === "buttonHover" || p.name === "buttonActive") && p.value) {
+          wrap.style.setProperty("--ih-btn", String(p.value));
+        }
+        into(wrap);
+        mount.appendChild(wrap);
+        return;
+      }
+      case "TextColored": {
+        const e = el("div", "bui-ih-text", String(p.text ?? ""));
+        if (Array.isArray(p.color)) e.style.color = "rgb(" + p.color.slice(0, 3).join(",") + ")";
+        mount.appendChild(e);
+        return;
+      }
+      case "Bullet": {
+        mount.appendChild(el("div", "bui-ih-text", "• " + ihText(n)));
+        return;
+      }
+      case "Tooltip": return; // shown on hover in the game only
+      case "ColorButton": {
+        const sw = el("div", "bui-ih-swatch");
+        const c = Array.isArray(p.color) ? p.color : [0, 0, 0];
+        sw.style.background = "rgb(" + c.slice(0, 3).join(",") + ")";
+        sw.style.width = px(L.LINE);
+        sw.style.height = px(L.LINE);
+        sw.style.margin = px(4);
+        sw.addEventListener("click", (e) => { e.stopPropagation(); if (p.onClick) p.onClick(); draw(); });
+        mount.appendChild(sw);
+        return;
+      }
       case "Checkbox": case "Selectable": {
         const row = line(String(p.label ?? ""));
         const box = el("input");
@@ -922,7 +959,9 @@
       default: {
         // Layout and style nodes (Child, Group, StyleColor, Indent...) show their content; other nodes are named.
         if (kids.length) { into(mount); return; }
-        mount.appendChild(el("div", "bui-ih-text", n.type));
+        // A widget that has a text or a label shows it; a widget with neither shows its name.
+        const shown = p.text ?? p.label;
+        mount.appendChild(el("div", "bui-ih-text", shown !== undefined ? String(shown) : n.type));
       }
     }
   }
