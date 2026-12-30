@@ -46,3 +46,17 @@ test("validateNode warns on API code in a button action, not on simple code", ()
   assert.equal(issuesFor("data.a = 1;").length, 0);
   assert.equal(issuesFor("uiLib.close(playerId);").length, 1);
 });
+
+test("a ProgressBar with a Widget Id reads bar.fraction in the generated script", () => {
+  const { C } = require("./helpers");
+  const project = P.normalize({ name: "bar", root: { type: "Root", children: [] } });
+  const win = W.createNode("Window");
+  const bar = W.createNode("ProgressBar");
+  bar.props.widgetId = "bar";
+  win.children.push(bar);
+  project.root.children.push(win);
+  const out = C.generate(project);
+  assert.match(out, /liveNum\(data\.__w\.bar\.fraction, data\.\w+\)/);
+  assert.match(out, /function liveNum\(/);
+  assert.match(out, /__w: \{ bar: \{\} \}/);
+});

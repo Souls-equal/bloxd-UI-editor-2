@@ -117,6 +117,11 @@ function liveColor(value, fallback) {
 function liveText(value, fallback) {
   return value === undefined || value === null ? fallback : String(value);
 }
+// A number from the code of a widget (bar.fraction = 0.5); anything that is not a finite number keeps the fallback.
+function liveNum(value, fallback) {
+  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  return typeof n === "number" && isFinite(n) ? n : fallback;
+}
 
 ${laid.pages.map((p) => emitPage(p, laid.widgetIds)).join("\n\n")}
 

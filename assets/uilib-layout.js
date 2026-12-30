@@ -113,7 +113,7 @@
   // Its values live in data.__w.<id> (see codegen): a colour/text/visibility read there, else the design value.
   const LIVE_ID = /^[A-Za-z_][A-Za-z0-9_]*$/;
   // Names the generated script already uses, plus JavaScript keywords: they cannot be Widget Ids.
-  const RESERVED_IDS = new Set(("ui data playerId uiLib dataOf appState resetWindows WINDOW_KEYS liveColor liveText " +
+  const RESERVED_IDS = new Set(("ui data playerId uiLib dataOf appState resetWindows WINDOW_KEYS liveColor liveText liveNum " +
     "NAMED_COLORS first tick onPlayerJoin onPlayerLeave onPlayerClick onPlayerClickUp onPlayerChat playerCommand " +
     "break case catch class const continue default delete do else export extends finally for function if import in " +
     "instanceof new return super switch this throw try typeof var void while with yield let static enum await " +
@@ -412,8 +412,11 @@
         const key = bind(ctx, n, val(n, "value", 0.4));
         const W = ctx.itemW || FIELD_W;
         const top = y + (LINE - BAR_H) / 2;
+        // The code of the widget (bar.fraction = 0.5) wins over the state value; else the design value.
+        const r = liveRef(n);
+        const frac = r ? `liveNum(${r}.fraction, data.${key})` : `data.${key}`;
         B(ctx, x, top, W, BAR_H, { color: col("track") });
-        B(ctx, x, top, { js: `Math.max(1, Math.round(${W} * Math.max(0, Math.min(1, data.${key}))))` }, BAR_H, { color: col("fill") });
+        B(ctx, x, top, { js: `Math.max(1, Math.round(${W} * Math.max(0, Math.min(1, ${frac}))))` }, BAR_H, { color: col("fill") });
         return { w: W, h: LINE };
       }
       case "SliderFloat":
