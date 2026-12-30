@@ -128,7 +128,8 @@ input[type=checkbox] { width: auto; }
 .issue { font-size: 12px; padding: 6px 8px; margin-top: 8px; border-radius: 5px; border: 1px solid; }
 .issue.error { color: #ffb4ae; border-color: var(--danger); background: rgba(224, 99, 90, .12); }
 .issue.warn { color: #f5d08a; border-color: var(--warn); background: rgba(224, 166, 75, .12); }
-#inspBody { flex: 1; overflow: auto; padding: 4px 12px 16px; }
+/* min-height: 0 lets the body shrink in the column so that it scrolls (else Advanced is cut off below the screen). */
+#inspBody { flex: 1; min-height: 0; overflow: auto; padding: 4px 12px 16px; }
 details.grp { border-bottom: 1px solid var(--border); padding: 6px 0; }
 details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; padding: 4px 0; list-style-position: inside; }
 .grp-body { display: flex; flex-direction: column; gap: 9px; padding: 6px 0 2px; }
