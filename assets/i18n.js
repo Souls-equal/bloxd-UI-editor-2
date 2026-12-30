@@ -232,6 +232,7 @@
  "Indice": "Hint",
  "Infobulle": "Tooltip",
  "Infobulle au survol": "Tooltip on hover",
+ "Texte affiché au survol (bouton, case, sélection, bouton couleur)": "Text shown on hover (button, checkbox, selectable, colour button)",
  "JS exécuté au clic. 'data' = état du joueur.": "JS run on click. 'data' = player state.",
  "L'éditeur s'utilise en mode paysage (horizontal).": "The editor works in landscape mode.",
  "Lancer l'aperçu (ou clic droit → Preview)": "Start preview (or right click → Preview)",
