@@ -15,7 +15,7 @@
 
   // Names the generated script uses itself: a Widget Id cannot take one of them.
   const RESERVED = new Set(("ImGui ImGuiTree h render guis currentMenu MENUS GUI_OPTIONS appState dataOf resetWindows " +
-    "WINDOW_KEYS openMenu closeWindow guiOf liveColor liveText liveNum NAMED_COLORS Fragment").split(" "));
+    "WINDOW_KEYS openMenu closeWindow ui setup liveColor liveText liveNum NAMED_COLORS Fragment").split(" "));
   const reservedId = (id) => RESERVED.has(id) || /^menu\d+$/.test(id);
 
   // Editor style names of StyleColor / StyleVar -> ImGui style keys.
@@ -178,6 +178,7 @@
 
     // Windows: their own options, the close cross, and the key that hides a closed one.
     if (n.type === "Window") {
+      if (ctx.autoPos && ctx.autoPos.has(n.id)) props["options.pos"] = lit(ctx.autoPos.get(n.id));
       const key = windowKey(n);
       props.closable = lit(valOf(n, "closable") !== false);
       props.windowId = lit(sanitizeName(n.id));
@@ -239,6 +240,37 @@
     return `h(${args.join(", ")})`;
   }
 
+  // Positions of the windows with no explicit position (options.pos): rows of up to 3 windows, centred on the
+  // screen, so they do not stack on top of each other. An explicit position always wins.
+  function autoLayout(wins) {
+    const GAP = 0.3;
+    const PER_ROW = 3;
+    const auto = new Map();
+    const sizes = wins
+      .filter((w) => getProp(w.props || {}, "options.pos") === undefined)
+      .map((w) => {
+        const s = valOf(w, "options.size");
+        const ok = (v, d) => (typeof v === "number" && v > 0 ? v : d);
+        return { id: w.id, w: ok(Array.isArray(s) ? Number(s[0]) : NaN, 2.42), h: ok(Array.isArray(s) ? Number(s[1]) : NaN, 1.8) };
+      });
+    const rows = [];
+    for (let i = 0; i < sizes.length; i += PER_ROW) rows.push(sizes.slice(i, i + PER_ROW));
+    const rowH = rows.map((r) => Math.max(...r.map((s) => s.h)));
+    const total = rowH.reduce((a, b) => a + b, 0) + GAP * (rows.length - 1);
+    let y = total / 2;
+    rows.forEach((r, k) => {
+      const width = r.reduce((a, s) => a + s.w, 0) + GAP * (r.length - 1);
+      let x = -width / 2;
+      r.forEach((s) => {
+        const round = (v) => Math.round(v * 1000) / 1000;
+        auto.set(s.id, [round(x + s.w / 2), round(y - s.h / 2)]);
+        x += s.w + GAP;
+      });
+      y -= rowH[k] + GAP;
+    });
+    return auto;
+  }
+
   // The windows and elements of one menu, as an array of nodes (a loose element goes to an "Interface" window).
   function emitMenu(menu, ctx) {
     const kids = visible(menu);
@@ -248,6 +280,7 @@
       ? { id: "interface-" + menu.id, type: "Window", props: { title: tr("Interface") }, children: loose } : null;
     const all = [].concat(looseWin ? [looseWin] : [], wins);
     const shown = all.filter((w) => valOf(w, "show") !== false);
+    ctx.autoPos = autoLayout(shown);
     const items = shown.map((w) => emitNode(w, ctx)).filter(Boolean);
     const closable = shown.filter((w) => valOf(w, "closable") !== false).map(windowKey);
     return { items: `[${items.join(",\n    ")}]`, windows: shown.map(windowKey), closable };
@@ -312,6 +345,7 @@
     const dataInit = [
       ...Object.keys(initState).map((k) => `    ${lit(k)}: ${lit(initState[k] === undefined ? null : initState[k])},`),
       ...closable.map((k) => `    ${lit(k)}: false,`),
+      `    __menu: ${lit(pages.length ? pages[0].id : "")},`,
       `    __w: { ${ids.map((id) => `${id}: {}`).join(", ")} },`,
     ].join("\n");
     const opts = {
@@ -331,8 +365,8 @@
       `${IND}return ${l.items};\n}`).join("\n\n");
     const menuTable = laid.map((l) => `  ${lit(l.id)}: { build: ${l.fn}, windows: ${lit(l.windows)} },`).join("\n");
     const commandCode = commands.length ? `playerCommand = (playerId, command) => {\n` +
-      commands.map((c) => `  if (command.trim() === ${lit(c.command)}) {\n    const g = guiOf(playerId);\n` +
-        `    if (g.isOpen) g.close();\n    else openMenu(playerId, ${lit(c.id)});\n    return true;\n  }`).join("\n") +
+      commands.map((c) => `  if (command.trim() === ${lit(c.command)}) {\n` +
+        `    if (ui.isOpen(playerId)) ui.close(playerId);\n    else openMenu(playerId, ${lit(c.id)});\n    return true;\n  }`).join("\n") +
       `\n};` : `playerCommand = () => undefined;`;
 
     const script = `// ============================================================
@@ -342,30 +376,18 @@
 //  Paste this script into index.js, then type /ui in game.
 ${notes ? "//\n//  " + tr("Non pris en charge par ImGui :") + "\n" + notes + "\n" : ""}// ============================================================
 
-const ImGui = require("./imgui.js");
 const ImGuiTree = require("./imguitree.js");
-const { h, render } = ImGuiTree;
+const { h, setup } = ImGuiTree;
 
 // Interface settings (theme colours included).
 const GUI_OPTIONS = ${JSON.stringify(opts, null, 2)};
-
-// Values shown and changed by the interface, one set per player.
-const appState = {};
-function dataOf(playerId) {
-  if (!appState[playerId]) {
-    appState[playerId] = {
-${dataInit}
-    };
-  }
-  return appState[playerId];
-}
 
 ${LIVE_HELPERS}
 
 // Windows closed with their cross come back when the interface opens again.
 const WINDOW_KEYS = ${lit(closable)};
 function resetWindows(playerId) {
-  const data = dataOf(playerId);
+  const data = ui.state(playerId);
   for (const k of WINDOW_KEYS) data[k] = false;
   // Changes made by the widgets' code go back to the design values.
   for (const id in data.__w) for (const p in data.__w[id]) delete data.__w[id][p];
@@ -378,55 +400,33 @@ const MENUS = {
 ${menuTable}
 };
 
-const guis = {};
-const currentMenu = {};
-function guiOf(playerId) {
-  if (!guis[playerId]) guis[playerId] = new ImGui(playerId, GUI_OPTIONS);
-  return guis[playerId];
-}
+// The interface: each player gets the state below, and app draws the open menu at each frame.
+const ui = setup({
+  gui: () => GUI_OPTIONS,
+  state: () => ({
+${dataInit}
+  }),
+  app: (data, playerId) => {
+    const menu = MENUS[data.__menu];
+    return menu ? menu.build(data, playerId) : [];
+  },
+});
+
 function openMenu(playerId, menuId) {
   if (!MENUS[menuId]) return;
-  if (!guiOf(playerId).isOpen) resetWindows(playerId);
-  currentMenu[playerId] = menuId;
-  guiOf(playerId).open();
+  if (!ui.isOpen(playerId)) resetWindows(playerId);
+  ui.state(playerId).__menu = menuId;
+  ui.open(playerId);
 }
 // A window closed with its cross is hidden; the ui closes when the last open window is closed.
 function closeWindow(playerId, key) {
-  const data = dataOf(playerId);
+  const data = ui.state(playerId);
   data[key] = true;
-  const menu = MENUS[currentMenu[playerId]];
-  if (menu && menu.windows.every((k) => data[k] === true)) guiOf(playerId).close();
+  const menu = MENUS[data.__menu];
+  if (menu && menu.windows.every((k) => data[k] === true)) ui.close(playerId);
 }
 
 ${commandCode}
-
-tick = () => {
-  for (const playerId in guis) {
-    const gui = guis[playerId];
-    const menu = MENUS[currentMenu[playerId]];
-    if (!gui.isOpen || !menu) continue;
-    gui.pinPlayer();
-    render(gui, menu.build(dataOf(playerId), playerId));
-  }
-};
-
-onPlayerLeave = (playerId) => {
-  if (guis[playerId]) guis[playerId].destroy();
-  delete guis[playerId];
-  delete appState[playerId];
-};
-
-onPlayerClick = (playerId, wasAltClick, x, y, z, block, targetEId) => {
-  if (guis[playerId]) guis[playerId].handleClick(targetEId, wasAltClick);
-};
-
-onPlayerClickUp = (playerId) => {
-  if (guis[playerId]) guis[playerId].handleClickUp();
-};
-
-onPlayerChat = (playerId, message) => {
-  if (guis[playerId] && guis[playerId].submitText(message)) return false;
-};
 
 ${emitMenuCode(pages, (pid, id) => `openMenu(${pid}, ${id})`)}
 `;
