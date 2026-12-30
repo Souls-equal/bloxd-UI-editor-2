@@ -104,3 +104,13 @@ test("a ProgressBar's own background colours the track, not the fill", () => {
   const track = boxes.find((b) => /width: 220,/.test(b) && /#ffffff/.test(b));
   assert.ok(track, "track is white");
 });
+
+test("the properties panel body can shrink and scroll (Advanced stays reachable)", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const css = fs.readFileSync(path.join(__dirname, "..", "assets", "styles.css"), "utf8");
+  const rule = css.match(/#inspBody \{[^}]*\}/);
+  assert.ok(rule, "rule for #inspBody");
+  assert.match(rule[0], /min-height:\s*0/);
+  assert.match(rule[0], /overflow:\s*auto/);
+});
