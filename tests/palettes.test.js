@@ -48,3 +48,13 @@ test("roles without text always take the palette colour", () => {
 test("a palette must have 5 valid colours", () => {
   assert.throws(() => PAL.themeFromPalette(["#fff"], P.DEFAULT_THEME));
 });
+
+test("every palette changes the text roles, and light text stays readable on them", () => {
+  PAL.PRESETS.forEach((p) => {
+    const { theme, kept } = PAL.themeFromPalette(p, P.DEFAULT_THEME);
+    assert.deepEqual(kept, [], "no role keeps its old colour");
+    PAL.TEXT_ROLES.forEach((r) => {
+      assert.ok(PAL.contrast(PAL.TEXT, theme[r]) >= PAL.MIN_CONTRAST, r + " " + theme[r]);
+    });
+  });
+});
