@@ -1,0 +1,48 @@
+// Which button code can run in the preview: simple JavaScript, `data` and Widget Ids run;
+// code that calls the Bloxd API (uiLib, api, playerId...) is detected and skipped.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { P, W } = require("./helpers");
+
+const CASES = [
+  ['hello.textColor = "red";', ["hello"], false],
+  ["data.counter++\nbar.fraction = data.counter/100", ["bar"], false],
+  ["data.x = Math.max(0, Math.min(1, data.x + 1));", [], false],
+  ["const a = 2; data.y = a * 3;", [], false],
+  ["[1,2].forEach((v) => { data.z = v; });", [], false],
+  ["data.p = { a: 1, b: 2 }.a;", [], false],
+  ["data.s = `total ${data.count + 1}`;", [], false],
+  ["// uiLib.close(playerId)\ndata.k = 1;", [], false],
+  ['data.q = "uiLib.close(playerId)";', [], false],
+  ["try { data.a = 1 } catch (err) { data.b = err }", [], false],
+  ["const f = function (q) { return q * 2 }; data.r = f(3);", [], false],
+  ["const n = 5; data.m = n;", [], false],
+  ["uiLib.close(playerId);", [], true],
+  ["data._x = true; if (data._x) uiLib.close(playerId);", [], true],
+  ['api.broadcastMessage("hi");', [], true],
+  ["data.n = 1; world.getTime();", [], true],
+  ["data.t = `${api.getTime()}`;", [], true],
+  ['hello.text = "a" + unknownThing;', ["hello"], true],
+  ["data.v = 1e3 + x.y;", [], true],
+];
+
+for (const [code, ids, expected] of CASES) {
+  test(`usesBloxdApi(${JSON.stringify(code)}) is ${expected}`, () => {
+    assert.equal(P.usesBloxdApi(code, ids), expected);
+  });
+}
+
+test("empty code does not use the API", () => {
+  assert.equal(P.usesBloxdApi("", []), false);
+  assert.equal(P.usesBloxdApi("   ", []), false);
+});
+
+test("validateNode warns on API code in a button action, not on simple code", () => {
+  const issuesFor = (code) => {
+    const n = W.createNode("Button");
+    n.props.onClick = code; // the button's "Action (code)" property
+    return P.validateNode(n, []).filter((i) => i.key === "onClick");
+  };
+  assert.equal(issuesFor("data.a = 1;").length, 0);
+  assert.equal(issuesFor("uiLib.close(playerId);").length, 1);
+});

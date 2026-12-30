@@ -539,7 +539,7 @@
     box.innerHTML = "";
     const n = node || selectedNode();
     if (!n) return;
-    const issues = P.validateNode(n);
+    const issues = P.validateNode(n, P.widgetIdsOf(project.root));
     issues.forEach((i) => box.appendChild(el("div", "issue " + i.level, (i.level === "error" ? "Erreur : " : "Attention : ") + i.msg)));
     // Field-level messages, shown under the matching input.
     document.querySelectorAll("#inspBody .fld-err").forEach((e) => { e.textContent = ""; });

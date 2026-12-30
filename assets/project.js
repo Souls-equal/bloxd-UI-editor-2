@@ -233,9 +233,58 @@
     return "advanced";
   }
 
+  // ---- code that runs in the preview -----------------------------------
+  // Names the code of a button may use in the preview: JavaScript itself and `data`. The Widget Ids of
+  // the project are allowed too (the preview declares them, as the generated script does). Any other
+  // name is the Bloxd API (uiLib, api, playerId, world...): that code cannot run outside the game.
+  const JS_NAMES = new Set(("Math JSON Number String Boolean Array Object Date parseInt parseFloat isNaN isFinite " +
+    "NaN Infinity undefined data true false null this if else for while do return break continue const let var " +
+    "function new typeof instanceof in of switch case default try catch finally throw delete void class extends " +
+    "super yield async await").split(" "));
+  // Every Widget Id of a tree (valid or not), for usesBloxdApi.
+  function widgetIdsOf(rootNode) {
+    const ids = [];
+    walk(rootNode, (n) => { const id = n.props && n.props.widgetId; if (typeof id === "string" && id.trim()) ids.push(id.trim()); });
+    return ids;
+  }
+  // True when a piece of code uses a name that is not JavaScript, `data`, or a Widget Id.
+  function usesBloxdApi(code, widgetIds) {
+    if (!code || !String(code).trim()) return false;
+    // Comments and text are not code; the ${...} parts of a template literal are.
+    let src = String(code)
+      .replace(/\/\*[\s\S]*?\*\//g, " ")
+      .replace(/\/\/[^\n]*/g, " ")
+      .replace(/`((?:[^`\\]|\\.)*)`/g, (m, body) => " " + (body.match(/\$\{[^}]*\}/g) || []).map((s) => s.slice(2, -1)).join(" ; ") + " ")
+      .replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, '""');
+    const declared = new Set(widgetIds || []);
+    const addParams = (list) => String(list).split(",").forEach((p) => { const n = p.split("=")[0].trim(); if (/^[A-Za-z_$][\w$]*$/.test(n)) declared.add(n); });
+    // Names the code declares itself: variables, functions, parameters, catch variables.
+    // Each form is scanned on its own, so that one declaration does not hide the next one.
+    const passes = [
+      [/\b(?:const|let|var)\s+([^;]+)/g, (m) => m[1].split(",").forEach((piece) => { const n = piece.match(/^\s*([A-Za-z_$][\w$]*)\s*(=|$)/); if (n) declared.add(n[1]); })],
+      [/\bfunction\s*[\w$]*\s*\(([^)]*)\)/g, (m) => addParams(m[1])],
+      [/\(([^()]*)\)\s*=>/g, (m) => addParams(m[1])],
+      [/\b([A-Za-z_$][\w$]*)\s*=>/g, (m) => declared.add(m[1])],
+      [/\bcatch\s*\(\s*([A-Za-z_$][\w$]*)\s*\)/g, (m) => declared.add(m[1])],
+    ];
+    passes.forEach(([re, take]) => { let m; while ((m = re.exec(src))) take(m); });
+    const names = /[A-Za-z_$][\w$]*/g;
+    let m;
+    while ((m = names.exec(src))) {
+      const name = m[0];
+      const before = src.slice(0, m.index);
+      if (/[\w$]$/.test(before)) continue;                              // inside a number such as 1e3
+      if (/\.\s*$/.test(before) && !/\.\.\.\s*$/.test(before)) continue; // a property: obj.name
+      if (JS_NAMES.has(name) || declared.has(name)) continue;
+      if (/^\s*:/.test(src.slice(m.index + name.length)) && /[{,]\s*$/.test(before)) continue; // an object key
+      return true;
+    }
+    return false;
+  }
+
   // ---- validation -------------------------------------------------
-  // Returns [{ level: "error"|"warn", key, msg }]
-  function validateNode(node) {
+  // Returns [{ level: "error"|"warn", key, msg }]. widgetIds: the Widget Ids of the project (see widgetIdsOf).
+  function validateNode(node, widgetIds) {
     const issues = [];
     const meta = WIDGETS[node.type];
     if (!meta) return [{ level: "error", key: null, msg: T("Type de widget inconnu : ") + node.type }];
@@ -268,6 +317,7 @@
         case "code":
           if (typeof v === "string" && v.trim()) {
             try { new Function("data", v); } catch (e) { err(p.key, T("Code JavaScript invalide : ") + e.message); }
+            if (usesBloxdApi(v, widgetIds)) warn(p.key, T("Ce code utilise l'API Bloxd : il ne s'exécute pas dans l'aperçu."));
           }
           break;
         case "enum":
@@ -298,7 +348,7 @@
     const ids = {};
     walk(project.root, (n) => {
       if (n === project.root) return;
-      const issues = validateNode(n);
+      const issues = validateNode(n, widgetIdsOf(project.root));
       const wid = n.props && n.props.widgetId;
       if (wid) (ids[wid] = ids[wid] || []).push(n.id);
       if (issues.length) map[n.id] = issues;
@@ -364,7 +414,7 @@
   const api = {
     SCHEMA_VERSION, GROUPS, defaultGui, normalize, makeMenu, toMenus, DEFAULT_THEME, cleanTheme, walk, findNode, findParent,
     isDescendant, cloneWithNewIds, moveNode, removeNode, wrapInContainer,
-    isContainer, sanitizeName, groupOfProp, validateNode, validateProject,
+    isContainer, sanitizeName, groupOfProp, validateNode, validateProject, usesBloxdApi, widgetIdsOf,
     countIssues, History,
   };
   root.BUI_PROJECT = api;
