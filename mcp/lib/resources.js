@@ -77,7 +77,7 @@ A widget id (property widgetId) names an element so that code can change it.
 
 - Allowed: letters, digits and _, starting with a letter or _.
 - Not allowed: reserved words (data, ui, uiLib, liveColor, liveText, appState, JavaScript keywords such as if, for, return...).
-- Readable and writable from code: text, textColor, bgColor, visible.
+- Readable and writable from code: text, textColor, bgColor, visible. A ProgressBar also takes fraction (0 to 1, e.g. \`bar.fraction = data.counter / 5;\`).
 - Colours accept a name (red, green, blue, white, black, yellow, orange, purple, pink, gray, grey, cyan, magenta, brown) or #rrggbb. An unknown value keeps the design colour.
 - Invalid or duplicate ids are reported by widget_ids and project_validate; invalid ones are ignored in the script.
 `;

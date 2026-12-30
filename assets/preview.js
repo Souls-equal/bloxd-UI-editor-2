@@ -538,7 +538,10 @@
   }
 
   function renderProgress(node, mount) {
-    const frac = Math.max(0, Math.min(1, Number(val(node, "value", 0)) || 0));
+    // The code of the widget (bar.fraction = 0.5) wins over the design value, as in the generated script.
+    const live = liveOf(node);
+    const raw = live && live.fraction !== undefined && live.fraction !== null ? Number(live.fraction) : NaN;
+    const frac = Math.max(0, Math.min(1, isFinite(raw) ? raw : Number(val(node, "value", 0)) || 0));
     const wrap = el("div", "bui-progress");
     const track = el("div", "bui-progress-track");
     const fill = el("div", "bui-progress-fill");
