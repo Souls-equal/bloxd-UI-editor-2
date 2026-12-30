@@ -92,11 +92,15 @@
     const blocks = withCode.map((p, k) => {
       const names = callbacksOf(p.openCode);
       names.forEach((n) => { if (!all.includes(n)) all.push(n); });
+      // playerId is the first argument of the callback being run (the player), as in Bloxd's callbacks.
+      const declaresPlayer = /\b(let|const|var)\s+playerId\b/.test(p.openCode);
+      const exported = [...names];
       return `// Code of menu ${k + 1} (openMenu(playerId) opens it).\n` +
         `const __menu${k} = (function (openMenu) {\n` +
+        (declaresPlayer ? "" : `${IND}let playerId;\n`) +
         (names.length ? `${IND}let ${names.join(", ")};\n` : "") +
         `${indentBody(p.openCode, IND)}\n` +
-        `${IND}return { ${names.join(", ")} };\n` +
+        `${IND}return { ${[...exported, ...(declaresPlayer ? [] : ["__setPlayer: (p) => { playerId = p; }"])].join(", ")} };\n` +
         `})((pid) => { resetWindows(pid); uiLib.open(pid, ${JSON.stringify(p.id)}); });`;
     });
     const lines = [
@@ -106,7 +110,9 @@
       "function __runMenus(name, args) {",
       "  let stop = false;",
       "  for (const m of __menus) {",
-      '    if (typeof m[name] === "function" && m[name](...args) === true && name === "playerCommand") stop = true;',
+      '    if (typeof m[name] !== "function") continue;',
+      "    if (m.__setPlayer) m.__setPlayer(args[0]);",
+      '    if (m[name](...args) === true && name === "playerCommand") stop = true;',
       "  }",
       "  return stop;",
       "}",
