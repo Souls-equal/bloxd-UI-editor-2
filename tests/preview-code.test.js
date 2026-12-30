@@ -60,3 +60,12 @@ test("a ProgressBar with a Widget Id reads bar.fraction in the generated script"
   assert.match(out, /function liveNum\(/);
   assert.match(out, /__w: \{ bar: \{\} \}/);
 });
+
+test("the preview's window cross receives clicks (pointer-events not none)", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const css = fs.readFileSync(path.join(__dirname, "..", "assets", "styles.css"), "utf8");
+  const rule = css.match(/#screen \.bui-win-close \{[^}]*\}/);
+  assert.ok(rule, "rule for .bui-win-close");
+  assert.doesNotMatch(rule[0], /pointer-events:\s*none/);
+});
