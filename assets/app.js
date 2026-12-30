@@ -18,7 +18,6 @@
   const KEY_BACKUP = "bui_project_backup";
   const UNIT_RATIO = 0.2; // one ImGui world unit = 20% of the screen height
   const UNIT_RATIO_TOUCH = 0.3; // larger on touch screens
-  const SIDE_WIDTH = 320;
 
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => {

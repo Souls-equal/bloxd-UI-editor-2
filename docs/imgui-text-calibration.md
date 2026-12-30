@@ -1,6 +1,12 @@
 # Calibrage temporaire du texte dans `lib/imgui.js`
 
-Statut : **aucune correction active**. `lib/imgui.js` est revenu à sa version d'origine. Ce fichier garde l'historique des essais, pour la future version corrigée de _Xenon_.
+Statut : **une correction est active** : `TEXT_Y_MUL = 0,8232` dans `lib/imgui.js` (voir « Résultat » ci-dessous). Ce fichier garde l'historique, pour la future version corrigée de _Xenon_.
+
+## Résultat
+
+Les variantes du coefficient sur l'ancre Y du texte (`t.y`, dans `splitTexts`) ont été testées en jeu avec `docs/calibration-texte.js` : 1 (aucune), 0,90, 0,8232 et 0,75. La variante **0,8232** est la meilleure (ordre des lignes correct, espacement régulier, alignement avec les bords). Elle est appliquée dans `lib/imgui.js` (constante `TEXT_Y_MUL`). Reste à vérifier : sur cette variante, la ligne « Ligne 9 » de la fenêtre du haut n'apparaît pas sur la capture (probablement coupée par la hauteur de la fenêtre).
+
+Les fichiers de variantes ont été retirés du dépôt (ils restent dans l'historique git).
 
 ## Problème observé (Bloxd, 27-28 décembre 2026)
 
