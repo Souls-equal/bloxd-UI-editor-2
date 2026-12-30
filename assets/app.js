@@ -249,7 +249,7 @@
     } catch (e) { return []; }
   };
   function applyPalette(colours) {
-    project.gui.theme = window.BUI_PALETTES.themeFromPalette(colours);
+    project.gui.theme = window.BUI_PALETTES.themeFromPalette(colours, theme()).theme;
     applyTheme(); save(); buildThemeList(); buildPalettes(); render();
   }
   function paletteRow(colours, label, onDelete) {
