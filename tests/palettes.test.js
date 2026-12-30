@@ -41,7 +41,7 @@ test("a text role takes a palette colour only if the light text reads on it", ()
 test("roles without text always take the palette colour", () => {
   PAL.PRESETS.forEach((p) => {
     const { theme } = PAL.themeFromPalette(p, P.DEFAULT_THEME);
-    ["fill", "track", "sep", "border"].forEach((r) => assert.equal(theme[r], p[PAL.ROLE_SLOT[r]].toLowerCase(), r));
+    ["fill", "track", "sep"].forEach((r) => assert.equal(theme[r], p[PAL.ROLE_SLOT[r]].toLowerCase(), r));
   });
 });
 

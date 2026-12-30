@@ -222,14 +222,14 @@
   }
 
   // ---- theme (gui.theme) ---------------------------------------
-  const THEME_VARS = { win: "--t-win", border: "--t-border", title: "--t-title", text: "--t-text",
+  const THEME_VARS = { win: "--t-win", title: "--t-title", text: "--t-text",
     btn: "--t-btn", btnHover: "--t-btn-hover", sel: "--t-sel", field: "--t-field", fill: "--t-fill" };
   const THEME_LABELS = {
-    win: "Fond de la fenêtre", border: "Bordure de la fenêtre (aperçu)", title: "Titre, section, menus",
-    text: "Texte", dim: "Texte discret (script)", btn: "Bouton", btnHover: "Bouton survolé",
+    win: "Fond de la fenêtre", title: "Titre, section, menus",
+    text: "Texte", dim: "Texte discret", btn: "Bouton", btnHover: "Bouton survolé",
     sel: "Élément sélectionné", field: "Case et champ", fill: "Barres et remplissage",
-    track: "Pistes des curseurs (script)", sep: "Séparateurs (script)", off: "Désactivé (script)",
-    panel: "Panneau (script)",
+    track: "Pistes des curseurs", sep: "Séparateurs", off: "Désactivé",
+    panel: "Panneau",
   };
   function theme() { return project.gui.theme; }
   function applyTheme() {
@@ -237,6 +237,7 @@
     Object.keys(THEME_VARS).forEach((k) => st.setProperty(THEME_VARS[k], theme()[k]));
     // Roles the preview also uses (panel, slider track, separator, dim text).
     st.setProperty("--t-panel", theme().panel);
+    st.setProperty("--t-off", theme().off);
     st.setProperty("--t-track", theme().track);
     st.setProperty("--t-sep", theme().sep);
     st.setProperty("--t-dim", theme().dim);
