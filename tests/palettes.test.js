@@ -1,5 +1,5 @@
-// Colour palettes: 14 presets; the text is always light; a palette colour is used for a text role
-// only when the light text reads on it (otherwise the role keeps its current colour).
+// Colour palettes: 14 presets; every role takes its palette colour unchanged; the text is light,
+// or white when the light text is too dark for a text role.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { P } = require("./helpers");
@@ -17,44 +17,28 @@ test("there are 14 presets of 5 colours", () => {
 });
 
 test("a palette gives every theme key a valid colour", () => {
-  const { theme } = PAL.themeFromPalette(PAL.PRESETS[0], P.DEFAULT_THEME);
+  const theme = PAL.themeFromPalette(PAL.PRESETS[0]);
   Object.keys(P.DEFAULT_THEME).forEach((k) => assert.match(theme[k], /^#[0-9a-f]{6}$/, k));
 });
 
-test("the text is always light (never dark)", () => {
+test("every palette applies its colours to all roles, unchanged", () => {
   PAL.PRESETS.forEach((p) => {
-    const { theme } = PAL.themeFromPalette(p, P.DEFAULT_THEME);
-    assert.ok(lum(theme.text) > 0.7, "text " + theme.text);
+    const theme = PAL.themeFromPalette(p);
+    Object.keys(PAL.ROLE_SLOT).forEach((r) => {
+      assert.equal(theme[r], p[PAL.ROLE_SLOT[r]].toLowerCase(), r);
+    });
+  });
+});
+
+test("the text is light (TEXT), or white when TEXT is too dark for a text role", () => {
+  PAL.PRESETS.forEach((p) => {
+    const theme = PAL.themeFromPalette(p);
+    const tooDark = PAL.TEXT_ROLES.some((r) => PAL.contrast(PAL.TEXT, theme[r]) < PAL.MIN_CONTRAST);
+    assert.equal(theme.text, tooDark ? "#ffffff" : PAL.TEXT, "text " + theme.text);
     assert.ok(lum(theme.dim) > 0.5, "dim " + theme.dim);
   });
 });
 
-test("a text role takes a palette colour only if the light text reads on it", () => {
-  PAL.PRESETS.forEach((p) => {
-    const { theme, kept } = PAL.themeFromPalette(p, P.DEFAULT_THEME);
-    PAL.TEXT_ROLES.filter((r) => !kept.includes(r)).forEach((r) => {
-      assert.ok(PAL.contrast(theme.text, theme[r]) >= PAL.MIN_CONTRAST, r + " " + theme[r]);
-    });
-  });
-});
-
-test("roles without text always take the palette colour", () => {
-  PAL.PRESETS.forEach((p) => {
-    const { theme } = PAL.themeFromPalette(p, P.DEFAULT_THEME);
-    ["fill", "track", "sep"].forEach((r) => assert.equal(theme[r], p[PAL.ROLE_SLOT[r]].toLowerCase(), r));
-  });
-});
-
 test("a palette must have 5 valid colours", () => {
-  assert.throws(() => PAL.themeFromPalette(["#fff"], P.DEFAULT_THEME));
-});
-
-test("every palette changes the text roles, and light text stays readable on them", () => {
-  PAL.PRESETS.forEach((p) => {
-    const { theme, kept } = PAL.themeFromPalette(p, P.DEFAULT_THEME);
-    assert.deepEqual(kept, [], "no role keeps its old colour");
-    PAL.TEXT_ROLES.forEach((r) => {
-      assert.ok(PAL.contrast(PAL.TEXT, theme[r]) >= PAL.MIN_CONTRAST, r + " " + theme[r]);
-    });
-  });
+  assert.throws(() => PAL.themeFromPalette(["#fff"]));
 });
