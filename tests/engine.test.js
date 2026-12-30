@@ -25,19 +25,17 @@ test("Settings > General offers both engines", () => {
   assert.ok(html.includes('data-engine="imgui"'));
 });
 
-// World Code loads the ImGui files as ES modules (like ui.js): named exports, no require.
-test("the ImGui files are ES modules and the generated script imports them by name", () => {
+// The ImGui files are CommonJS (module.exports), loaded with require like in the reference example.
+test("the ImGui files export with module.exports and the generated script requires them", () => {
   const root = path.join(__dirname, "..");
   const imgui = fs.readFileSync(path.join(root, "lib", "imgui.js"), "utf8");
   const tree = fs.readFileSync(path.join(root, "lib", "imguitree.js"), "utf8");
-  assert.match(imgui, /^export \{ ImGui \};\s*$/m);
-  assert.match(tree, /^export \{ ImGuiTree \};\s*$/m);
-  assert.ok(!/module\.exports/.test(imgui + tree));
+  assert.match(imgui, /^module\.exports = ImGui;\s*$/m);
+  assert.match(tree, /^module\.exports = ImGuiTree;\s*$/m);
   const project = P.normalize({ root: { children: [] }, gui: { engine: "imgui" } });
   const script = C.generate(project);
-  assert.ok(script.includes('import { ImGui } from "./imgui.js";'));
-  assert.ok(script.includes('import { ImGuiTree } from "./imguitree.js";'));
-  assert.ok(!script.includes("require("));
+  assert.ok(script.includes('require("./imgui.js")'));
+  assert.ok(script.includes('require("./imguitree.js")'));
 });
 
 test("the first menu of a new project opens with /ui", () => {
