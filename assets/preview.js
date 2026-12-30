@@ -7,6 +7,7 @@
   const { WIDGETS, getProp } = window.BUI_WIDGETS;
   const T = (s) => (window.BUI_I18N ? window.BUI_I18N.T(s) : s);
   const { sanitizeName, NAMED_COLORS } = window.BUI_CODEGEN;
+  const { usesBloxdApi } = window.BUI_PROJECT;
 
   let data = {};
   let live = {}; // per-node id live values for non-state widgets
@@ -92,6 +93,12 @@
 
   function runCode(code) {
     if (!code) return;
+    // Code that needs the Bloxd API (uiLib, api, playerId...) cannot run here: it is skipped as a whole,
+    // so that no part of it runs half-way. Simple code (JavaScript, data, widget ids) runs.
+    if (usesBloxdApi(code, liveIdList)) {
+      console.warn(window.BUI_I18N ? window.BUI_I18N.T("Aperçu — code non exécuté : il utilise l'API Bloxd") : "Aperçu — code non exécuté : il utilise l'API Bloxd");
+      return;
+    }
     // Same names as the generated script: each Widget Id is a constant bound to its values.
     const decl = liveIdList.map((id) => "const " + id + " = data.__w." + id + ";").join("\n");
     try {
