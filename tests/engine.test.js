@@ -85,3 +85,8 @@ test("ImGui: a Tooltip is attached to the button before it, as the tooltip prop"
   assert.ok(script.includes('tooltip: "Tip here"'));
   assert.ok(!script.includes('h("Tooltip"'));
 });
+
+test("ImGui setup restores the players whose ui was open when the code was reloaded", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "lib", "imguitree.js"), "utf8");
+  assert.match(src, /bloxd\.getPlayerIds\(\)\) ImGui\.restoreIfNeeded\(playerId\)/);
+});
