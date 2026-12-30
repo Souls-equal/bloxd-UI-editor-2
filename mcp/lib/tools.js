@@ -420,7 +420,7 @@ add({
 add({
   name: "code_generate",
   description: "Generate the Bloxd script (index.js) for the project. Returns the script; with output it also writes it to a file inside the repository, and copyLibrary also copies uiLib next to it as ui.js (the name the script imports).",
-  inputSchema: schemaOf({ file: FILE, output: S.str("Write the script here (inside the repository, e.g. exports/index.js)."), copyLibrary: S.bool("Also copy lib/uiLib-1.2.1.js next to the output, as ui.js. Default false."), includeScript: S.bool("Return the script text in the answer. Default true."), language: LANG }, ["file"]),
+  inputSchema: schemaOf({ file: FILE, output: S.str("Write the script here (inside the repository, e.g. exports/index.js)."), copyLibrary: S.bool("Also copy the engine library files (uiLib, or imgui.js and imguitree.js) next to the output. Default false."), includeScript: S.bool("Return the script text in the answer. Default true."), language: LANG }, ["file"]),
   annotations: { readOnlyHint: false },
   run: (args) => read(args, (project, E) => {
     const script = E.C.generate(project);
@@ -428,11 +428,14 @@ add({
     if (args.output) {
       result.written = writeFileSafe(args.output, script);
       if (args.copyLibrary) {
-        const lib = path.join(REPO, "lib", "uiLib-1.2.1.js");
-        if (!fs.existsSync(lib)) throw new Error("lib/uiLib-1.2.1.js not found.");
-        const dest = path.join(path.dirname(resolveInRepo(args.output)), E.C.LIB_FILE);
-        fs.copyFileSync(lib, dest);
-        result.library = relOf(dest);
+        const dir = path.dirname(resolveInRepo(args.output));
+        result.library = E.C.libraryFiles(project).map((f) => {
+          const src = path.join(REPO, f.src);
+          if (!fs.existsSync(src)) throw new Error(`${f.src} not found.`);
+          const dest = path.join(dir, f.name);
+          fs.copyFileSync(src, dest);
+          return relOf(dest);
+        });
       }
     }
     if (args.includeScript !== false) result.script = script;
