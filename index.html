@@ -133,6 +133,31 @@
             <h3>Le script généré</h3>
             <p>Le bouton Code affiche le script Bloxd. Il importe ui.js, crée une interface par menu et garde les valeurs de chaque joueur dans appState. En jeu, tapez /ui pour l'ouvrir.</p>
             <p>Pour l'installer : placez le fichier uiLib téléchargé à côté du script sous le nom ui.js, collez le script dans index.js, puis tapez /ui en jeu.</p>
+            <h3>Ouvrir l'interface en jeu</h3>
+            <p>Par défaut, tapez /ui : le premier menu s'ouvre. Tapez /ui à nouveau pour fermer l'interface.</p>
+            <p>Chaque menu a deux propriétés pour choisir comment il s'ouvre. Faites un clic droit sur le menu (dans la liste des menus) pour les modifier.</p>
+            <ul>
+              <li>Commande d'ouverture : une commande tapée dans le chat, sans /. Videz le champ pour retirer la commande (par exemple /ui). Une commande déjà prise par un autre menu est ignorée, et un avertissement apparaît dans le script.</li>
+              <li>Code d'ouverture : vos propres callbacks Bloxd, par exemple un bouton ou une touche.</li>
+            </ul>
+            <h3>Le code d'ouverture</h3>
+            <p>Le code est exécuté dans une fonction propre au menu. Il peut définir des callbacks Bloxd. Ils s'exécutent avant les callbacks générés, qui ne sont pas remplacés.</p>
+            <ul>
+              <li>playerId : le premier argument du callback, c'est-à-dire le joueur.</li>
+              <li>openMenu(playerId) : ouvre ce menu pour ce joueur.</li>
+              <li>Dans playerCommand, return true : la commande générée (/ui ou une autre commande) n'est pas appelée.</li>
+              <li>Pour ouvrir un autre menu, utilisez uiLib.open(playerId, "identifiant") ; l'identifiant est écrit dans le script généré (uiLib.page).</li>
+            </ul>
+            <p>Exemple : la touche E ouvre le menu. Le bouton est ajouté à la connexion du joueur.</p>
+            <pre>onPlayerPressedButton = (player, id) =&gt; {
+  if (id === "ui") openMenu(playerId);
+};
+
+onPlayerJoin = (id) =&gt; {
+  api.setClientOption(id, "customButtons", [{
+    id: "ui", icon: "Book", keycode: "KeyE", description: "Open UI"
+  }]);
+};</pre>
             <h3>Valeurs du joueur (data)</h3>
             <p>Dans le code d'un clic, data contient les valeurs de l'interface du joueur. Un élément qui a une variable d'état (propriété « Variable d'état ») y est lu et écrit par son nom :</p>
             <pre>data.vitesse = 5;
@@ -208,13 +233,13 @@ panel1.visible = false;</pre>
   <div id="toast" class="hidden" role="status"></div>
 
   <script src="assets/i18n.js?v=33"></script>
-  <script src="assets/widgets.js?v=36"></script>
-  <script src="assets/uilib-layout.js?v=36"></script>
-  <script src="assets/codegen.js?v=36"></script>
-  <script src="assets/palettes.js?v=36"></script>
-  <script src="assets/project.js?v=36"></script>
-  <script src="assets/docs.js?v=36"></script>
-  <script src="assets/preview.js?v=36"></script>
-  <script src="assets/app.js?v=37"></script>
+  <script src="assets/widgets.js?v=37"></script>
+  <script src="assets/uilib-layout.js?v=37"></script>
+  <script src="assets/codegen.js?v=37"></script>
+  <script src="assets/palettes.js?v=37"></script>
+  <script src="assets/project.js?v=37"></script>
+  <script src="assets/docs.js?v=37"></script>
+  <script src="assets/preview.js?v=37"></script>
+  <script src="assets/app.js?v=38"></script>
 </body>
 </html>
