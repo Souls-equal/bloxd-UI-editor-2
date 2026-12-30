@@ -416,7 +416,8 @@
         const r = liveRef(n);
         const frac = r ? `liveNum(${r}.fraction, data.${key})` : `data.${key}`;
         B(ctx, x, top, W, BAR_H, { color: col("track") });
-        B(ctx, x, top, { js: `Math.max(1, Math.round(${W} * Math.max(0, Math.min(1, ${frac}))))` }, BAR_H, { color: col("fill") });
+        // The fill keeps the theme colour: the element's own background (bgColor) colours the track only.
+        B(ctx, x, top, { js: `Math.max(1, Math.round(${W} * Math.max(0, Math.min(1, ${frac}))))` }, BAR_H, { color: C.fill });
         return { w: W, h: LINE };
       }
       case "SliderFloat":
