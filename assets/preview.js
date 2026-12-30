@@ -546,6 +546,8 @@
     const track = el("div", "bui-progress-track");
     const fill = el("div", "bui-progress-fill");
     fill.style.width = frac * 100 + "%";
+    const fc = liveColour(node.props && node.props.fillColor);
+    if (fc) fill.style.background = fc; // own colour; else the theme's fill
     track.appendChild(fill);
     wrap.appendChild(track);
     mount.appendChild(wrap);

@@ -47,7 +47,7 @@
   function ownColours(n) {
     const ok = (v) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : "");
     const a = Number(val(n, "bgAlpha", 1));
-    return { text: ok(val(n, "textColor", "")), bg: ok(val(n, "bgColor", "")), title: ok(val(n, "titleBgColor", "")),
+    return { text: ok(val(n, "textColor", "")), bg: ok(val(n, "bgColor", "")), title: ok(val(n, "titleBgColor", "")), fill: ok(val(n, "fillColor", "")),
       alpha: isFinite(a) ? Math.max(0, Math.min(1, a)) : 1 };
   }
   const ARROWS = { up: "▲", down: "▼", left: "◀", right: "▶" };
@@ -416,8 +416,9 @@
         const r = liveRef(n);
         const frac = r ? `liveNum(${r}.fraction, data.${key})` : `data.${key}`;
         B(ctx, x, top, W, BAR_H, { color: col("track") });
-        // The fill keeps the theme colour: the element's own background (bgColor) colours the track only.
-        B(ctx, x, top, { js: `Math.max(1, Math.round(${W} * Math.max(0, Math.min(1, ${frac}))))` }, BAR_H, { color: C.fill });
+        // The fill takes its own colour (fillColor) or the theme's; the element's bgColor colours the track only.
+        const fillHex = ownColours(n).fill;
+        B(ctx, x, top, { js: `Math.max(1, Math.round(${W} * Math.max(0, Math.min(1, ${frac}))))` }, BAR_H, { color: fillHex || C.fill });
         return { w: W, h: LINE };
       }
       case "SliderFloat":

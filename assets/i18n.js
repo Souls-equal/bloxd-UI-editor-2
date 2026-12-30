@@ -11,6 +11,7 @@
   "Couleur du texte": "Text colour",
   "Vide = couleur du thème": "Empty = theme colour",
   "Couleur de fond": "Background colour",
+  "Couleur du remplissage": "Fill colour",
   "Couleur de la barre de titre": "Title bar colour",
   "Couleur du corps": "Body colour",
   "Un long texte qui revient à la ligne automatiquement.": "A long text that wraps onto new lines by itself.",

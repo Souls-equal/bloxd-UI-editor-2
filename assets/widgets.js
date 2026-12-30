@@ -251,7 +251,8 @@ const WIDGETS = {
   ProgressBar: {
     category: "values", label: "Barre de progression", icon: "📊", container: false,
     defaultProps: { value: 0.4 }, valueKey: "value",
-    props: [ { key: "value", label: "Fraction (0-1)", kind: "num", default: 0.4 }, P_ID ],
+    props: [ { key: "value", label: "Fraction (0-1)", kind: "num", default: 0.4 },
+      { key: "fillColor", label: "Couleur du remplissage", kind: "hexopt", hint: "Vide = couleur du thème", fallback: "fill" }, P_ID ],
   },
   SliderFloat: {
     category: "values", label: "Slider (float)", icon: "🎚️", container: false,
