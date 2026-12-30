@@ -108,6 +108,50 @@
   const sub = (ctx, patch) => Object.assign({}, ctx, patch);
   const andCond = (a, b) => (a ? "(" + a + ") && (" + b + ")" : b);
 
+  // ---- live values (Widget Id) --------------------------------------------------------
+  // A widget with a Widget Id can be changed by the code of the script, e.g. title.textColor = "red".
+  // Its values live in data.__w.<id> (see codegen): a colour/text/visibility read there, else the design value.
+  const LIVE_ID = /^[A-Za-z_][A-Za-z0-9_]*$/;
+  // Names the generated script already uses, plus JavaScript keywords: they cannot be Widget Ids.
+  const RESERVED_IDS = new Set(("ui data playerId uiLib dataOf appState resetWindows WINDOW_KEYS liveColor liveText " +
+    "NAMED_COLORS first tick onPlayerJoin onPlayerLeave onPlayerClick onPlayerClickUp onPlayerChat playerCommand " +
+    "break case catch class const continue default delete do else export extends finally for function if import in " +
+    "instanceof new return super switch this throw try typeof var void while with yield let static enum await " +
+    "implements package protected interface private public null true false undefined NaN Infinity Object Math JSON " +
+    "String Number Boolean Array").split(" "));
+  function liveId(n) {
+    const id = n && n.props && n.props.widgetId;
+    return typeof id === "string" && LIVE_ID.test(id) && !RESERVED_IDS.has(id) ? id : null;
+  }
+  function liveRef(n) { const id = liveId(n); return id ? "data.__w." + id : null; }
+  // A colour, text or visibility of a widget: the live value when the code set it, else the design value.
+  function liveColor(n, prop, base) {
+    const r = liveRef(n);
+    return r ? { js: "liveColor(" + r + "." + prop + ", " + JSON.stringify(base) + ")" } : base;
+  }
+  function liveText(n, text) {
+    const r = liveRef(n);
+    return r ? { js: "liveText(" + r + ".text, " + JSON.stringify(String(text)) + ")" } : text;
+  }
+  function liveVisible(n, ctx) {
+    const r = liveRef(n);
+    return r ? sub(ctx, { cond: andCond(ctx.cond, r + ".visible !== false") }) : ctx;
+  }
+  // Every Widget Id of the project (usable ones), and a warning for each unusable one.
+  function collectLiveIds(root, warnings) {
+    const ids = [];
+    (function walk(n) {
+      const raw = n && n.props && n.props.widgetId;
+      if (typeof raw === "string" && raw.trim() !== "") {
+        const id = liveId(n);
+        if (id) { if (!ids.includes(id)) ids.push(id); }
+        else warnings.push(tr("ID widget « ") + raw + tr(" » : lettres, chiffres et _ seulement, pas de mot réservé (ignoré)"));
+      }
+      (n.children || []).forEach(walk);
+    })(root);
+    return ids;
+  }
+
   function put(ctx, item) {
     if (ctx.dry) return;
     if (ctx.cond) item.cond = ctx.cond;
@@ -190,7 +234,7 @@
   function layoutNode(n, x, y, avail, ctx) {
     const prev = OV;
     OV = ownColours(n);
-    try { return layoutNodeBody(n, x, y, avail, ctx); } finally { OV = prev; }
+    try { return layoutNodeBody(n, x, y, avail, liveVisible(n, ctx)); } finally { OV = prev; }
   }
 
   function layoutNodeBody(n, x, y, avail, ctx) {
@@ -276,12 +320,14 @@
       case "BulletText":
       case "TextWrapped": {
         let s = String(val(n, "text", ""));
-        const color = n.type === "TextDisabled" ? col("dim")
-          : n.type === "TextColored" ? hex(val(n, "color", [255, 200, 80])) : col("text");
+        const color = liveColor(n, "textColor", n.type === "TextDisabled" ? col("dim")
+          : n.type === "TextColored" ? hex(val(n, "color", [255, 200, 80])) : col("text"));
         if (n.type === "BulletText") s = "• " + s;
         // uiLib does not wrap text: every text is cut to the width of its container.
-        const lines = wrap(s, avail);
-        lines.forEach((l, i) => T(ctx, l, x, y + LINE / 2 + i * LINE, { color }));
+        // A text with a Widget Id is one line, so the code can change it (its width stays the design one).
+        const live = !!liveRef(n);
+        const lines = live ? [s] : wrap(s, avail);
+        lines.forEach((l, i) => T(ctx, live ? liveText(n, l) : l, x, y + LINE / 2 + i * LINE, { color }));
         return { w: Math.max(0, ...lines.map((l) => tw(l))), h: lines.length * LINE };
       }
       case "Tooltip":
@@ -321,8 +367,8 @@
         const w = n.type === "ArrowButton" ? FIELD_H : Math.max(BTN_MIN, tw(label) + 28);
         const off = !!ctx.off;
         const click = act(ctx, val(n, "onClick", ""), n.type === "Button" ? val(n, "goto", "") : "");
-        B(ctx, x, y, w, FIELD_H, Object.assign({ color: off ? col("off") : col("btn"), hover: off ? undefined : col("btnHover") }, click));
-        T(ctx, label, x + w / 2, y + FIELD_H / 2, { align: "center", color: off ? col("dim") : col("text") });
+        B(ctx, x, y, w, FIELD_H, Object.assign({ color: off ? col("off") : liveColor(n, "bgColor", col("btn")), hover: off ? undefined : col("btnHover") }, click));
+        T(ctx, liveText(n, label), x + w / 2, y + FIELD_H / 2, { align: "center", color: off ? col("dim") : liveColor(n, "textColor", col("text")) });
         return { w, h: FIELD_H };
       }
       case "InvisibleButton": {
@@ -506,10 +552,11 @@
     const closable = val(n, "closable", true) !== false;
     const xkey = "_x" + sanitizeName(n.id);
     if (closable && !g.state.has(xkey)) g.state.set(xkey, false);
-    const outer = closable ? sub(ctx, { cond: andCond(ctx.cond, `!data.${xkey}`) }) : ctx;
+    const base = liveVisible(n, ctx);
+    const outer = closable ? sub(base, { cond: andCond(base.cond, `!data.${xkey}`) }) : base;
     // The body (its box and its children) is only drawn while the window is not folded.
     const bodyCtx = collapsible ? sub(outer, { cond: andCond(outer.cond, `!data.${ckey}`) }) : outer;
-    B(bodyCtx, x0, y0, W, H, { color: col("win") });
+    B(bodyCtx, x0, y0, W, H, { color: liveColor(n, "bgColor", col("win")) });
     // The title bar has its own colour (titleBgColor); the body keeps bgColor.
     B(outer, x0, y0, W, TITLE_H, Object.assign({ color: OV.title || C.title },
       collapsible ? act(outer, `data.${ckey} = !data.${ckey};`) : {}));
@@ -524,7 +571,7 @@
       B(outer, bx, y0, bs, TITLE_H, Object.assign({ color: OV.title || C.title, hover: col("btnHover") }, act(outer, code)));
       T(outer, "×", bx + bs / 2, y0 + TITLE_H / 2, { align: "center" });
     }
-    T(outer, title, x0 + PAD, y0 + TITLE_H / 2, { align: "left" });
+    T(outer, liveText(n, title), x0 + PAD, y0 + TITLE_H / 2, { align: "left", color: liveColor(n, "textColor", col("text")) });
     stack(kids, x0 + PAD, y0 + TITLE_H + PAD, W - 2 * PAD, bodyCtx, GAP);
     return { title };
   }
@@ -562,7 +609,8 @@
       wins.forEach((w) => layoutWindow(w, g));
       return { id: String(menu.id), title: String((menu.props && menu.props.title) || ""), items: g.items };
     });
-    return { pages, state: Object.fromEntries(state), warnings, windowKeys };
+    const widgetIds = collectLiveIds(root, warnings);
+    return { pages, state: Object.fromEntries(state), warnings, windowKeys, widgetIds };
   }
 
   window.BUI_UILIB_LAYOUT = { layoutProject, sanitizeName, SCREEN, U, DEFAULT_C };
