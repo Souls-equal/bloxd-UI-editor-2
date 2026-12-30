@@ -54,6 +54,27 @@
     return "";
   }
 
+  // The chat commands. The opening code of a menu runs first (it can return true to stop here); then each
+  // menu's command toggles it: a second use closes the ui, like /ui.
+  function emitPlayerCommand(pages) {
+    const parts = [];
+    pages.forEach((p) => {
+      if (!p.openCode || !p.openCode.trim()) return;
+      parts.push(`  // Opening code of a menu (openMenu(playerId) opens it).\n` +
+        `  if ((function (playerId, command, openMenu) {\n${indentBody(p.openCode, IND + IND)}\n  })(playerId, command, (pid) => { resetWindows(pid); uiLib.open(pid, ${JSON.stringify(p.id)}); }) === true) return true;`);
+    });
+    const seen = new Set();
+    pages.forEach((p) => {
+      if (!/^[A-Za-z0-9_-]+$/.test(p.command || "") || seen.has(p.command)) return;
+      seen.add(p.command);
+      parts.push(`  if (command.trim() === ${JSON.stringify(p.command)}) {\n` +
+        `    if (uiLib.isOpen(playerId)) uiLib.close(playerId);\n` +
+        `    else {\n      resetWindows(playerId);\n      uiLib.open(playerId, ${JSON.stringify(p.id)});\n    }\n` +
+        `    return true;\n  }`);
+    });
+    return `playerCommand = (playerId, command) => {\n${parts.join("\n")}\n};`;
+  }
+
   // Every page declares each Widget Id as a constant: the code of a widget can then write id.textColor, etc.
   function emitPage(p, ids) {
     const body = p.items.map((it) => emitItem(it, IND + IND)).join("\n");
@@ -134,15 +155,7 @@ function resetWindows(playerId) {
   for (const id in data.__w) for (const p in data.__w[id]) delete data.__w[id][p];
 }
 
-playerCommand = (playerId, command) => {
-  if (command.trim() !== "ui") return;
-  if (uiLib.isOpen(playerId)) uiLib.close(playerId);
-  else {
-    resetWindows(playerId);
-    uiLib.open(playerId, ${JSON.stringify(first)});
-  }
-  return true;
-};
+${emitPlayerCommand(laid.pages)}
 
 tick = () => {
   uiLib.tick();
