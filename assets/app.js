@@ -55,7 +55,9 @@
     const p = { version: P.SCHEMA_VERSION, name: T("Mon interface Bloxd"), gui: P.defaultGui(), root: { type: "Root", children: [] } };
     const w = createNode("Window");
     w.props.title = T("Menu principal");
-    p.root.children.push(newMenu(T("Menu principal"), [w]));
+    const first = newMenu(T("Menu principal"), [w]);
+    first.props.command = "ui"; // the first menu of a project opens with /ui
+    p.root.children.push(first);
     return p;
   }
 
