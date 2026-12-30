@@ -51,6 +51,15 @@
   // The theme (every key of gui.theme) for a 5-colour palette. `base` is the current theme: a text
   // role whose palette colour is too light for the light text keeps its base colour.
   // Returns the theme and the list of roles that kept their base colour.
+  // A colour that the light text can be read on: the colour is darkened step by step until the contrast
+  // reaches MIN_CONTRAST (it keeps its hue, so the palette still shows).
+  function readableFor(hex) {
+    let c = hex;
+    for (let i = 0; i < 60 && contrast(TEXT, c) < MIN_CONTRAST; i++) {
+      c = "#" + [1, 3, 5].map((k) => Math.round(parseInt(c.substr(k, 2), 16) * 0.92).toString(16).padStart(2, "0")).join("");
+    }
+    return c;
+  }
   function themeFromPalette(colours, base) {
     if (!Array.isArray(colours) || colours.length !== 5 || !colours.every((c) => HEX.test(c))) {
       throw new Error("a palette has 5 colours (#rrggbb)");
@@ -60,12 +69,7 @@
     const kept = [];
     Object.keys(ROLE_SLOT).forEach((role) => {
       const c = low[ROLE_SLOT[role]];
-      if (TEXT_ROLES.includes(role) && contrast(TEXT, c) < MIN_CONTRAST) {
-        theme[role] = (base && base[role]) || c;
-        kept.push(role);
-      } else {
-        theme[role] = c;
-      }
+      theme[role] = TEXT_ROLES.includes(role) ? readableFor(c) : c;
     });
     theme.text = TEXT;
     theme.dim = DIM;
