@@ -166,3 +166,27 @@ test("a window that cannot be closed keeps the ui open", () => {
   const script = C.generate(P.normalize({ name: "Fixe", root: { type: "Root", children: [menu] } }));
   assert.ok(!script.includes("data._xa = true; if"), "no ui close while a fixed window is shown");
 });
+
+// Every theme colour that the game uses must reach the generated script, and changing one changes the script.
+// `border` is preview only (labelled "(aperçu)" in Settings), so it is the one exception.
+test("each game colour of the theme reaches the generated script", () => {
+  const keys = Object.keys(P.DEFAULT_THEME);
+  const theme = {};
+  keys.forEach((k, i) => { theme[k] = "#" + (0x100000 + i * 0x0b0b0b).toString(16).padStart(6, "0"); });
+  const mk = (id, type, props = {}, children = []) => ({ id, type, props, children });
+  const kids = [
+    mk("b1", "Button", { label: "OK" }), mk("c1", "Checkbox", { label: "chk", value: true }),
+    mk("s1", "SliderInt", { label: "sl", value: 5, min: 0, max: 10 }), mk("i1", "InputText", { label: "in", value: "x" }),
+    mk("sep", "Separator"), mk("sec", "Section", { title: "S" }, [mk("t1", "Text", { text: "hi" })]),
+    mk("d1", "TextDisabled", { text: "dis" }), mk("sel1", "Selectable", { label: "pick" }),
+    mk("lb", "ListBox", { label: "lb", items: ["a", "b"], value: 0 }),
+    mk("ch", "Child", { size: [2, 1] }, [mk("cb", "Button", { label: "in" })]),
+    mk("dis", "Disabled", {}, [mk("db", "Button", { label: "off" })]),
+    mk("pl", "PlotLines", { label: "p", values: [1, 2, 3] }),
+  ];
+  const win = { id: "w", type: "Window", props: { title: "w", options: { pos: [0, 0], size: [4, 3] } }, children: kids };
+  const script = C.generate(P.normalize({ name: "Couleurs", gui: { theme }, root: { type: "Root", children: [{ id: "m", type: "Menu", props: { title: "M" }, children: [win] }] } }))
+    .toLowerCase();
+  const missing = keys.filter((k) => k !== "border" && !script.includes(theme[k]));
+  assert.deepEqual(missing, [], "theme colours missing from the script");
+});
