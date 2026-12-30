@@ -407,3 +407,10 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
     linear-gradient(90deg, rgba(255, 255, 255, .16) 1px, transparent 1px); }
 #sceneFrame { position: absolute; pointer-events: none; box-sizing: border-box;
   border: 2px dashed rgba(255, 255, 255, .6); }
+
+/* Documentation pane (Settings > Docs) */
+.docs { gap: 6px; }
+.docs h3 { margin: 12px 0 0; font-size: 14px; }
+.docs p, .docs li { font-size: 13px; line-height: 1.5; margin: 0; }
+.docs ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
+.docs pre { margin: 4px 0; padding: 8px 10px; border-radius: 6px; background: rgba(0, 0, 0, .35); color: #e6eefc; font-size: 12px; overflow-x: auto; }

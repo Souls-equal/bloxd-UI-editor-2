@@ -339,6 +339,9 @@
       // Closing every window of the preview leaves the preview (which resets it).
       onAllClosed: mode === "preview" ? () => setMode("edit") : null,
       onWindowClosed: () => render(),
+      // Every menu's Widget Ids: the code of one menu can change a widget of another (as in the game).
+      widgetIds: pages().reduce((ids, p) => ids.concat(window.BUI_UILIB_LAYOUT.collectLiveIds({ children: p.children }, [])), [])
+        .filter((id, i, all) => all.indexOf(id) === i),
     });
     // Rendering empties the screen: the scene frame is put back in it, then placed.
     screen.appendChild(sceneFrameEl);
