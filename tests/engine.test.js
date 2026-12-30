@@ -36,7 +36,9 @@ test("the ImGui files export with module.exports and the generated script requir
   const script = C.generate(project);
   assert.ok(script.includes('require("./imguitree.js")'));
   assert.ok(script.includes("setup({"));
-  assert.ok(script.includes("gui: () => GUI_OPTIONS"));
+  assert.ok(script.includes("  gui(playerId) {"));
+  assert.ok(script.includes("  state(playerId) {"));
+  assert.ok(script.includes("  app(data, playerId) {"));
 });
 
 test("the first menu of a new project opens with /ui", () => {

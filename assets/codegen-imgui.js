@@ -342,13 +342,24 @@
     laid.forEach((l) => l.closable.forEach((k) => { if (!closable.includes(k)) closable.push(k); }));
 
     const initState = Object.fromEntries(state);
-    const dataInit = [
-      ...Object.keys(initState).map((k) => `    ${lit(k)}: ${lit(initState[k] === undefined ? null : initState[k])},`),
-      ...closable.map((k) => `    ${lit(k)}: false,`),
-      `    __menu: ${lit(pages.length ? pages[0].id : "")},`,
-      `    __w: { ${ids.map((id) => `${id}: {}`).join(", ")} },`,
-    ].join("\n");
-    const opts = {
+    // Only what the project uses is written: Widget Id helpers, window closing, menu switching.
+    const hasWindows = closable.length > 0;
+    const needReset = hasWindows || ids.length > 0;
+    const indent = (text, pad) => text.split("\n").join("\n" + pad);
+    // A JS object literal: identifier keys without quotes, values as JSON.
+    const objLit = (v, pad = "") => {
+      if (v === null || typeof v !== "object" || Array.isArray(v)) return JSON.stringify(v);
+      const keys = Object.keys(v);
+      if (!keys.length) return "{}";
+      return "{\n" + keys.map((k) => `${pad}  ${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${objLit(v[k], pad + "  ")},`).join("\n") + `\n${pad}}`;
+    };
+    const stateLines = [
+      ...Object.keys(initState).map((k) => `${lit(k)}: ${lit(initState[k] === undefined ? null : initState[k])},`),
+      ...closable.map((k) => `${lit(k)}: false,`),
+      `__menu: ${lit(pages.length ? pages[0].id : "")},`,
+      ...(ids.length ? [`__w: { ${ids.map((id) => `${id}: {}`).join(", ")} },`] : []),
+    ].map((l) => "      " + l).join("\n");
+    const guiOptions = {
       style: Object.assign({}, gui.style || {}, style),
       showCursor: gui.showCursor !== false,
       canvasDist: gui.canvasDist ?? 3.4,
@@ -362,12 +373,39 @@
 
     const menuFns = laid.map((l) => `function ${l.fn}(data, playerId) {\n` +
       ids.map((id) => `${IND}const ${id} = data.__w.${id};\n`).join("") +
+      `${IND}const state = data;\n` +
       `${IND}return ${l.items};\n}`).join("\n\n");
     const menuTable = laid.map((l) => `  ${lit(l.id)}: { build: ${l.fn}, windows: ${lit(l.windows)} },`).join("\n");
     const commandCode = commands.length ? `playerCommand = (playerId, command) => {\n` +
       commands.map((c) => `  if (command.trim() === ${lit(c.command)}) {\n` +
         `    if (ui.isOpen(playerId)) ui.close(playerId);\n    else openMenu(playerId, ${lit(c.id)});\n    return true;\n  }`).join("\n") +
       `\n};` : `playerCommand = () => undefined;`;
+
+    const helpers = ids.length ? `${LIVE_HELPERS}\n\n` : "";
+    const resetCode = needReset ? `// Windows closed with their cross come back when the interface opens again.
+const WINDOW_KEYS = ${lit(closable)};
+function resetWindows(playerId) {
+  const data = ui.state(playerId);
+  for (const k of WINDOW_KEYS) data[k] = false;
+  // Changes made by the widgets' code go back to the design values.
+  for (const id in data.__w) for (const p in data.__w[id]) delete data.__w[id][p];
+}
+
+` : "";
+    const openCode = `function openMenu(playerId, menuId) {
+  if (!MENUS[menuId]) return;
+${needReset ? "  if (!ui.isOpen(playerId)) resetWindows(playerId);\n" : ""}  ui.state(playerId).__menu = menuId;
+  ui.open(playerId);
+}
+`;
+    const closeCode = hasWindows ? `// A window closed with its cross is hidden; the ui closes when the last open window is closed.
+function closeWindow(playerId, key) {
+  const data = ui.state(playerId);
+  data[key] = true;
+  const menu = MENUS[data.__menu];
+  if (menu && menu.windows.every((k) => data[k] === true)) ui.close(playerId);
+}
+` : "";
 
     const script = `// ============================================================
 //  ${name}
@@ -379,53 +417,31 @@ ${notes ? "//\n//  " + tr("Non pris en charge par ImGui :") + "\n" + notes + "\n
 const ImGuiTree = require("./imguitree.js");
 const { h, setup } = ImGuiTree;
 
-// Interface settings (theme colours included).
-const GUI_OPTIONS = ${JSON.stringify(opts, null, 2)};
-
-${LIVE_HELPERS}
-
-// Windows closed with their cross come back when the interface opens again.
-const WINDOW_KEYS = ${lit(closable)};
-function resetWindows(playerId) {
-  const data = ui.state(playerId);
-  for (const k of WINDOW_KEYS) data[k] = false;
-  // Changes made by the widgets' code go back to the design values.
-  for (const id in data.__w) for (const p in data.__w[id]) delete data.__w[id][p];
-}
-
-// A menu = one page: its windows and its elements.
+${helpers}${resetCode}// A menu = one page: its windows and its elements.
 ${menuFns}
 
 const MENUS = {
 ${menuTable}
 };
 
-// The interface: each player gets the state below, and app draws the open menu at each frame.
 const ui = setup({
-  gui: () => GUI_OPTIONS,
-  state: () => ({
-${dataInit}
-  }),
-  app: (data, playerId) => {
+  gui(playerId) {
+    return ${indent(objLit(guiOptions), "    ")};
+  },
+
+  state(playerId) {
+    return {
+${stateLines}
+    };
+  },
+
+  app(data, playerId) {
     const menu = MENUS[data.__menu];
     return menu ? menu.build(data, playerId) : [];
   },
 });
 
-function openMenu(playerId, menuId) {
-  if (!MENUS[menuId]) return;
-  if (!ui.isOpen(playerId)) resetWindows(playerId);
-  ui.state(playerId).__menu = menuId;
-  ui.open(playerId);
-}
-// A window closed with its cross is hidden; the ui closes when the last open window is closed.
-function closeWindow(playerId, key) {
-  const data = ui.state(playerId);
-  data[key] = true;
-  const menu = MENUS[data.__menu];
-  if (menu && menu.windows.every((k) => data[k] === true)) ui.close(playerId);
-}
-
+${openCode}${closeCode}
 ${commandCode}
 
 ${emitMenuCode(pages, (pid, id) => `openMenu(${pid}, ${id})`)}
