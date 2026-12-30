@@ -50,10 +50,12 @@
     return "";
   }
 
-  function emitPage(p) {
+  // Every page declares each Widget Id as a constant: the code of a widget can then write id.textColor, etc.
+  function emitPage(p, ids) {
     const body = p.items.map((it) => emitItem(it, IND + IND)).join("\n");
+    const decl = ids.map((id) => `${IND}const ${id} = data.__w.${id};`).join("\n");
     return `uiLib.page(${JSON.stringify(p.id)}, (ui, playerId) => {\n` +
-      `${IND}const data = dataOf(playerId);\n${body}\n});`;
+      `${IND}const data = dataOf(playerId);\n${decl ? decl + "\n" : ""}${body}\n});`;
   }
 
   function quality(project) {
@@ -93,18 +95,36 @@ function dataOf(playerId) {
   if (!appState[playerId]) {
     appState[playerId] = {
 ${init}
+      // ${tr("Propriétés changées par le code des widgets (ID widget), par widget.")}
+      __w: { ${laid.widgetIds.map((id) => `${id}: {}`).join(", ")} },
     };
   }
   return appState[playerId];
 }
 
-${laid.pages.map(emitPage).join("\n\n")}
+// ${tr("Valeurs modifiables des widgets (ID widget) : une couleur peut être un nom (red, blue...) ou #rrggbb.")}
+const NAMED_COLORS = { red: "#ff0000", green: "#00ff00", blue: "#0000ff", white: "#ffffff", black: "#000000",
+  yellow: "#ffff00", orange: "#ff8800", purple: "#800080", pink: "#ff69b4", gray: "#808080", grey: "#808080",
+  cyan: "#00ffff", magenta: "#ff00ff", brown: "#8b4513" };
+function liveColor(value, fallback) {
+  if (value === undefined || value === null) return fallback;
+  const s = String(value).trim().toLowerCase();
+  if (NAMED_COLORS[s]) return NAMED_COLORS[s];
+  return /^#[0-9a-f]{6}$/.test(s) ? s : fallback;
+}
+function liveText(value, fallback) {
+  return value === undefined || value === null ? fallback : String(value);
+}
+
+${laid.pages.map((p) => emitPage(p, laid.widgetIds)).join("\n\n")}
 
 // Windows closed with their cross come back when the ui opens again.
 const WINDOW_KEYS = ${JSON.stringify(laid.windowKeys)};
 function resetWindows(playerId) {
   const data = dataOf(playerId);
   for (const k of WINDOW_KEYS) data[k] = false;
+  // Changes made by the widgets' code go back to the design values (the same objects are kept).
+  for (const id in data.__w) for (const p in data.__w[id]) delete data.__w[id][p];
 }
 
 playerCommand = (playerId, command) => {
