@@ -56,12 +56,14 @@ const WIDGETS = {
   /* ---------------- Containers ---------------- */
   Window: {
     category: "containers", label: "Fenêtre", icon: "🪟", container: true,
-    defaultProps: { title: "Mon interface", options: { size: [2.42, 1.8], pos: [0, 0], collapsible: true } },
+    defaultProps: { title: "Mon interface", options: { size: [2.42, 1.8], pos: [0, 0], collapsible: true, draggable: true, resizable: true } },
     props: [
       { key: "title", label: "Titre", kind: "str" },
       { key: "options.pos", label: "Position [x, y]", kind: "vec2", hint: "Centre de la fenêtre, origine au centre de l'écran (y vers le haut)" },
       { key: "options.size", label: "Taille [w, h]", kind: "vec2", hint: "En unités monde (ex: 2.42 x 1.8)" },
       { key: "options.collapsible", label: "Repliable", kind: "bool", default: true, hint: "Un clic sur la barre de titre replie la fenêtre dans le jeu" },
+      { key: "options.draggable", label: "Déplaçable", kind: "bool", default: true, imguiOnly: true, hint: "Moteur ImGui : la fenêtre se déplace dans le jeu par sa barre de titre" },
+      { key: "options.resizable", label: "Redimensionnable", kind: "bool", default: true, imguiOnly: true, hint: "Moteur ImGui : la fenêtre change de taille dans le jeu par son coin" },
       { key: "closable", label: "Croix pour fermer", kind: "bool", default: true, hint: "Une croix × dans la barre de titre ferme la fenêtre dans le jeu" },
       { key: "show", label: "Visible", kind: "bool", default: true },
       P_ID,

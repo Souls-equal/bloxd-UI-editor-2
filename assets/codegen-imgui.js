@@ -182,7 +182,9 @@
       const key = windowKey(n);
       props.closable = lit(valOf(n, "closable") !== false);
       props.windowId = lit(sanitizeName(n.id));
-      props.onClose = `() => closeWindow(playerId, ${lit(key)})`;
+      // A window hidden by design, shown by its Widget Id: closing it sets visible back to false.
+      const byCode = Boolean(ref) && valOf(n, "show") === false;
+      props.onClose = byCode ? `() => closeWindow(playerId, ${lit(key)}, ${idOf(n)})` : `() => closeWindow(playerId, ${lit(key)})`;
     }
 
     // Click: a page to open (goto) replaces the click code; otherwise the code runs on click.
@@ -229,7 +231,8 @@
     const conds = [];
     // A window hidden by design shows only when its code sets visible = true (Widget Id).
     if (ref) conds.push(n.type === "Window" && valOf(n, "show") === false ? `${ref}.visible === true` : `${ref}.visible !== false`);
-    if (n.type === "Window") conds.push(`data[${lit(windowKey(n))}] !== true`);
+    // A window shown by its code is open while its visible is true (closing it sets visible false).
+    if (n.type === "Window" && !(ref && valOf(n, "show") === false)) conds.push(`data[${lit(windowKey(n))}] !== true`);
     return conds.length ? `(${conds.join(" && ")}) && ${call}` : call;
   }
 
@@ -295,7 +298,8 @@
     const closable = shown.filter((w) => valOf(w, "closable") !== false).map(windowKey);
     // The ui closes with its last window: the windows shown by default (a hidden one shows on demand).
     const open = shown.filter((w) => valOf(w, "show") !== false);
-    return { items: `[${items.join(",\n    ")}]`, windows: open.map(windowKey), closable };
+    const hidden = shown.filter((w) => valOf(w, "show") === false && refOf(w)).map((w) => idOf(w));
+    return { items: `[${items.join(",\n    ")}]`, windows: open.map(windowKey), closable, hidden };
   }
 
   function collectIds(root, warnings) {
@@ -348,7 +352,7 @@
       openCode: String((m.props && m.props.openCode) || "") }));
     const laid = menus.map((m, k) => {
       const e = emitMenu(m, ctx);
-      return { id: String(m.id), fn: `menu${k}`, items: e.items, windows: e.windows, closable: e.closable };
+      return { id: String(m.id), fn: `menu${k}`, items: e.items, windows: e.windows, closable: e.closable, hidden: e.hidden };
     });
     const closable = [];
     laid.forEach((l) => l.closable.forEach((k) => { if (!closable.includes(k)) closable.push(k); }));
@@ -387,7 +391,7 @@
       ids.map((id) => `${IND}const ${id} = data.__w.${id};\n`).join("") +
       `${IND}const state = data;\n` +
       `${IND}return ${l.items};\n}`).join("\n\n");
-    const menuTable = laid.map((l) => `  ${lit(l.id)}: { build: ${l.fn}, windows: ${lit(l.windows)} },`).join("\n");
+    const menuTable = laid.map((l) => `  ${lit(l.id)}: { build: ${l.fn}, windows: ${lit(l.windows)}, hidden: ${lit(l.hidden)} },`).join("\n");
     const commandCode = commands.length ? `playerCommand = (playerId, command) => {\n` +
       commands.map((c) => `  if (command.trim() === ${lit(c.command)}) {\n` +
         `    if (ui.isOpen(playerId)) ui.close(playerId);\n    else openMenu(playerId, ${lit(c.id)});\n    return true;\n  }`).join("\n") +
@@ -411,11 +415,15 @@ ${needReset ? "  if (!ui.isOpen(playerId)) resetWindows(playerId);\n" : ""}  ui.
 }
 `;
     const closeCode = hasWindows ? `// A window closed with its cross is hidden; the ui closes when the last open window is closed.
-function closeWindow(playerId, key) {
+// A window shown by its code (Widget Id visible) is hidden again by closing it: its code can show it again.
+function closeWindow(playerId, key, win) {
   const data = ui.state(playerId);
-  data[key] = true;
+  if (win) win.visible = false;
+  else data[key] = true;
   const menu = MENUS[data.__menu];
-  if (menu && menu.windows.every((k) => data[k] === true)) ui.close(playerId);
+  if (!menu) return;
+  const left = menu.windows.some((k) => data[k] !== true) || menu.hidden.some((id) => data.__w[id].visible === true);
+  if (!left) ui.close(playerId);
 }
 ` : "";
 

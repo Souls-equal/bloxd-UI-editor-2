@@ -550,6 +550,8 @@
     P.GROUPS.forEach((g) => { groups[g.id] = []; });
     meta.props.forEach((p) => {
       if (HIDDEN_FIELDS.has(p.key)) return;
+      // Options of the ImGui engine only (movable, resizable): not shown for a uiLib project.
+      if (p.imguiOnly && CG.engineOf(project) !== "imgui") return;
       const g = P.groupOfProp(meta, p);
       (groups[g] = groups[g] || []).push(p);
     });

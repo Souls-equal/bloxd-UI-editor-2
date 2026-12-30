@@ -90,3 +90,18 @@ test("ImGui setup restores the players whose ui was open when the code was reloa
   const src = fs.readFileSync(path.join(__dirname, "..", "lib", "imguitree.js"), "utf8");
   assert.match(src, /bloxd\.getPlayerIds\(\)\) ImGui\.restoreIfNeeded\(playerId\)/);
 });
+
+// A window hidden by design and shown by its Widget Id: closing it sets visible back to false, so the code can show it again.
+test("ImGui: a window shown by code comes back after its cross, and movable/resizable are written", () => {
+  const mk = (id, extra = {}, children = []) => ({ id, type: "Window", props: { title: id, options: { pos: [0, 0], size: [3, 2] }, ...extra }, children });
+  const menu = { id: "m1", type: "Menu", props: { title: "M" }, children: [
+    mk("main", {}, [{ id: "b1", type: "Button", props: { label: "Show", onClick: "int.visible = true" } }]),
+    mk("int", { show: false, widgetId: "int" }, [{ id: "t", type: "Text", props: { text: "x" } }]),
+  ] };
+  const script = C.generate(P.normalize({ name: "T", root: { type: "Root", children: [menu] }, gui: { engine: "imgui" } }));
+  assert.ok(script.includes("if (win) win.visible = false;"), "closing a code-shown window sets visible to false");
+  assert.ok(script.includes("onClose: () => closeWindow(playerId, \"_xint\", int)"));
+  assert.ok(script.includes("(data.__w.int.visible === true) && h(\"StyleColor\""), "hidden window shows only while visible is true");
+  assert.ok(!/data\["_xint"\] !== true/.test(script), "no closed flag blocks the code-shown window");
+  assert.ok(script.includes("draggable: true, resizable: true"));
+});

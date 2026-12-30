@@ -302,6 +302,8 @@
  "Redimensionnable": "Resizable",
  "Regroupe des éléments sans mise en forme": "Groups elements without styling",
  "Repliable": "Collapsible",
+ "Moteur ImGui : la fenêtre se déplace dans le jeu par sa barre de titre": "ImGui engine: the window moves in the game by its title bar",
+ "Moteur ImGui : la fenêtre change de taille dans le jeu par son coin": "ImGui engine: the window resizes in the game by its corner",
  "Croix pour fermer": "Close cross",
  "Un clic sur la barre de titre replie la fenêtre dans le jeu": "A click on the title bar folds the window in the game",
  "Opacité du fond (0 = transparent)": "Background opacity (0 = transparent)",
