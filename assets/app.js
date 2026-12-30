@@ -1701,7 +1701,11 @@
   }
 
   // ---- settings (gear, top-left): language -----------------------
-  function openSettings() { syncLangButtons(); buildThemeList(); $("settingsDlg").classList.remove("hidden"); }
+  function showSettingsTab(name) {
+    document.querySelectorAll("[data-set-tab]").forEach((t) => t.classList.toggle("on", t.dataset.setTab === name));
+    document.querySelectorAll("[data-set-pane]").forEach((p) => p.classList.toggle("hidden", p.dataset.setPane !== name));
+  }
+  function openSettings() { syncLangButtons(); buildThemeList(); showSettingsTab("general"); $("settingsDlg").classList.remove("hidden"); }
   function closeSettings() { releaseFocus($("settingsDlg")); $("settingsDlg").classList.add("hidden"); }
   function syncLangButtons() {
     const cur = window.BUI_I18N.getLanguage();
@@ -1711,6 +1715,10 @@
     $("btnSettings").onclick = openSettings;
     $("settingsClose").onclick = closeSettings;
     $("themeReset").onclick = resetTheme;
+    // Sidebar: one pane per section (General, Colours...). New sections only need a tab and a pane.
+    document.querySelectorAll("[data-set-tab]").forEach((t) => {
+      t.onclick = () => showSettingsTab(t.dataset.setTab);
+    });
     for (const [id, key] of [["optGrid", "grid"], ["optBorders", "borders"]]) {
       const box = $(id);
       box.checked = !!viewOpts[key];

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
   <meta name="mobile-web-app-capable" content="yes">
   <title>Bloxd UI Editor</title>
-  <link rel="stylesheet" href="assets/styles.css?v=21">
+  <link rel="stylesheet" href="assets/styles.css?v=22">
 </head>
 <body>
   <!-- L'écran entier est l'aperçu Bloxd. L'édition se fait directement dessus. -->
@@ -73,30 +73,40 @@
 
   <div id="ctxMenu" class="hidden" role="menu"></div>
 
-  <div id="settingsDlg" class="modal hidden" role="dialog" aria-label="Paramètres">
+  <div id="settingsDlg" class="modal hidden set-modal" role="dialog" aria-label="Paramètres">
     <div class="dlg set-dlg">
       <div class="dlg-head">
         <b>Paramètres</b>
         <span class="grow"></span>
         <button id="settingsClose" class="ico" title="Fermer (Échap)">×</button>
       </div>
-      <div class="set-body">
-        <div class="set-row">
-          <span class="set-label">Langue</span>
-          <div class="seg" id="langSeg">
-            <button data-lang="fr">Français</button>
-            <button data-lang="en">English</button>
-          </div>
+      <div class="set-layout">
+        <nav class="set-nav" aria-label="Sections">
+          <button class="set-tab on" data-set-tab="general">Général</button>
+          <button class="set-tab" data-set-tab="colours">Couleurs</button>
+        </nav>
+        <div class="set-main">
+          <section class="set-pane" data-set-pane="general">
+            <div class="set-row">
+              <span class="set-label">Langue</span>
+              <div class="seg" id="langSeg">
+                <button data-lang="fr">Français</button>
+                <button data-lang="en">English</button>
+              </div>
+            </div>
+            <div class="set-sec"><span class="set-label">Affichage</span></div>
+            <label class="set-row"><span class="set-label">Quadrillage du fond</span><input type="checkbox" id="optGrid"></label>
+            <label class="set-row"><span class="set-label">Bordures de la scène (au dézoom et au déplacement)</span><input type="checkbox" id="optBorders"></label>
+          </section>
+          <section class="set-pane hidden" data-set-pane="colours">
+            <div class="set-sec">
+              <span class="set-label">Couleurs</span>
+              <button id="themeReset" class="ghost">Réinitialiser</button>
+            </div>
+            <div id="themeList" class="theme-list"></div>
+            <span class="muted">(aperçu) : aperçu seulement · (script) : script généré seulement</span>
+          </section>
         </div>
-        <div class="set-sec">
-          <span class="set-label">Couleurs</span>
-          <button id="themeReset" class="ghost">Réinitialiser</button>
-        </div>
-        <div id="themeList" class="theme-list"></div>
-        <span class="muted">(aperçu) : aperçu seulement · (script) : script généré seulement</span>
-        <div class="set-sec"><span class="set-label">Affichage</span></div>
-        <label class="set-row"><span class="set-label">Quadrillage du fond</span><input type="checkbox" id="optGrid"></label>
-        <label class="set-row"><span class="set-label">Bordures de la scène (au dézoom et au déplacement)</span><input type="checkbox" id="optBorders"></label>
       </div>
     </div>
   </div>
@@ -140,12 +150,12 @@
   <input id="fileOpen" type="file" accept=".json,application/json" class="hidden">
   <div id="toast" class="hidden" role="status"></div>
 
-  <script src="assets/i18n.js?v=21"></script>
-  <script src="assets/widgets.js?v=21"></script>
-  <script src="assets/uilib-layout.js?v=21"></script>
-  <script src="assets/codegen.js?v=21"></script>
-  <script src="assets/project.js?v=21"></script>
-  <script src="assets/preview.js?v=21"></script>
-  <script src="assets/app.js?v=21"></script>
+  <script src="assets/i18n.js?v=22"></script>
+  <script src="assets/widgets.js?v=22"></script>
+  <script src="assets/uilib-layout.js?v=22"></script>
+  <script src="assets/codegen.js?v=22"></script>
+  <script src="assets/project.js?v=22"></script>
+  <script src="assets/preview.js?v=22"></script>
+  <script src="assets/app.js?v=22"></script>
 </body>
 </html>
