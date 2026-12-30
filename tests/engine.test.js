@@ -63,3 +63,25 @@ test("the ImGui script defines guiOf, which menu code may use (g.isOpen, g.close
   const script = C.generate(project);
   assert.match(script, /function guiOf\(playerId\) \{\n\s*return ui\.gui\(playerId\);/);
 });
+
+test("ImGui: a window hidden by design but with a Widget Id is generated and shows when its code sets visible", () => {
+  const project = P.normalize({ root: { children: [{ id: "m1", type: "Menu", props: { title: "Main", command: "ui" },
+    children: [
+      { id: "w1", type: "Window", props: { title: "A" }, children: [{ id: "b1", type: "Button", props: { label: "Go", onClick: "int.visible = true" } }] },
+      { id: "w2", type: "Window", props: { title: "Hidden", show: false, widgetId: "int" }, children: [{ id: "t2", type: "Text", props: { text: "x" } }] },
+    ] }] }, gui: { engine: "imgui" } });
+  const script = C.generate(project);
+  assert.ok(script.includes('(data.__w.int.visible === true'));
+  assert.ok(script.includes("int.visible = true"));
+});
+
+test("ImGui: a Tooltip is attached to the button before it, as the tooltip prop", () => {
+  const project = P.normalize({ root: { children: [{ id: "m1", type: "Menu", props: { title: "Main", command: "ui" },
+    children: [{ id: "w1", type: "Window", props: { title: "A" }, children: [
+      { id: "b1", type: "Button", props: { label: "Go" } },
+      { id: "tt", type: "Tooltip", props: { text: "Tip here" } },
+    ] }] }] }, gui: { engine: "imgui" } });
+  const script = C.generate(project);
+  assert.ok(script.includes('tooltip: "Tip here"'));
+  assert.ok(!script.includes('h("Tooltip"'));
+});

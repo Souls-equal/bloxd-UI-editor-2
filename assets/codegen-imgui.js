@@ -158,7 +158,7 @@
 
   function emitNode(n, ctx) {
     const meta = WIDGETS[n.type];
-    if (!meta || valOf(n, "show") === false && n.type === "Window") return "";
+    if (!meta || valOf(n, "show") === false && n.type === "Window" && !refOf(n)) return "";
     const ref = refOf(n);
     const props = {};
 
@@ -199,6 +199,7 @@
       if (bg) props.bgColor = lit(bg);
     }
     if (n.type === "Disabled") props.disabled = "true";
+    if (ctx.tips.has(n)) props.tooltip = lit(ctx.tips.get(n));
     if (n.type === "StyleColor") {
       const name = COLOR_NAMES[valOf(n, "name")];
       if (!name) { ctx.warn(n, tr("couleur de style non reconnue (ignorée)")); return emitChildren(n, ctx, "Group", {}); }
@@ -226,14 +227,23 @@
     });
     // Conditions: a window closed with its cross, a widget hidden by its code (Widget Id visible).
     const conds = [];
-    if (ref) conds.push(`${ref}.visible !== false`);
+    // A window hidden by design shows only when its code sets visible = true (Widget Id).
+    if (ref) conds.push(n.type === "Window" && valOf(n, "show") === false ? `${ref}.visible === true` : `${ref}.visible !== false`);
     if (n.type === "Window") conds.push(`data[${lit(windowKey(n))}] !== true`);
     return conds.length ? `(${conds.join(" && ")}) && ${call}` : call;
   }
 
   // h(type, props, [children]) for an element, its children emitted in order.
   function emitChildren(n, ctx, type, props) {
-    const kids = visible(n).map((c) => emitNode(c, ctx)).filter(Boolean);
+    const kept = [];
+    for (const c of visible(n)) {
+      if (c.type !== "Tooltip") { kept.push(c); continue; }
+      const text = String(valOf(c, "text") ?? "").trim();
+      const prev = kept[kept.length - 1];
+      if (text && prev && prev.type === "Button") ctx.tips.set(prev, text);
+      else ctx.warn(c, tr("à placer juste après un bouton (ImGui n'affiche l'infobulle que pour le dernier élément survolé) (ignorée)"));
+    }
+    const kids = kept.map((c) => emitNode(c, ctx)).filter(Boolean);
     const args = [lit(type)];
     args.push(Object.keys(props).length ? objectOf(props) : "{}");
     if (kids.length || (WIDGETS[n.type] && WIDGETS[n.type].container)) args.push("[" + kids.join(", ") + "]");
@@ -274,16 +284,18 @@
   // The windows and elements of one menu, as an array of nodes (a loose element goes to an "Interface" window).
   function emitMenu(menu, ctx) {
     const kids = visible(menu);
-    const wins = kids.filter((c) => c.type === "Window" && valOf(c, "show") !== false);
+    const wins = kids.filter((c) => c.type === "Window" && (valOf(c, "show") !== false || refOf(c)));
     const loose = kids.filter((c) => c.type !== "Window");
     const looseWin = loose.length || !wins.length
       ? { id: "interface-" + menu.id, type: "Window", props: { title: tr("Interface") }, children: loose } : null;
     const all = [].concat(looseWin ? [looseWin] : [], wins);
-    const shown = all.filter((w) => valOf(w, "show") !== false);
+    const shown = all.filter((w) => valOf(w, "show") !== false || refOf(w));
     ctx.autoPos = autoLayout(shown);
     const items = shown.map((w) => emitNode(w, ctx)).filter(Boolean);
     const closable = shown.filter((w) => valOf(w, "closable") !== false).map(windowKey);
-    return { items: `[${items.join(",\n    ")}]`, windows: shown.map(windowKey), closable };
+    // The ui closes with its last window: the windows shown by default (a hidden one shows on demand).
+    const open = shown.filter((w) => valOf(w, "show") !== false);
+    return { items: `[${items.join(",\n    ")}]`, windows: open.map(windowKey), closable };
   }
 
   function collectIds(root, warnings) {
@@ -312,7 +324,7 @@
     const style = themeStyle(gui);
     const state = new Map();
     const ctx = {
-      state, style,
+      state, style, tips: new Map(),
       warn(n, msg) {
         const label = (WIDGETS[n.type] && WIDGETS[n.type].label) || n.type;
         const s = label + " : " + msg;

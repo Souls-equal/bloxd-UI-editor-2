@@ -898,6 +898,7 @@
       case "Button": case "SmallButton": {
         const b = el("button", "bui-ih-btn", String(p.label ?? ""));
         b.style.background = "var(--ih-btn, " + (imStyle.button || "#1e69e3") + ")";
+        if (p.tooltip) b.title = String(p.tooltip);
         b.style.color = imStyle.text || "#ffffff";
         b.addEventListener("click", (e) => { e.stopPropagation(); if (p.onClick) p.onClick(); draw(); });
         mount.appendChild(b);
