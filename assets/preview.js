@@ -18,6 +18,7 @@
   function reset(root) {
     data = {};
     live = {};
+    imState = null;
     closedWins = new Set();
     seedMissing(root);
     seedWidgets(liveIdList);
@@ -737,10 +738,200 @@
     }
   }
 
+  // ---- ImGui projects (preview mode) ----------------------------
+  // The preview reads the same setup({ gui, state, app }) as the generated script (codegen-imgui previewSetup):
+  // app(state) gives the tree of h(...) nodes, drawn here. A click or a change runs the same callbacks, then redraws.
+  let imState = null; // { data, opts } kept across redraws until the preview is reset
+
+  function renderImgui(mount, options, opts) {
+    const fresh = options.state("preview");
+    if (!imState) imState = { data: fresh, pageId: undefined };
+    Object.keys(fresh).forEach((k) => { if (!(k in imState.data)) imState.data[k] = fresh[k]; });
+    if (opts.pageId !== imState.pageId) {
+      // The editor chose another page: its menu is the one shown.
+      imState.pageId = opts.pageId;
+      imState.data.__menu = opts.pageId;
+    } else if (imState.data.__menu !== imState.pageId) {
+      // A button opened another menu (openMenu): the editor follows it.
+      imState.pageId = imState.data.__menu;
+      if (opts.onAction) opts.onAction({ page: imState.data.__menu });
+      return;
+    }
+    imState.opts = opts;
+    currentOpts = opts;
+    options.__data = imState.data;
+    options.__onClose = () => { if (imState.opts.onAllClosed) imState.opts.onAllClosed(); };
+    const draw = () => {
+      mount.innerHTML = "";
+      mount.classList.add("bui-im");
+      const tree = options.app(imState.data, "preview");
+      (Array.isArray(tree) ? tree : [tree]).forEach((n) => ihNode(n, mount, draw));
+    };
+    draw();
+  }
+
+  // Size and place of a window, from its options (units as in the game).
+  function ihWindowStyle(e, p) {
+    const o = p.options || {};
+    const size = Array.isArray(o.size) ? o.size : [2.42, 1.8];
+    const pos = Array.isArray(o.pos) ? o.pos : [0, 0];
+    e.style.position = "absolute";
+    e.style.width = px(size[0] * L.U);
+    e.style.transform = "translate(-50%, -50%)";
+    e.style.left = "calc(50% + " + px(pos[0] * L.U) + ")";
+    e.style.top = "calc(50% - " + px(pos[1] * L.U) + ")";
+    e.style.background = "#0f1731";
+    e.style.border = "1px solid #3a5f80";
+    e.style.borderRadius = "4px";
+    e.style.padding = px(L.PAD);
+    e.style.color = "#e6eefc";
+  }
+
+  function ihText(n) {
+    return (n.children || []).map((c) => (typeof c === "string" || typeof c === "number" ? String(c) : "")).join("");
+  }
+
+  function ihHex(rgb) {
+    return "#" + rgb.slice(0, 3).map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+  }
+  function ihRgb(hex) {
+    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+    return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [0, 0, 0];
+  }
+
+  // One node of the tree. Each change calls the node's callback (onClick / onChange) and redraws the interface.
+  function ihNode(n, mount, draw) {
+    if (n === null || n === undefined || n === false || n === true) return;
+    if (typeof n !== "object") { mount.appendChild(el("div", "bui-ih-text", String(n))); return; }
+    const p = n.props || {};
+    const kids = n.children || [];
+    const into = (target) => kids.forEach((c) => ihNode(c, target, draw));
+    const line = (label) => {
+      const row = el("label", "bui-ih-row");
+      row.style.display = "flex";
+      row.style.alignItems = "center";
+      row.style.gap = px(L.GAP);
+      row.style.margin = px(4);
+      row.appendChild(el("span", null, label));
+      return row;
+    };
+    const changed = (fn) => (v) => { if (fn) fn(v); draw(); };
+    switch (n.type) {
+      case "Window": {
+        const wrap = el("div", "bui-ih-win");
+        ihWindowStyle(wrap, p);
+        const head = el("div", "bui-ih-title");
+        head.style.display = "flex";
+        head.style.justifyContent = "space-between";
+        head.style.background = "#1b274a";
+        head.style.margin = px(-L.PAD);
+        head.style.padding = px(6) + " " + px(L.PAD);
+        head.appendChild(el("span", null, String(p.title ?? "")));
+        if (p.closable !== false) {
+          const x = el("button", "bui-ih-close", "×");
+          x.addEventListener("click", (e) => { e.stopPropagation(); if (p.onClose) p.onClose(); draw(); });
+          head.appendChild(x);
+        }
+        wrap.appendChild(head);
+        const body = el("div", "bui-ih-body");
+        into(body);
+        wrap.appendChild(body);
+        mount.appendChild(wrap);
+        return;
+      }
+      case "Section":
+      case "Tree": {
+        const isSection = n.type === "Section";
+        let open = isSection ? !!p.open : !!p.defaultOpen;
+        const f = foldable(n, "bui-ih-fold", open);
+        into(f.body);
+        f.wrap.appendChild(f.body);
+        f.head.addEventListener("click", () => {
+          open = !open;
+          if (isSection && p.onChange) p.onChange(open);
+          draw();
+        });
+        mount.appendChild(f.wrap);
+        return;
+      }
+      case "Text": case "TextWrapped": case "TextDisabled": case "LabelText": {
+        const e = el("div", "bui-ih-text", String(p.text ?? p.value ?? ihText(n)));
+        if (n.type === "TextDisabled") e.style.opacity = "0.6";
+        mount.appendChild(e);
+        return;
+      }
+      case "Button": case "SmallButton": {
+        const b = el("button", "bui-ih-btn", String(p.label ?? ""));
+        b.addEventListener("click", (e) => { e.stopPropagation(); if (p.onClick) p.onClick(); draw(); });
+        mount.appendChild(b);
+        return;
+      }
+      case "Separator": mount.appendChild(el("hr")); return;
+      case "Checkbox": case "Selectable": {
+        const row = line(String(p.label ?? ""));
+        const box = el("input");
+        box.type = "checkbox";
+        box.checked = !!p.checked || !!p.selected;
+        box.addEventListener("change", () => changed(p.onChange)(box.checked));
+        row.prepend(box);
+        mount.appendChild(row);
+        return;
+      }
+      case "SliderFloat": case "SliderInt": case "DragFloat": case "DragInt":
+      case "InputInt": case "InputFloat": {
+        const row = line(String(p.label ?? ""));
+        const isSlider = /^Slider/.test(n.type);
+        const inp = el("input");
+        inp.type = isSlider ? "range" : "number";
+        if (p.min !== undefined) inp.min = p.min;
+        if (p.max !== undefined) inp.max = p.max;
+        inp.step = p.step !== undefined ? p.step : (/Int/.test(n.type) ? 1 : "any");
+        inp.value = p.value ?? 0;
+        // A change is applied on release / Enter, so the interface does not redraw under the pointer.
+        inp.addEventListener("change", () => changed(p.onChange)(Number(inp.value)));
+        row.appendChild(inp);
+        mount.appendChild(row);
+        return;
+      }
+      case "InputText": {
+        const row = line(String(p.label ?? ""));
+        const inp = el("input");
+        inp.type = "text";
+        inp.value = String(p.value ?? "");
+        if (p.hint) inp.placeholder = String(p.hint);
+        inp.addEventListener("change", () => changed(p.onChange)(inp.value));
+        row.appendChild(inp);
+        mount.appendChild(row);
+        return;
+      }
+      case "ColorEdit3": case "ColorEdit4": case "ColorPicker4": {
+        const v = Array.isArray(p.value) ? p.value : [0, 0, 0];
+        const row = line(String(p.label ?? ""));
+        const inp = el("input");
+        inp.type = "color";
+        inp.value = ihHex(v);
+        inp.addEventListener("change", () => {
+          const rgb = ihRgb(inp.value);
+          const next = v.length > 3 ? rgb.concat([v[3]]) : rgb;
+          changed(p.onChange)(next);
+        });
+        row.appendChild(inp);
+        mount.appendChild(row);
+        return;
+      }
+      default: {
+        // Layout and style nodes (Child, Group, StyleColor, Indent...) show their content; other nodes are named.
+        if (kids.length) { into(mount); return; }
+        mount.appendChild(el("div", "bui-ih-text", n.type));
+      }
+    }
+  }
+
   window.BUI_PREVIEW = {
     render,
+    renderImgui,
     rerender,
     getData: () => data,
-    reset: () => { data = {}; live = {}; closedWins = new Set(); },
+    reset: () => { data = {}; live = {}; imState = null; closedWins = new Set(); },
   };
 })();

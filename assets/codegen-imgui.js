@@ -449,8 +449,60 @@ ${emitMenuCode(pages, (pid, id) => `openMenu(${pid}, ${id})`)}
     return { script, warnings };
   }
 
+  // The setup({ gui, state, app }) of the generated script, run in the editor for the preview: the script is run
+  // with a stand-in for imguitree.js (h builds the same tree, setup keeps the options and returns a stand-in ui).
+  // Returns { options, warnings } or { error }.
+  function previewSetup(project) {
+    const { script, warnings } = build(project);
+    let options = null;
+    const flat = (list, out = []) => {
+      for (const c of list) {
+        if (Array.isArray(c)) flat(c, out);
+        else if (c !== null && c !== undefined && c !== false && c !== true) out.push(c);
+      }
+      return out;
+    };
+    const h = (type, props, ...children) => {
+      if (props == null || typeof props !== "object" || Array.isArray(props)) { children.unshift(props); props = {}; }
+      return { type, props, children: flat(children) };
+    };
+    let ui = null;
+    const stub = {
+      h,
+      render() {},
+      setup(opts) {
+        options = opts;
+        ui = {
+          state: (playerId) => (options.__data || (options.__data = options.state(playerId))),
+          isOpen: () => false,
+          open() {},
+          close() { if (options.__onClose) options.__onClose(); },
+        };
+        return ui;
+      },
+    };
+    const env = {};
+    const scope = new Proxy(env, {
+      has: () => true,
+      get: (t, k) => (k in env ? env[k] : globalThis[k]),
+      set: (t, k, v) => { env[k] = v; return true; },
+    });
+    env.require = (name) => {
+      if (name === "./imguitree.js") return stub;
+      throw new Error("Aperçu : module non disponible : " + name);
+    };
+    try {
+      new Function("__scope", "with (__scope) {\n" + script + "\n}")(scope);
+    } catch (e) {
+      return { error: String(e && e.message || e) };
+    }
+    if (!options) return { error: "setup() not called" };
+    return { options, warnings };
+  }
+
   window.BUI_CODEGEN_IMGUI = {
     generate: (project) => build(project).script,
     warnings: (project) => build(project).warnings,
+    previewSetup,
   };
 })();

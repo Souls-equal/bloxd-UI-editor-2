@@ -334,6 +334,21 @@
     if (!page) { screen.innerHTML = ""; screen.appendChild(sceneFrameEl); updateSceneHelpers(); return; }
     // The runtime page is chosen from data.page; keep the preview in sync.
     PV.getData().page = pageId;
+    // ImGui project, preview mode: the preview reads the same setup({ gui, state, app }) as the generated script.
+    const imSpec = mode === "preview" && CG.engineOf(project) === "imgui" && window.BUI_CODEGEN_IMGUI.previewSetup(project);
+    if (imSpec && !imSpec.error) {
+      PV.renderImgui(screen, imSpec.options, {
+        pageId,
+        onAction: (data) => onAction(data),
+        onAllClosed: () => setMode("edit"),
+      });
+      screen.appendChild(sceneFrameEl);
+      updateSceneHelpers();
+      renderInspector();
+      renderGizmo();
+      return;
+    }
+    if (imSpec && imSpec.error) console.warn("Aperçu ImGui :", imSpec.error);
     PV.render(screen, { type: "Root", children: page.children }, false, {
       unit: unitPx(),
       selectedId: mode === "edit" ? selectedId : null,
