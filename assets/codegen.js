@@ -100,10 +100,20 @@ ${init}
 
 ${laid.pages.map(emitPage).join("\n\n")}
 
+// Windows closed with their cross come back when the ui opens again.
+const WINDOW_KEYS = ${JSON.stringify(laid.windowKeys)};
+function resetWindows(playerId) {
+  const data = dataOf(playerId);
+  for (const k of WINDOW_KEYS) data[k] = false;
+}
+
 playerCommand = (playerId, command) => {
   if (command.trim() !== "ui") return;
   if (uiLib.isOpen(playerId)) uiLib.close(playerId);
-  else uiLib.open(playerId, ${JSON.stringify(first)});
+  else {
+    resetWindows(playerId);
+    uiLib.open(playerId, ${JSON.stringify(first)});
+  }
   return true;
 };
 

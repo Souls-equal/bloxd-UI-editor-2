@@ -148,3 +148,21 @@ test("Draggable, resizable, disabled and hint are gone (no effect in the game)",
   assert.ok(W.WIDGETS.Window.props.some((p) => p.key === "show"));
   assert.ok(W.WIDGETS.Window.props.some((p) => p.key === "options.collapsible"));
 });
+
+// Closing one window of a menu hides only that window; the ui closes with the last open one.
+test("closing a window hides it, and only the last open window closes the ui", () => {
+  const mk = (id, extra = {}) => ({ id, type: "Window", props: { title: id, options: { pos: [0, 0], size: [3, 2] }, ...extra }, children: [] });
+  const menu = { id: "m1", type: "Menu", props: { title: "M" }, children: [mk("a"), mk("b")] };
+  const script = C.generate(P.normalize({ name: "Deux", root: { type: "Root", children: [menu] } }));
+  // Each cross hides its window, and closes the ui only when every shown window is closed.
+  assert.ok(script.includes("data._xa = true; if (data._xa && data._xb) uiLib.close(playerId);"), "cross of a");
+  assert.ok(script.includes("data._xb = true; if (data._xa && data._xb) uiLib.close(playerId);"), "cross of b");
+  assert.ok(script.includes('const WINDOW_KEYS = ["_xa","_xb"];'), "reopening resets the windows");
+});
+
+test("a window that cannot be closed keeps the ui open", () => {
+  const mk = (id, extra = {}) => ({ id, type: "Window", props: { title: id, options: { pos: [0, 0], size: [3, 2] }, ...extra }, children: [] });
+  const menu = { id: "m1", type: "Menu", props: { title: "M" }, children: [mk("a"), mk("c", { closable: false })] };
+  const script = C.generate(P.normalize({ name: "Fixe", root: { type: "Root", children: [menu] } }));
+  assert.ok(!script.includes("data._xa = true; if"), "no ui close while a fixed window is shown");
+});
