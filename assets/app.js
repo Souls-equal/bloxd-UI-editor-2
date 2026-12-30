@@ -1786,8 +1786,28 @@
   function syncGridButtons() {
     document.querySelectorAll("#gridSeg [data-grid]").forEach((b) => b.classList.toggle("on", +b.dataset.grid === viewOpts.grid));
   }
-  function openSettings() { syncLangButtons(); buildThemeList(); buildPalettes(); showSettingsTab("general"); $("settingsDlg").classList.remove("hidden"); }
+  function openSettings() { syncLangButtons(); syncEngineButtons(); buildThemeList(); buildPalettes(); showSettingsTab("general"); $("settingsDlg").classList.remove("hidden"); }
   function closeSettings() { releaseFocus($("settingsDlg")); $("settingsDlg").classList.add("hidden"); }
+  // The interface engine of the project (uiLib by default). Changing it starts a new project after a reload.
+  const KEY_ENGINE_BACKUP = "bui_project_before_engine";
+  function syncEngineButtons() {
+    const cur = project.gui.engine === "imgui" ? "imgui" : "uilib";
+    document.querySelectorAll("#engineSeg [data-engine]").forEach((b) => b.classList.toggle("on", b.dataset.engine === cur));
+  }
+  function setEngine(next) {
+    const cur = project.gui.engine === "imgui" ? "imgui" : "uilib";
+    if (next === cur) return;
+    if (!window.confirm(T("Changer de moteur recharge l'éditeur et commence un nouveau projet. Votre projet actuel est gardé en sauvegarde. Continuer ?"))) { syncEngineButtons(); return; }
+    try {
+      localStorage.setItem(KEY_ENGINE_BACKUP, JSON.stringify(project));
+      const fresh = newProject();
+      fresh.gui.engine = next;
+      const str = JSON.stringify(fresh);
+      localStorage.setItem(KEY, str);
+      localStorage.setItem(KEY_BACKUP, str);
+    } catch (e) { toast(T("Sauvegarde automatique impossible (stockage plein)"), true); return; }
+    window.location.reload();
+  }
   function syncLangButtons() {
     const cur = window.BUI_I18N.getLanguage();
     document.querySelectorAll("#langSeg [data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === cur));
@@ -1809,6 +1829,10 @@
       b.onclick = () => { viewOpts.grid = +b.dataset.grid; saveViewOpts(); syncGridButtons(); updateSceneHelpers(); };
     });
     $("settingsDlg").addEventListener("mousedown", (e) => { if (e.target.id === "settingsDlg") closeSettings(); });
+    document.querySelectorAll("#engineSeg [data-engine]").forEach((b) => {
+      b.onclick = () => setEngine(b.dataset.engine);
+    });
+    syncEngineButtons();
     document.querySelectorAll("#langSeg [data-lang]").forEach((b) => {
       b.onclick = () => { window.BUI_I18N.setLanguage(b.dataset.lang); syncLangButtons(); };
     });

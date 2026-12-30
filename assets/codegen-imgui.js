@@ -346,7 +346,7 @@ const ImGui = require("./imgui.js");
 const ImGuiTree = require("./imguitree.js");
 const { h, render } = ImGuiTree;
 
-// ${tr("Réglages de l'interface (couleurs du thème incluses).")}
+// Interface settings (theme colours included).
 const GUI_OPTIONS = ${JSON.stringify(opts, null, 2)};
 
 // ${tr("Valeurs affichées et modifiées par l'interface, un jeu par joueur.")}
@@ -362,7 +362,7 @@ ${dataInit}
 
 ${LIVE_HELPERS}
 
-// ${tr("Les fenêtres fermées avec la croix reviennent quand l'interface s'ouvre à nouveau.")}
+// Windows closed with their cross come back when the interface opens again.
 const WINDOW_KEYS = ${lit(closable)};
 function resetWindows(playerId) {
   const data = dataOf(playerId);
@@ -371,7 +371,7 @@ function resetWindows(playerId) {
   for (const id in data.__w) for (const p in data.__w[id]) delete data.__w[id][p];
 }
 
-// ${tr("Un menu = une page : ses fenêtres et ses éléments.")}
+// A menu = one page: its windows and its elements.
 ${menuFns}
 
 const MENUS = {
