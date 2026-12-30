@@ -95,7 +95,16 @@
               </div>
             </div>
             <div class="set-sec"><span class="set-label">Affichage</span></div>
-            <label class="set-row"><span class="set-label">Quadrillage du fond</span><input type="checkbox" id="optGrid"></label>
+            <div class="set-row">
+              <span class="set-label">Quadrillage du fond</span>
+              <div class="seg" id="gridSeg">
+                <button data-grid="0">Aucun</button>
+                <button data-grid="10">10 %</button>
+                <button data-grid="20">20 %</button>
+                <button data-grid="30">30 %</button>
+                <button data-grid="50">50 %</button>
+              </div>
+            </div>
             <label class="set-row"><span class="set-label">Bordures de la scène (au dézoom et au déplacement)</span><input type="checkbox" id="optBorders"></label>
           </section>
           <section class="set-pane hidden" data-set-pane="colours">
