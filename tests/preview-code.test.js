@@ -109,8 +109,11 @@ test("the properties panel body can shrink and scroll (Advanced stays reachable)
   const fs = require("fs");
   const path = require("path");
   const css = fs.readFileSync(path.join(__dirname, "..", "assets", "styles.css"), "utf8");
-  const rule = css.match(/#inspBody \{[^}]*\}/);
+  const rule = css.match(/#inspBody \{ flex[^}]*\}/);
   assert.ok(rule, "rule for #inspBody");
   assert.match(rule[0], /min-height:\s*0/);
   assert.match(rule[0], /overflow:\s*auto/);
+  // The body must catch the pointer (wheel scroll) and the section titles must be clickable.
+  assert.match(css, /#inspBody \{ pointer-events: auto; \}/);
+  assert.match(css, /#inspector :is\([^)]*summary[^)]*\)[^{]*\{ pointer-events: auto; \}/);
 });
