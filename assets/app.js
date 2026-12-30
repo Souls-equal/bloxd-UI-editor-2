@@ -157,8 +157,12 @@
   const SCENE_UNITS = [8, 5];   // the game screen (uiLib canvas 1600 x 1000 px) in editor units
   // Kept as a reference: rendering empties #screen, which detaches the frame from the document.
   const sceneFrameEl = $("sceneFrame");
-  let viewOpts = { grid: false, borders: false };
+  // grid: spacing in percent of the screen height (0 = no grid). Older saves stored a boolean.
+  const GRID_CHOICES = [0, 10, 20, 30, 50];
+  let viewOpts = { grid: 0, borders: false };
   try { viewOpts = Object.assign(viewOpts, JSON.parse(localStorage.getItem(VIEW_OPTS_KEY) || "{}")); } catch (e) { /* default */ }
+  if (viewOpts.grid === true) viewOpts.grid = 10;
+  if (!GRID_CHOICES.includes(viewOpts.grid)) viewOpts.grid = 0;
   function saveViewOpts() {
     try { localStorage.setItem(VIEW_OPTS_KEY, JSON.stringify(viewOpts)); } catch (e) { /* storage unavailable */ }
   }
@@ -166,7 +170,8 @@
   // The frame shows only when the view is not the default one (zoomed or panned).
   function updateSceneHelpers() {
     const unit = unitPx();
-    const cell = unit * view.z;
+    const screenH = $("screen").offsetHeight || window.innerHeight;
+    const cell = (screenH * viewOpts.grid / 100) * view.z;
     const g = $("bgGrid");
     g.classList.toggle("hidden", !viewOpts.grid);
     g.style.backgroundSize = cell + "px " + cell + "px";
@@ -1705,6 +1710,9 @@
     document.querySelectorAll("[data-set-tab]").forEach((t) => t.classList.toggle("on", t.dataset.setTab === name));
     document.querySelectorAll("[data-set-pane]").forEach((p) => p.classList.toggle("hidden", p.dataset.setPane !== name));
   }
+  function syncGridButtons() {
+    document.querySelectorAll("#gridSeg [data-grid]").forEach((b) => b.classList.toggle("on", +b.dataset.grid === viewOpts.grid));
+  }
   function openSettings() { syncLangButtons(); buildThemeList(); showSettingsTab("general"); $("settingsDlg").classList.remove("hidden"); }
   function closeSettings() { releaseFocus($("settingsDlg")); $("settingsDlg").classList.add("hidden"); }
   function syncLangButtons() {
@@ -1719,11 +1727,13 @@
     document.querySelectorAll("[data-set-tab]").forEach((t) => {
       t.onclick = () => showSettingsTab(t.dataset.setTab);
     });
-    for (const [id, key] of [["optGrid", "grid"], ["optBorders", "borders"]]) {
-      const box = $(id);
-      box.checked = !!viewOpts[key];
-      box.onchange = () => { viewOpts[key] = box.checked; saveViewOpts(); updateSceneHelpers(); };
-    }
+    const box = $("optBorders");
+    box.checked = !!viewOpts.borders;
+    box.onchange = () => { viewOpts.borders = box.checked; saveViewOpts(); updateSceneHelpers(); };
+    syncGridButtons();
+    document.querySelectorAll("#gridSeg [data-grid]").forEach((b) => {
+      b.onclick = () => { viewOpts.grid = +b.dataset.grid; saveViewOpts(); syncGridButtons(); updateSceneHelpers(); };
+    });
     $("settingsDlg").addEventListener("mousedown", (e) => { if (e.target.id === "settingsDlg") closeSettings(); });
     document.querySelectorAll("#langSeg [data-lang]").forEach((b) => {
       b.onclick = () => { window.BUI_I18N.setLanguage(b.dataset.lang); syncLangButtons(); };
