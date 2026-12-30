@@ -141,8 +141,10 @@ test("Collapsible: a click on the title bar folds the window (state key _c<id>)"
   assert.ok(script.includes("!data._cw1"), "body hidden when folded");
 });
 
-test("Draggable, resizable, disabled and hint are gone (no effect in the game)", () => {
-  assert.ok(!W.WIDGETS.Window.props.some((p) => p.key === "options.draggable" || p.key === "options.resizable"));
+test("Disabled and hint are gone (no effect in the game); Window can be movable and resizable with ImGui", () => {
+  const dr = W.WIDGETS.Window.props.find((p) => p.key === "options.draggable");
+  const rs = W.WIDGETS.Window.props.find((p) => p.key === "options.resizable");
+  assert.ok(dr && dr.imguiOnly && rs && rs.imguiOnly);
   assert.ok(!W.WIDGETS.Disabled.props.some((p) => p.key === "disabled"));
   assert.ok(!W.WIDGETS.InputText.props.some((p) => p.key === "hint"));
   assert.ok(W.WIDGETS.Window.props.some((p) => p.key === "show"));
