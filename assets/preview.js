@@ -764,6 +764,14 @@
     options.__data = imState.data;
     options.__onClose = () => { if (imState.opts.onAllClosed) imState.opts.onAllClosed(); };
     const draw = () => {
+      // The centre of the scene frame, measured before the mount is emptied (emptying detaches the frame).
+      const frame = document.getElementById("sceneFrame");
+      if (frame && frame.parentNode === mount) {
+        const f = frame.getBoundingClientRect();
+        const m = mount.getBoundingClientRect();
+        mount.style.setProperty("--ih-cx", (f.left - m.left + f.width / 2) + "px");
+        mount.style.setProperty("--ih-cy", (f.top - m.top + f.height / 2) + "px");
+      }
       mount.innerHTML = "";
       mount.classList.add("bui-im");
       const tree = options.app(imState.data, "preview");
@@ -780,8 +788,9 @@
     e.style.position = "absolute";
     e.style.width = px(size[0] * L.U);
     e.style.transform = "translate(-50%, -50%)";
-    e.style.left = "calc(50% + " + px(pos[0] * L.U) + ")";
-    e.style.top = "calc(50% - " + px(pos[1] * L.U) + ")";
+    // Positions are relative to the centre of the scene frame (the dashed area), as in the editor's view.
+    e.style.left = "calc(var(--ih-cx, 50%) + " + px(pos[0] * L.U) + ")";
+    e.style.top = "calc(var(--ih-cy, 50%) - " + px(pos[1] * L.U) + ")";
     e.style.background = imStyle.windowBg || "#0f1731";
     e.style.border = "1px solid #3a5f80";
     e.style.borderRadius = "4px";
