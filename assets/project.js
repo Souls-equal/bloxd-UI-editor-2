@@ -34,6 +34,7 @@
 
   function defaultGui() {
     return {
+      engine: "uilib",
       style: { fontMode: "sans", textScale: 1.2, borderSize: 1 },
       showCursor: true, canvasDist: 3.4, fov: 80, hideHud: true,
       maxBoxes: 160, cursorOriginMode: "camera",
