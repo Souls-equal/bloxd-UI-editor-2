@@ -339,6 +339,9 @@
     if (imSpec && !imSpec.error) {
       PV.renderImgui(screen, imSpec.options, {
         pageId,
+        // The scene frame's size in pixels: the ImGui windows are placed on the same box.
+        unit: unitPx(),
+        sceneSize: [SCENE_UNITS[0] * unitPx(), SCENE_UNITS[1] * unitPx()],
         onAction: (data) => onAction(data),
         onAllClosed: () => setMode("edit"),
       });

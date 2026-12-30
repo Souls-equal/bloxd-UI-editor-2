@@ -721,6 +721,7 @@
   // opts: { selectedId, onSelect } — onSelect(nodeId) is called on click in Design mode.
   function render(mount, root, doReset, opts) {
     if (!mount) return;
+    document.querySelectorAll(".bui-im-layer").forEach((l) => l.remove());
     opts = opts || {};
     current = { mount, root, opts };
     currentOpts = opts;
@@ -761,23 +762,38 @@
     imState.opts = opts;
     currentOpts = opts;
     imStyle = (options.gui ? options.gui("preview") : {}).style || {};
+    // The edit view (uiLib nodes) is removed; the scene frame and the ImGui layer stay.
+    Array.from(mount.children).forEach((c) => {
+      if (c.id !== "sceneFrame" && !c.classList.contains("bui-im-layer")) c.remove();
+    });
     options.__data = imState.data;
     options.__onClose = () => { if (imState.opts.onAllClosed) imState.opts.onAllClosed(); };
     const draw = () => {
-      // The centre of the scene frame, measured before the mount is emptied (emptying detaches the frame).
-      const frame = document.getElementById("sceneFrame");
-      if (frame && frame.parentNode === mount) {
-        const f = frame.getBoundingClientRect();
-        const m = mount.getBoundingClientRect();
-        mount.style.setProperty("--ih-cx", (f.left - m.left + f.width / 2) + "px");
-        mount.style.setProperty("--ih-cy", (f.top - m.top + f.height / 2) + "px");
-      }
-      mount.innerHTML = "";
-      mount.classList.add("bui-im");
+      // The windows go in a layer inside the scene frame, so their centre is the frame's centre.
+      const layer = imLayer(mount, opts.sceneSize);
+      layer.innerHTML = "";
+      layer.classList.add("bui-im");
       const tree = options.app(imState.data, "preview");
-      (Array.isArray(tree) ? tree : [tree]).forEach((n) => ihNode(n, mount, draw));
+      (Array.isArray(tree) ? tree : [tree]).forEach((n) => ihNode(n, layer, draw));
     };
     draw();
+  }
+
+  // The layer of the ImGui windows: the box of the scene frame, placed the same way (centred on the screen),
+  // whether the frame itself is shown or not.
+  function imLayer(mount, sceneSize) {
+    let layer = mount.querySelector(":scope > .bui-im-layer");
+    if (!layer) {
+      layer = el("div", "bui-im-layer");
+      mount.appendChild(layer);
+    }
+    const [w, h] = sceneSize || [0, 0];
+    Object.assign(layer.style, {
+      position: "absolute", pointerEvents: "auto",
+      left: "calc(50% - " + w / 2 + "px)", top: "calc(50% - " + h / 2 + "px)",
+      width: w + "px", height: h + "px",
+    });
+    return layer;
   }
 
   // Size and place of a window, from its options (units as in the game).
@@ -787,10 +803,14 @@
     const pos = Array.isArray(o.pos) ? o.pos : [0, 0];
     e.style.position = "absolute";
     e.style.width = px(size[0] * L.U);
+    e.style.height = px(size[1] * L.U);
+    e.style.boxSizing = "border-box";
+    e.style.display = "flex";
+    e.style.flexDirection = "column";
     e.style.transform = "translate(-50%, -50%)";
     // Positions are relative to the centre of the scene frame (the dashed area), as in the editor's view.
-    e.style.left = "calc(var(--ih-cx, 50%) + " + px(pos[0] * L.U) + ")";
-    e.style.top = "calc(var(--ih-cy, 50%) - " + px(pos[1] * L.U) + ")";
+    e.style.left = "calc(50% + " + px(pos[0] * L.U) + ")";
+    e.style.top = "calc(50% - " + px(pos[1] * L.U) + ")";
     e.style.background = imStyle.windowBg || "#0f1731";
     e.style.border = "1px solid #3a5f80";
     e.style.borderRadius = "4px";
@@ -845,6 +865,8 @@
         }
         wrap.appendChild(head);
         const body = el("div", "bui-ih-body");
+        body.style.flex = "1 1 auto";
+        body.style.overflow = "auto";
         into(body);
         wrap.appendChild(body);
         mount.appendChild(wrap);
