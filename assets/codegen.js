@@ -9,6 +9,10 @@
   const LIB_FILE = "ui.js";
   const LIB_VERSION = "1.2.1";
   const IND = "  ";
+  // Colour names accepted in a Widget Id colour (the same table is written into the generated script and the preview).
+  const NAMED_COLORS = { red: "#ff0000", green: "#00ff00", blue: "#0000ff", white: "#ffffff", black: "#000000",
+    yellow: "#ffff00", orange: "#ff8800", purple: "#800080", pink: "#ff69b4", gray: "#808080", grey: "#808080",
+    cyan: "#00ffff", magenta: "#ff00ff", brown: "#8b4513" };
   // Texts of the generated script follow the interface language (see i18n.js).
   const tr = (s) => (window.BUI_I18N ? window.BUI_I18N.T(s) : s);
 
@@ -103,13 +107,11 @@ ${init}
 }
 
 // ${tr("Valeurs modifiables des widgets (ID widget) : une couleur peut être un nom (red, blue...) ou #rrggbb.")}
-const NAMED_COLORS = { red: "#ff0000", green: "#00ff00", blue: "#0000ff", white: "#ffffff", black: "#000000",
-  yellow: "#ffff00", orange: "#ff8800", purple: "#800080", pink: "#ff69b4", gray: "#808080", grey: "#808080",
-  cyan: "#00ffff", magenta: "#ff00ff", brown: "#8b4513" };
+const NAMED_COLORS = ${JSON.stringify(NAMED_COLORS)};
 function liveColor(value, fallback) {
   if (value === undefined || value === null) return fallback;
   const s = String(value).trim().toLowerCase();
-  if (NAMED_COLORS[s]) return NAMED_COLORS[s];
+  if (Object.prototype.hasOwnProperty.call(NAMED_COLORS, s)) return NAMED_COLORS[s];
   return /^#[0-9a-f]{6}$/.test(s) ? s : fallback;
 }
 function liveText(value, fallback) {
@@ -170,5 +172,5 @@ onPlayerChat = (playerId, message) => {
     return new Map(Object.entries(laid.state));
   }
 
-  window.BUI_CODEGEN = { generate, collectState, sanitizeName, warnings: warningsOf, LIB_FILE, SCREEN };
+  window.BUI_CODEGEN = { generate, collectState, sanitizeName, warnings: warningsOf, LIB_FILE, SCREEN, NAMED_COLORS };
 })();

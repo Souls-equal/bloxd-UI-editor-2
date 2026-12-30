@@ -6,18 +6,43 @@
 (function () {
   const { WIDGETS, getProp } = window.BUI_WIDGETS;
   const T = (s) => (window.BUI_I18N ? window.BUI_I18N.T(s) : s);
-  const { sanitizeName } = window.BUI_CODEGEN;
+  const { sanitizeName, NAMED_COLORS } = window.BUI_CODEGEN;
 
   let data = {};
   let live = {}; // per-node id live values for non-state widgets
   let closedWins = new Set(); // windows closed with their cross in the preview (cleared by reset)
   let current = null; // { mount, root, opts } of the last render, used by rerender()
+  let liveIdList = []; // Widget Ids of the project: data.__w.<id> holds the values changed by the widgets' code
 
   function reset(root) {
     data = {};
     live = {};
     closedWins = new Set();
     seedMissing(root);
+    seedWidgets(liveIdList);
+  }
+
+  // Empty value objects for the Widget Ids, as in the generated script (dataOf().__w).
+  function seedWidgets(ids) {
+    if (!data.__w) data.__w = {};
+    (ids || []).forEach((id) => { if (!(id in data.__w)) data.__w[id] = {}; });
+  }
+  // The values changed by the code of the widget with this Widget Id, or null.
+  function liveOf(node) {
+    const id = node && node.props && node.props.widgetId;
+    return id && data.__w && id in data.__w ? data.__w[id] : null;
+  }
+  // A colour from the code of a widget: a name (red, blue...) or #rrggbb; anything else is null (design colour).
+  function liveColour(v) {
+    if (v === undefined || v === null) return null;
+    const s = String(v).trim().toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(NAMED_COLORS, s)) return NAMED_COLORS[s];
+    return /^#[0-9a-f]{6}$/.test(s) ? s : null;
+  }
+  // The text shown: the text set by the code of the widget, else the design text.
+  function shownText(node, fallback) {
+    const ov = liveOf(node);
+    return ov && ov.text !== undefined && ov.text !== null ? String(ov.text) : fallback;
   }
 
   function seedMissing(root) {
@@ -67,8 +92,10 @@
 
   function runCode(code) {
     if (!code) return;
+    // Same names as the generated script: each Widget Id is a constant bound to its values.
+    const decl = liveIdList.map((id) => "const " + id + " = data.__w." + id + ";").join("\n");
     try {
-      new Function("data", code)(data);
+      new Function("data", decl + "\n" + code)(data);
     } catch (e) {
       console.warn(window.BUI_I18N ? window.BUI_I18N.T("Aperçu — action ignorée :") : "Aperçu — action ignorée :", e);
     }
@@ -78,6 +105,9 @@
   function renderNode(node, mount, parentId) {
     const meta = WIDGETS[node.type];
     if (!meta || node.hidden) return;
+    // A widget hidden by the code of the widgets (visible = false) is not drawn, with its children.
+    const ov = liveOf(node);
+    if (ov && ov.visible === false) return;
     const before = mount.childElementCount;
     renderNodeInner(node, mount, parentId);
     // Every element this node produced at this level (a label and its control, a wrapper...)
@@ -114,7 +144,9 @@
   function applyOwnStyle(node, c) {
     if (!c || !c.style || !c.setAttribute) return;
     const props = node.props || {};
-    const own = (k) => (typeof props[k] === "string" && HEX.test(props[k]) ? props[k] : "");
+    const ov = liveOf(node) || {};
+    // The colour set by the widget's code wins over the design colour (invalid values keep the design colour).
+    const own = (k) => liveColour(ov[k]) || (typeof props[k] === "string" && HEX.test(props[k]) ? props[k] : "");
     const text = own("textColor");
     const bg = own("bgColor");
     const mainVar = BG_VAR_OF[node.type];
@@ -152,17 +184,18 @@
       case "Tab": return renderPassthrough(node, mount);
       case "MenuBar": return renderMenuBar(node, mount);
 
-      case "Text": return void mount.appendChild(el("div", "bui-txt", String(getProp(node.props, "text") ?? "")));
+      case "Text": return void mount.appendChild(el("div", "bui-txt", shownText(node, String(getProp(node.props, "text") ?? ""))));
       case "TextColored": {
-        const d = el("div", "bui-txt", String(getProp(node.props, "text") ?? ""));
-        d.style.color = rgb(getProp(node.props, "color") || [255, 200, 80]);
+        const d = el("div", "bui-txt", shownText(node, String(getProp(node.props, "text") ?? "")));
+        const ovColour = liveColour((liveOf(node) || {}).textColor);
+        d.style.color = ovColour || rgb(getProp(node.props, "color") || [255, 200, 80]);
         mount.appendChild(d);
         break;
       }
-      case "TextDisabled": mount.appendChild(el("div", "bui-txt bui-dim", String(getProp(node.props, "text") ?? ""))); break;
-      case "TextWrapped": mount.appendChild(el("div", "bui-txt bui-wrap", String(getProp(node.props, "text") ?? ""))); break;
+      case "TextDisabled": mount.appendChild(el("div", "bui-txt bui-dim", shownText(node, String(getProp(node.props, "text") ?? "")))); break;
+      case "TextWrapped": mount.appendChild(el("div", "bui-txt bui-wrap", shownText(node, String(getProp(node.props, "text") ?? "")))); break;
       case "BulletText": {
-        const d = el("div", "bui-txt", "• " + String(getProp(node.props, "text") ?? ""));
+        const d = el("div", "bui-txt", "• " + shownText(node, String(getProp(node.props, "text") ?? "")));
         mount.appendChild(d);
         break;
       }
@@ -216,7 +249,7 @@
     }
   }
 
-  function labelOf(node) { return T(String(getProp(node.props, "label") ?? "")); }
+  function labelOf(node) { return T(shownText(node, String(getProp(node.props, "label") ?? ""))); }
 
   // A control and its label written to its right, as in the game (see sideLabel in uilib-layout.js).
   function frame(node, mount, control) {
@@ -246,7 +279,7 @@
       w.style.transform = "translate(-50%, -50%)";
       w.style.minHeight = size[1] * u + "px";
     }
-    const titleBar = el("div", "bui-win-title", String(getProp(node.props, "title") ?? labelOf(node) ?? T("Fenêtre")));
+    const titleBar = el("div", "bui-win-title", shownText(node, String(getProp(node.props, "title") ?? labelOf(node) ?? T("Fenêtre"))));
     // The title bar has its own colour (titleBgColor); empty = the theme title colour.
     const tb = getProp(node.props, "titleBgColor");
     if (typeof tb === "string" && HEX.test(tb)) titleBar.style.background = tb;
@@ -678,7 +711,9 @@
     currentOpts = opts;
     mount.style.setProperty("--k", String(K()));
     if (doReset) { data = {}; live = {}; }
+    liveIdList = opts.widgetIds || window.BUI_UILIB_LAYOUT.collectLiveIds(root, []);
     seedMissing(root);
+    seedWidgets(liveIdList);
     mount.innerHTML = "";
     const kids = (root.children || []).filter((c) => !c.hidden);
     kids.forEach((c) => renderNode(c, mount, null));

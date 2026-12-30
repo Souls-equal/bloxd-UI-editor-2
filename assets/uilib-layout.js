@@ -613,5 +613,5 @@
     return { pages, state: Object.fromEntries(state), warnings, windowKeys, widgetIds };
   }
 
-  window.BUI_UILIB_LAYOUT = { layoutProject, sanitizeName, SCREEN, U, DEFAULT_C };
+  window.BUI_UILIB_LAYOUT = { layoutProject, sanitizeName, SCREEN, U, DEFAULT_C, liveId, collectLiveIds };
 })();
