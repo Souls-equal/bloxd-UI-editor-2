@@ -69,3 +69,21 @@ test("the preview's window cross receives clicks (pointer-events not none)", () 
   assert.ok(rule, "rule for .bui-win-close");
   assert.doesNotMatch(rule[0], /pointer-events:\s*none/);
 });
+
+test("a ProgressBar's own background colours the track, not the fill", () => {
+  const { C } = require("./helpers");
+  const project = P.normalize({ name: "bar", root: { type: "Root", children: [] } });
+  const win = W.createNode("Window");
+  const bar = W.createNode("ProgressBar");
+  bar.props.bgColor = "#ffffff";
+  win.children.push(bar);
+  project.root.children.push(win);
+  const out = C.generate(project);
+  const boxes = out.split("ui.box({").slice(1).map((b) => b.split("});")[0]);
+  const fill = boxes.find((b) => /Math\.round\(/.test(b));
+  assert.ok(fill, "fill box");
+  assert.match(fill, /color: "#[0-9a-f]{6}"/);
+  assert.doesNotMatch(fill, /#ffffff/);
+  const track = boxes.find((b) => /width: 220,/.test(b) && /#ffffff/.test(b));
+  assert.ok(track, "track is white");
+});
