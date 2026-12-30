@@ -166,7 +166,7 @@ test("a menu's onPlayerJoin is merged with the generated one (not replacing it)"
   const b = menuNode("Options", { command: "", openCode: 'onPlayerJoin = (id) => { api.setClientOption(id, "customButtons", []); };' });
   const out = menuScript([b]);
   assert.match(out, /let onPlayerJoin;/);
-  assert.match(out, /return \{ onPlayerJoin \};/);
+  assert.match(out, /return \{ onPlayerJoin, __setPlayer: \(p\) => \{ playerId = p; \} \};/);
   assert.match(out, /const __prev_onPlayerJoin = typeof onPlayerJoin === "function" \? onPlayerJoin : undefined;/);
   assert.match(out, /onPlayerJoin = \(\.\.\.args\) => \{/);
   assert.match(out, /uiLib\.onPlayerJoin\(playerId\)/);
@@ -180,4 +180,48 @@ test("a command used by two menus is kept for the first one only, with a warning
   assert.equal(out.split('command.trim() === "ui"').length - 1, 1);
   assert.match(out, /déjà utilisée/);
   void C;
+});
+
+// Runs the generated script (import line replaced by a fake uiLib) and checks the menu's buttons.
+test("runtime: a menu's onPlayerPressedButton(player, id) opens the menu with playerId = player; onPlayerJoin keeps the generated behaviour", () => {
+  const vm = require("node:vm");
+  const { C } = require("./helpers");
+  const menu = menuNode("Options", {
+    command: "",
+    openCode: [
+      'onPlayerPressedButton = (player, id) => {',
+      '  if (id === "ui") openMenu(playerId);',
+      '};',
+      'onPlayerJoin = (id) => {',
+      '  api.setClientOption(id, "customButtons", [{ id: "ui", icon: "Book", keycode: "KeyE", description: "Open UI test" }]);',
+      '};',
+    ].join("\n"),
+  });
+  const src = C.generate(P.normalize({ name: "run", root: { type: "Root", children: [menu] } }))
+    .replace(/^import \{ uiLib \} from .*$/m, "")
+    .replace(/^uiLib\.setup\(.*$/m, "");
+  const calls = { open: [], close: 0, joined: [], options: [] };
+  const uiLib = {
+    open: (p, page) => calls.open.push([p, page]),
+    close: () => { calls.close++; },
+    isOpen: () => false,
+    page: () => {},
+    onPlayerJoin: (p) => calls.joined.push(p),
+    onPlayerLeave() {}, onPlayerClick() {}, onPlayerClickUp() {}, onPlayerChat() { return false; }, tick() {},
+  };
+  const api = { setClientOption: (id, key, value) => calls.options.push([id, key, value]) };
+  const ctx = vm.createContext({ uiLib, api, console });
+  vm.runInContext(src, ctx);
+  // A press of the custom button (id "ui") by player "P1".
+  ctx.onPlayerPressedButton("P1", "ui");
+  assert.deepEqual(calls.open.map((c) => c[0]), ["P1"], "menu opened for the player");
+  assert.ok(calls.open[0][1].startsWith("menu_"));
+  // Another button does nothing.
+  ctx.onPlayerPressedButton("P1", "other");
+  assert.equal(calls.open.length, 1);
+  // Joining: the custom button is set, and uiLib still gets the join (generated behaviour kept).
+  ctx.onPlayerJoin("P2");
+  assert.equal(calls.options.length, 1);
+  assert.equal(calls.options[0][0], "P2");
+  assert.deepEqual(calls.joined, ["P2"]);
 });

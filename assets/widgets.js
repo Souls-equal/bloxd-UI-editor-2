@@ -49,7 +49,7 @@ const WIDGETS = {
     props: [
       { key: "title", label: "Nom", kind: "str" },
       { key: "command", label: "Commande d'ouverture", kind: "str", default: "ui", hint: "Tapée dans le chat, sans /. Vide = pas de commande. Par défaut le premier menu s'ouvre avec /ui." },
-      { key: "openCode", label: "Code d'ouverture", kind: "code", hint: "Callbacks du menu (ex. onPlayerJoin, onPlayerPressedButton), fusionnés avec ceux du script. Ils s'exécutent avant les génériques. openMenu(playerId) ouvre ce menu. Dans playerCommand, return true = la commande générée n'est pas appelée." },
+      { key: "openCode", label: "Code d'ouverture", kind: "code", hint: "Callbacks du menu (ex. onPlayerJoin, onPlayerPressedButton), fusionnés avec ceux du script. Ils s'exécutent avant les génériques. playerId = premier argument du callback (le joueur). openMenu(playerId) ouvre ce menu. Dans playerCommand, return true = la commande générée n'est pas appelée." },
     ],
   },
 
