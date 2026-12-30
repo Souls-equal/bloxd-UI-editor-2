@@ -34,11 +34,23 @@ test("the ImGui files export with module.exports and the generated script requir
   assert.match(tree, /^module\.exports = ImGuiTree;\s*$/m);
   const project = P.normalize({ root: { children: [] }, gui: { engine: "imgui" } });
   const script = C.generate(project);
-  assert.ok(script.includes('require("./imgui.js")'));
   assert.ok(script.includes('require("./imguitree.js")'));
+  assert.ok(script.includes("setup({"));
+  assert.ok(script.includes("gui: () => GUI_OPTIONS"));
 });
 
 test("the first menu of a new project opens with /ui", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "assets", "app.js"), "utf8");
   assert.ok(src.includes('first.props.command = "ui"'));
+});
+
+test("ImGui windows without an explicit position are laid out side by side, not on top of each other", () => {
+  const win = (id) => ({ id, type: "Window", props: { title: id }, children: [{ id: "t" + id, type: "Text", props: { text: id } }] });
+  const project = P.normalize({ root: { children: [{ id: "m1", type: "Menu", props: { title: "Main", command: "ui" },
+    children: [win("a"), win("b"), win("c")] }] }, gui: { engine: "imgui" } });
+  const script = C.generate(project);
+  const xs = [...script.matchAll(/options: \{ pos: \[(-?[\d.]+),/g)].map((m) => Number(m[1]));
+  assert.equal(xs.length, 3);
+  assert.equal(new Set(xs).size, 3);
+  assert.ok(xs[0] < xs[1] && xs[1] < xs[2]);
 });
