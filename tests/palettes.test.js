@@ -1,4 +1,4 @@
-// Colour palettes: 14 presets; every role takes its palette colour unchanged; the text is light,
+// Colour palettes: 9 presets; every role takes its palette colour unchanged; the text is light,
 // or white when the light text is too dark for a text role.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -11,8 +11,8 @@ const lum = (hex) => {
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 };
 
-test("there are 14 presets of 5 colours", () => {
-  assert.equal(PAL.PRESETS.length, 14);
+test("there are 9 presets of 5 colours", () => {
+  assert.equal(PAL.PRESETS.length, 9);
   PAL.PRESETS.forEach((p) => assert.equal(p.length, 5));
 });
 
