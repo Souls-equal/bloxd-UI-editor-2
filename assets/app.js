@@ -1763,6 +1763,11 @@
   function showSettingsTab(name) {
     document.querySelectorAll("[data-set-tab]").forEach((t) => t.classList.toggle("on", t.dataset.setTab === name));
     document.querySelectorAll("[data-set-pane]").forEach((p) => p.classList.toggle("hidden", p.dataset.setPane !== name));
+    if (name === "docs") renderDocs();
+  }
+  // The element reference is written from the widget registry, so it is built again when the language changes.
+  function renderDocs() {
+    if (window.BUI_DOCS) window.BUI_DOCS.render($("docsElements"));
   }
   function syncGridButtons() {
     document.querySelectorAll("#gridSeg [data-grid]").forEach((b) => b.classList.toggle("on", +b.dataset.grid === viewOpts.grid));
@@ -1798,6 +1803,7 @@
   // Static text is translated by BUI_I18N.apply; the dynamic parts are rebuilt here.
   function refreshLanguage() {
     closeMenu();
+    if (!document.querySelector('[data-set-pane="docs"]').classList.contains("hidden")) renderDocs();
     inspShownId = null;
     render();
     if (!$("addDlg").classList.contains("hidden")) renderAddList($("addSearch").value);
