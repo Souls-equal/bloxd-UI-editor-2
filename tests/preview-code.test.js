@@ -152,14 +152,24 @@ test("the first menu opens with /ui by default; a menu can get its own command",
   assert.match(out, /command\.trim\(\) === "options"/);
 });
 
-test("opening code runs before the generated command and can stop it with return true", () => {
+test("opening code defines callbacks that run before the generated ones (playerCommand can stop them)", () => {
   const a = menuNode("Accueil", { command: "ui" });
   const b = menuNode("Options", { command: "", openCode: 'if (command === "shop") { openMenu(playerId); return true; }' });
   const out = menuScript([a, b]);
-  const codeAt = out.indexOf('command === "shop"');
-  const cmdAt = out.indexOf('command.trim() === "ui"');
-  assert.ok(codeAt > 0 && cmdAt > codeAt, "code first, then the command");
-  assert.match(out, /\}\)\(playerId, command, \(pid\) => \{ resetWindows\(pid\); uiLib\.open\(pid, "[^"]+"\); \}\) === true\) return true;/);
+  assert.match(out, /const __menu0 = \(function \(openMenu\) \{/);
+  assert.match(out, /if \(command === "shop"\) \{ openMenu\(playerId\); return true; \}/);
+  assert.match(out, /playerCommand = \(\.\.\.args\) => \{\n  if \(__runMenus\("playerCommand", args\)\) return true;/);
+  assert.match(out, /const __prev_playerCommand = typeof playerCommand === "function" \? playerCommand : undefined;/);
+});
+
+test("a menu's onPlayerJoin is merged with the generated one (not replacing it)", () => {
+  const b = menuNode("Options", { command: "", openCode: 'onPlayerJoin = (id) => { api.setClientOption(id, "customButtons", []); };' });
+  const out = menuScript([b]);
+  assert.match(out, /let onPlayerJoin;/);
+  assert.match(out, /return \{ onPlayerJoin \};/);
+  assert.match(out, /const __prev_onPlayerJoin = typeof onPlayerJoin === "function" \? onPlayerJoin : undefined;/);
+  assert.match(out, /onPlayerJoin = \(\.\.\.args\) => \{/);
+  assert.match(out, /uiLib\.onPlayerJoin\(playerId\)/);
 });
 
 test("a command used by two menus is kept for the first one only, with a warning", () => {

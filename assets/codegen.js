@@ -58,11 +58,6 @@
   // menu's command toggles it: a second use closes the ui, like /ui.
   function emitPlayerCommand(pages) {
     const parts = [];
-    pages.forEach((p) => {
-      if (!p.openCode || !p.openCode.trim()) return;
-      parts.push(`  // Opening code of a menu (openMenu(playerId) opens it).\n` +
-        `  if ((function (playerId, command, openMenu) {\n${indentBody(p.openCode, IND + IND)}\n  })(playerId, command, (pid) => { resetWindows(pid); uiLib.open(pid, ${JSON.stringify(p.id)}); }) === true) return true;`);
-    });
     const seen = new Set();
     pages.forEach((p) => {
       if (!/^[A-Za-z0-9_-]+$/.test(p.command || "") || seen.has(p.command)) return;
@@ -73,6 +68,57 @@
         `    return true;\n  }`);
     });
     return `playerCommand = (playerId, command) => {\n${parts.join("\n")}\n};`;
+  }
+
+  // Callbacks that the generated script defines itself. Code of a menu may define them too (or others, e.g.
+  // onPlayerPressedButton): it is merged with them, the menu's code running first.
+  const GENERATED_CALLBACKS = ["playerCommand", "tick", "onPlayerJoin", "onPlayerLeave", "onPlayerClick", "onPlayerClickUp", "onPlayerChat"];
+  // The callbacks a piece of code assigns: name = ... (not ==).
+  function callbacksOf(code) {
+    const names = [];
+    const re = /(?:^|[^\w.$])((?:on[A-Z]\w*)|tick|playerCommand)\s*=(?!=)/gm;
+    let m;
+    while ((m = re.exec(code))) if (!names.includes(m[1])) names.push(m[1]);
+    return names;
+  }
+
+  // The code of each menu (its Opening code property) runs in its own function, which returns the callbacks
+  // it defines. Then every callback is wrapped: the menus' versions run first, then the generated one.
+  // For playerCommand, a menu's version returning true stops there (the generated commands are not run).
+  function emitMenuCode(pages) {
+    const withCode = pages.filter((p) => p.openCode && p.openCode.trim());
+    if (!withCode.length) return "";
+    const all = [...GENERATED_CALLBACKS];
+    const blocks = withCode.map((p, k) => {
+      const names = callbacksOf(p.openCode);
+      names.forEach((n) => { if (!all.includes(n)) all.push(n); });
+      return `// Code of menu ${k + 1} (openMenu(playerId) opens it).\n` +
+        `const __menu${k} = (function (openMenu) {\n` +
+        (names.length ? `${IND}let ${names.join(", ")};\n` : "") +
+        `${indentBody(p.openCode, IND)}\n` +
+        `${IND}return { ${names.join(", ")} };\n` +
+        `})((pid) => { resetWindows(pid); uiLib.open(pid, ${JSON.stringify(p.id)}); });`;
+    });
+    const lines = [
+      "// Code of the menus, merged with the callbacks above.",
+      ...blocks,
+      `const __menus = [${withCode.map((_, k) => "__menu" + k).join(", ")}];`,
+      "function __runMenus(name, args) {",
+      "  let stop = false;",
+      "  for (const m of __menus) {",
+      '    if (typeof m[name] === "function" && m[name](...args) === true && name === "playerCommand") stop = true;',
+      "  }",
+      "  return stop;",
+      "}",
+    ];
+    all.forEach((name) => {
+      lines.push(`const __prev_${name} = typeof ${name} === "function" ? ${name} : undefined;`,
+        `${name} = (...args) => {`,
+        `  if (__runMenus(${JSON.stringify(name)}, args)) return true;`,
+        `  return __prev_${name} ? __prev_${name}(...args) : undefined;`,
+        "};");
+    });
+    return lines.join("\n");
   }
 
   // Every page declares each Widget Id as a constant: the code of a widget can then write id.textColor, etc.
@@ -181,6 +227,8 @@ onPlayerClickUp = (playerId) => {
 onPlayerChat = (playerId, message) => {
   if (uiLib.onPlayerChat(playerId, message)) return false;
 };
+
+${emitMenuCode(laid.pages)}
 `;
   }
 
