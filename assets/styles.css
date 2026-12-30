@@ -377,6 +377,16 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 .set-main { flex: 1 1 auto; min-width: 0; overflow-y: auto; }
 .set-pane { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
 .set-pane.hidden { display: none; }
+/* Palettes: one row per palette (5 chips), two columns; a custom palette is saved from 5 pickers. */
+.pal-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; max-height: 260px; overflow-y: auto; padding-right: 4px; }
+.pal-item { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: rgba(15, 18, 24, .5); cursor: pointer; color: inherit; font: inherit; }
+.pal-item:hover { border-color: var(--accent); }
+.pal-chips { display: flex; flex: 1 1 auto; height: 20px; border-radius: 4px; overflow: hidden; }
+.pal-chips span { flex: 1 1 0; }
+.pal-del { padding: 0 6px; background: none; border: 0; color: inherit; cursor: pointer; }
+.pal-custom { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pal-inputs { display: flex; gap: 4px; }
+.pal-inputs input[type=color] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 4px; background: none; cursor: pointer; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .set-label { font-size: 13px; }
 #btnSettings svg { display: block; }
