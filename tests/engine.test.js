@@ -56,3 +56,10 @@ test("ImGui windows without an explicit position are laid out side by side, not 
   assert.equal(new Set(xs).size, 3);
   assert.ok(xs[0] < xs[1] && xs[1] < xs[2]);
 });
+
+test("the ImGui script defines guiOf, which menu code may use (g.isOpen, g.close)", () => {
+  const project = P.normalize({ root: { children: [{ id: "m1", type: "Menu", props: { title: "Main", command: "ui" },
+    children: [{ id: "w1", type: "Window", props: { title: "A" }, children: [] }] }] }, gui: { engine: "imgui" } });
+  const script = C.generate(project);
+  assert.match(script, /function guiOf\(playerId\) \{\n\s*return ui\.gui\(playerId\);/);
+});
