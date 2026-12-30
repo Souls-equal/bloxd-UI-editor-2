@@ -366,8 +366,17 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 }
 
 /* ---- settings ---- */
-.set-dlg { width: min(420px, 100%); }
-.set-body { padding: 14px 12px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; max-height: calc(84vh - 56px); }
+/* Settings: a large panel, semi-transparent like the inspector but less so; a sidebar of sections. */
+.set-modal { background: rgba(0, 0, 0, .15); }
+.set-dlg { width: min(900px, 96vw); height: min(640px, 88vh); max-height: 88vh; background: rgba(24, 27, 35, .75); backdrop-filter: blur(3px); }
+.set-layout { display: flex; flex: 1 1 auto; min-height: 0; }
+.set-nav { display: flex; flex-direction: column; gap: 4px; width: 180px; flex: 0 0 auto; padding: 12px 8px; border-right: 1px solid var(--border); }
+.set-tab { text-align: left; padding: 8px 10px; border-radius: 6px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.set-tab:hover { background: rgba(255, 255, 255, .06); }
+.set-tab.on { background: rgba(74, 158, 255, .25); }
+.set-main { flex: 1 1 auto; min-width: 0; overflow-y: auto; }
+.set-pane { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.set-pane.hidden { display: none; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .set-label { font-size: 13px; }
 #btnSettings svg { display: block; }

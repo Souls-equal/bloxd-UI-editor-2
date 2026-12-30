@@ -213,6 +213,7 @@
  "Panneau enfant": "Child panel",
  "Paramètres": "Settings",
  "Affichage": "Display",
+ "Général": "General",
  "Quadrillage du fond": "Background grid",
  "Bordures de la scène (au dézoom et au déplacement)": "Scene borders (when zoomed out or panned)",
  "Réinitialiser le zoom": "Reset zoom",
