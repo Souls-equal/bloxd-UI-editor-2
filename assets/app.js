@@ -364,13 +364,19 @@
     bar.innerHTML = "";
     const list = pages();
     const cur = list.findIndex((c) => c.id === pageId);
-    $("pageBtn").textContent = (cur + 1) + " " + displayName(list[cur] || list[0]) + " \u25BE";
+    $("pageBtn").textContent = displayName(list[cur] || list[0]) + " \u25BE";
+    // Right click on the menu (its button or an item of the list) renames it.
+    const curNode = list[cur] || list[0];
+    if (curNode) {
+      $("pageBtn").oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); renameMenuAction(curNode); };
+    }
     // The selected menu is the button itself; the others are listed in the dropdown.
     list.forEach((c, i) => {
       if (c.id === pageId) return;
-      const b = el("button", "page-chip", (i + 1) + " " + displayName(c));
+      const b = el("button", "page-chip", displayName(c));
       b.dataset.pageId = c.id;
       b.title = T("Afficher ce menu (ou y déposer un élément)");
+      b.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); renameMenuAction(c); };
       b.onclick = () => {
         pageId = c.id; selectedId = null; inspectorOpen = false;
         $("pageDrop").classList.remove("open");
@@ -383,6 +389,17 @@
     add.title = T("Créer un nouveau menu");
     add.onclick = newMenuAction;
     bar.appendChild(add);
+  }
+
+  // Asks for a new name of a menu (its title); right click on the menu opens it.
+  function renameMenuAction(menu) {
+    $("pageDrop").classList.remove("open");
+    const name = window.prompt(T("Nouveau nom du menu"), (menu.props && menu.props.title) || "");
+    if (name === null) return;
+    const title = name.trim();
+    if (!title) return;
+    commit(() => { menu.props.title = title; });
+    render();
   }
 
   // Asks for the name of a new menu, then shows it (its window is created with it).

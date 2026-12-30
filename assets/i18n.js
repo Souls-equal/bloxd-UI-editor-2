@@ -123,6 +123,7 @@
  "Aucun autre menu.": "No other menu.",
   "Nouveau menu": "New menu",
   "Nom du menu": "Menu name",
+  "Nouveau nom du menu": "New menu name",
   "Créer un nouveau menu": "Create a new menu",
  "Aucun emplacement pour cet élément": "No place for this element",
  "Aucun élément ne correspond.": "No element matches.",

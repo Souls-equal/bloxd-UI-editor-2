@@ -117,3 +117,13 @@ test("the properties panel body can shrink and scroll (Advanced stays reachable)
   assert.match(css, /#inspBody \{ pointer-events: auto; \}/);
   assert.match(css, /#inspector :is\([^)]*summary[^)]*\)[^{]*\{ pointer-events: auto; \}/);
 });
+
+test("menu names in the dropdown have no number, and a right click renames the menu", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const app = fs.readFileSync(path.join(__dirname, "..", "assets", "app.js"), "utf8");
+  assert.doesNotMatch(app, /\(cur \+ 1\) \+ " "/);
+  assert.doesNotMatch(app, /\(i \+ 1\) \+ " " \+ displayName/);
+  assert.match(app, /function renameMenuAction\(menu\)/);
+  assert.match(app, /oncontextmenu = \(e\) => \{ e\.preventDefault\(\); e\.stopPropagation\(\); renameMenuAction\(c\)/);
+});
