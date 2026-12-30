@@ -10,11 +10,13 @@
 
   let data = {};
   let live = {}; // per-node id live values for non-state widgets
+  let closedWins = new Set(); // windows closed with their cross in the preview (cleared by reset)
   let current = null; // { mount, root, opts } of the last render, used by rerender()
 
   function reset(root) {
     data = {};
     live = {};
+    closedWins = new Set();
     seedMissing(root);
   }
 
@@ -228,6 +230,8 @@
 
   // ---- containers --------------------------------------------------
   function renderWindow(node, mount, opts) {
+    // A window closed in the preview stays closed until the preview is left (reset).
+    if (closedWins.has(node.id)) return;
     const w = el("div", "bui-window");
     const size = getProp(node.props, "options.size") || [2.42, 1.8];
     const pos = getProp(node.props, "options.pos") || [0, 0];
@@ -248,7 +252,20 @@
     if (typeof tb === "string" && HEX.test(tb)) titleBar.style.background = tb;
     if (getProp(node.props, "closable") !== false) {
       // Same cross as in the game (it closes the window there; here it only shows it).
-      titleBar.appendChild(el("span", "bui-win-close", "×"));
+      const cross = el("span", "bui-win-close", "×");
+      titleBar.appendChild(cross);
+      // In the preview the cross hides this window (as in the game). When no window is left, the
+      // preview is left (the app's callback); otherwise the screen is drawn again without it.
+      cross.addEventListener("click", (e) => {
+        if (designMode()) return;
+        e.stopPropagation();
+        closedWins.add(node.id);
+        const left = (current && current.root.children || []).some((c) => c.type === "Window" && !c.hidden
+          && getProp(c.props, "show") !== false && !closedWins.has(c.id));
+        if (!left && currentOpts.onAllClosed) currentOpts.onAllClosed();
+        else if (currentOpts.onWindowClosed) currentOpts.onWindowClosed(); // the app redraws its whole screen
+        else rerender();
+      });
     }
     w.appendChild(titleBar);
     const body = el("div", "bui-win-body");
@@ -675,6 +692,6 @@
     render,
     rerender,
     getData: () => data,
-    reset: () => { data = {}; live = {}; },
+    reset: () => { data = {}; live = {}; closedWins = new Set(); },
   };
 })();
