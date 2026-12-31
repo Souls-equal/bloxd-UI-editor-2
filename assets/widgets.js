@@ -63,6 +63,7 @@ const WIDGETS = {
       { key: "options.size", label: "Taille [w, h]", kind: "vec2", hint: "En unités monde (ex: 2.42 x 1.8)" },
       { key: "options.collapsible", label: "Repliable", kind: "bool", default: true, hint: "Un clic sur la barre de titre replie la fenêtre dans le jeu" },
       { key: "options.draggable", label: "Déplaçable", kind: "bool", default: true, imguiOnly: true, hint: "Moteur ImGui : la fenêtre se déplace dans le jeu par sa barre de titre" },
+      { key: "options.priority", label: "Priorité", kind: "num", default: 0, imguiOnly: true, hint: "Moteur ImGui : la fenêtre de priorité la plus haute reste toujours au-dessus ; à priorité égale, la dernière cliquée passe devant" },
       { key: "options.resizable", label: "Redimensionnable", kind: "bool", default: true, imguiOnly: true, hint: "Moteur ImGui : la fenêtre change de taille dans le jeu par son coin" },
       { key: "closable", label: "Croix pour fermer", kind: "bool", default: true, hint: "Une croix × dans la barre de titre ferme la fenêtre dans le jeu" },
       { key: "show", label: "Visible", kind: "bool", default: true },

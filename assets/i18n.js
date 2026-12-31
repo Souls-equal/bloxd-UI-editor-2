@@ -302,6 +302,8 @@
  "Redimensionnable": "Resizable",
  "Regroupe des éléments sans mise en forme": "Groups elements without styling",
  "Repliable": "Collapsible",
+ "Priorité": "Priority",
+ "Moteur ImGui : la fenêtre de priorité la plus haute reste toujours au-dessus ; à priorité égale, la dernière cliquée passe devant": "ImGui engine: the window with the highest priority always stays on top; with equal priority, the last clicked one comes to the front",
  "Moteur ImGui : la fenêtre se déplace dans le jeu par sa barre de titre": "ImGui engine: the window moves in the game by its title bar",
  "Moteur ImGui : la fenêtre change de taille dans le jeu par son coin": "ImGui engine: the window resizes in the game by its corner",
  "Croix pour fermer": "Close cross",
