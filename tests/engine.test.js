@@ -105,3 +105,35 @@ test("ImGui: a window shown by code comes back after its cross, and movable/resi
   assert.ok(!/data\["_xint"\] !== true/.test(script), "no closed flag blocks the code-shown window");
   assert.ok(script.includes("draggable: true, resizable: true"));
 });
+
+// Window priority (ImGui): the higher priority stays above; equal priorities stack by the last click.
+test("ImGui windows: a higher priority stays above, equal ones stack by the last click", () => {
+  const ImGui = require("../lib/imgui.js");
+  const g = new ImGui("p1", {});
+  g.isOpen = true;
+  // Two frames: a priority read from the other window takes effect from the next frame (the game redraws every tick).
+  const frame = (wins) => {
+    let out = {};
+    for (let i = 0; i < 2; i++) {
+      out = {};
+      for (const [n, p] of wins) { g.beginWindow(n, { size: [2, 1], pos: [0, 0], priority: p }); out[n] = g._winZ; g.endWindow(); }
+    }
+    return out;
+  };
+  frame([["A", 0], ["B", 0]]);
+  g.states.A.order = g._zc++;
+  let z = frame([["A", 0], ["B", 0]]);
+  assert.ok(z.A > z.B, "the window clicked last comes to the front at equal priority");
+  z = frame([["A", 0], ["B", 5]]);
+  assert.ok(z.B > z.A, "priority 5 stays above priority 0");
+  g.states.A.order = g._zc++;
+  z = frame([["A", 0], ["B", 5]]);
+  assert.ok(z.B > z.A, "a click on A does not bring it above a higher priority");
+});
+
+test("ImGui windows: the priority option is written in the generated script", () => {
+  const mk = (id, extra = {}) => ({ id, type: "Window", props: { title: id, options: { pos: [0, 0], size: [3, 2] }, ...extra }, children: [] });
+  const menu = { id: "m1", type: "Menu", props: { title: "M" }, children: [mk("a", { options: { pos: [0, 0], size: [3, 2], priority: 3 } })] };
+  const script = C.generate(P.normalize({ name: "T", root: { type: "Root", children: [menu] }, gui: { engine: "imgui" } }));
+  assert.ok(script.includes("priority: 3"));
+});
