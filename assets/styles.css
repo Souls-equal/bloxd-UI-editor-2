@@ -216,9 +216,9 @@ details.grp summary { cursor: pointer; font-weight: 600; font-size: 13px; paddin
 #screen, #screen * { border-radius: 0; box-sizing: border-box; }
 #screen .bui-window { display: flex; flex-direction: column; min-width: 160px; background: var(--t-win);
   border: 1px solid #3a5f80; box-shadow: none; margin: 0; color: var(--t-text); }
-#screen .bui-win-title { display: flex; align-items: center; height: calc(40 * var(--k) * 1px); padding: 0 calc(12 * var(--k) * 1px);
+#screen .bui-win-title { display: flex; align-items: center; height: calc(34 * var(--k) * 1px); padding: 0 calc(12 * var(--k) * 1px);
   background: var(--t-title); color: var(--t-text); white-space: nowrap; overflow: hidden; }
-#screen .bui-win-close { margin-left: auto; flex: 0 0 auto; width: calc(40 * var(--k) * 1px); height: calc(40 * var(--k) * 1px);
+#screen .bui-win-close { margin-left: auto; flex: 0 0 auto; width: calc(34 * var(--k) * 1px); height: calc(34 * var(--k) * 1px);
   display: flex; align-items: center; justify-content: center; pointer-events: auto; cursor: pointer; }
 #screen .bui-win-body { display: flex; flex-direction: column; gap: calc(8 * var(--k) * 1px); padding: calc(12 * var(--k) * 1px); }
 #screen .bui-group, #screen .bui-indent, #screen .bui-itemwidth, #screen .bui-passthrough, #screen .bui-stylecolor,
